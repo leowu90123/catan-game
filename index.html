@@ -311,6 +311,11 @@ var connStatus = "", lobbyPlayers = [], onlineStarted = false, lobbyOpen = false
 var activePrompt = null, shownWinGame = null, shownDiscardKey = null;
 var shownTradeId = null, shownStealId = null, noticeQueues = {}, sentBoard = {};
 var broadcastTimer = null, pendingRolling = false, onlineBarSig = "", createAttempts = 0;
+/* 狀態同步可靠性：PeerJS 預設 data channel 唔保證訊息順序，舊狀態可能遲過新狀態到達，
+   令客人畫面退返舊回合／開局步驟，點放置俾房主拒絕又冇新廣播糾正。
+   對策：有序 channel（reliable:true）＋狀態序號丟棄舊訊息＋開局放置送出後等確認、逾時重送。 */
+var broadcastSeq = 0, broadcastSession = Math.random().toString(36).slice(2);
+var lastStateSeq = 0, lastStateSession = "", awaitingSetup = null, lastSyncAt = 0;
 /* 三期改善：設定、放置確認、棋盤縮放、產出高亮、逾時、AI 難度速度 */
 var aiDifficulty = "normal", aiSpeed = "normal";   // easy|normal|hard ; slow|normal|fast
 var afkEnabled = true, vibrateOn = true;
@@ -1250,10 +1255,45 @@ function nextTurn(){
 }
 
 /* ============ 玩家行動（房主驗證，客人傳送意圖） ============ */
+function setupAwaitKey(){
+  return S?S.gameId+":"+S.setupIdx+":"+S.setupStep+":"+S.current:"";
+}
+function clearSetupRetry(){
+  if(awaitingSetup&&awaitingSetup.timer)clearTimeout(awaitingSetup.timer);
+  awaitingSetup=null;
+}
+function requestSync(){
+  if(mode!=="guest")return;
+  lastSyncAt=Date.now();
+  if(hostConn&&hostConn.open){
+    try{hostConn.send({type:"sync"});}catch(e){}
+  }
+}
+function setupRetryTick(){
+  if(!awaitingSetup)return;
+  if(mode!=="guest"||setupAwaitKey()!==awaitingSetup.key){clearSetupRetry();return;}
+  if(awaitingSetup.tries>=3){
+    clearSetupRetry();
+    toast("房主未有回應，請檢查網絡；可以再點選位置放置");
+    requestSync();render();return;
+  }
+  awaitingSetup.tries++;
+  if(hostConn&&hostConn.open){
+    toast("等房主同步緊，重新送出放置…");
+    try{hostConn.send({type:"action",action:awaitingSetup.action});}catch(e){}
+  }else toast("未連接到房主，重試緊…");
+  awaitingSetup.timer=setTimeout(setupRetryTick,2500);
+}
+function armSetupRetry(a){
+  clearSetupRetry();
+  awaitingSetup={key:setupAwaitKey(),action:a,tries:0,timer:setTimeout(setupRetryTick,2500)};
+}
 function dispatchAction(a){
   if(mode==="guest"){
     if(hostConn&&hostConn.open)hostConn.send({type:"action",action:a});
     else toast("未連接到房主，請稍等或重新加入房間");
+    /* 開局放置要等房主狀態回覆先算成功；冇回覆就自動重送（房主端重複放置會被步驟檢查擋住，唔會放兩次） */
+    if(a&&(a.type==="setupVertex"||a.type==="setupRoad"))armSetupRetry(a);
   }else handleAction(myIndex,a);
 }
 function handleAction(pid,a){
@@ -1956,6 +1996,10 @@ function placementLabel(kind){
   return "確認放置？";
 }
 function requestPlacement(kind,id){
+  if(mode==="guest"&&awaitingSetup&&setupAwaitKey()===awaitingSetup.key&&
+     (kind==="setupVertex"||kind==="setupRoad")){
+    toast("已送出放置，等房主同步…");return;
+  }
   if(pendingPlacement&&pendingPlacement.kind===kind&&pendingPlacement.id===id){
     confirmPlacement();return;   // 再點同一位置 = 確認
   }
@@ -2212,6 +2256,8 @@ function statusText(){
   if(S.over)return [S.current===myIndex?"🎉 你贏咗！":S.players[S.current].name+" 獲勝！",
     mode==="guest"?"等房主開新局，或者離開房間":"撳「新局」再嚟一局"];
   if(S.phase==="setup"){
+    if(S.current===myIndex&&awaitingSetup&&setupAwaitKey()===awaitingSetup.key)
+      return ["已送出放置","等房主同步…"];
     if(S.current===myIndex)
       return S.setupStep==="settlement"
         ? ["輪到你放村莊","點選閃爍交叉點，再撳「確認」（海邊港口旁邊有兌換優惠）"]
@@ -2381,6 +2427,28 @@ function sanitizeState(seat,includeBoard){
   copy.deck=Array(copy.deck.length).fill("hidden");
   return copy;
 }
+var broadcastRetryTimer=null;
+function scheduleBroadcastRetry(){
+  if(broadcastRetryTimer)return;
+  broadcastRetryTimer=setTimeout(function(){
+    broadcastRetryTimer=null;
+    if(mode==="host"&&onlineStarted)broadcastState();
+  },600);
+}
+function broadcastToSeat(seat,forceBoard,rolling){
+  var conn=guestConns[seat];
+  if(!conn)return false;
+  if(!conn.open){scheduleBroadcastRetry();return false;}   // 未開通唔好當已送，稍後重送（尤其棋盤）
+  var notice=(noticeQueues[seat]||[]).join("；");
+  noticeQueues[seat]=[];
+  try{
+    conn.send({type:"state",seq:++broadcastSeq,session:broadcastSession,
+      state:sanitizeState(seat,forceBoard||!sentBoard[seat]),
+      rolling:!!rolling,notice:notice||null,serverNow:Date.now()});
+    sentBoard[seat]=true;
+    return true;
+  }catch(e){scheduleBroadcastRetry();return false;}
+}
 function broadcastState(rolling){
   if(mode!=="host"||!onlineStarted)return;
   if(rolling)pendingRolling=true;
@@ -2389,27 +2457,36 @@ function broadcastState(rolling){
     broadcastTimer=null;
     var roll=pendingRolling;pendingRolling=false;
     Object.keys(guestConns).forEach(function(seatKey){
-      var seat=Number(seatKey),conn=guestConns[seat];
-      if(!conn||!conn.open)return;
-      var notice=(noticeQueues[seat]||[]).join("；");
-      noticeQueues[seat]=[];
-      try{
-        conn.send({type:"state",state:sanitizeState(seat,!sentBoard[seat]),
-          rolling:roll,notice:notice||null,serverNow:Date.now()});
-        sentBoard[seat]=true;
-      }catch(e){}
+      broadcastToSeat(Number(seatKey),false,roll);
     });
   },25);
 }
 function receiveState(msg){
+  /* 丟棄亂序遲到嘅舊狀態，唔好俾客人畫面退返舊回合／開局步驟 */
+  if(msg.session&&msg.session!==lastStateSession){
+    lastStateSession=msg.session;lastStateSeq=0;
+  }
+  if(msg.seq){
+    if(S&&msg.state&&msg.state.gameId===S.gameId&&msg.seq<=lastStateSeq)return;
+    lastStateSeq=msg.seq;
+  }
   if(msg.serverNow)clockOffset=msg.serverNow-Date.now();
   if(msg.rolling)playDiceSound();   // 客人聽到其他人擲骰；自己擲嗰陣會去重
   var board=S?S.board:null;
   S=msg.state;
   if(!S.board)S.board=board;
   onlineStarted=true;
+  if(awaitingSetup&&setupAwaitKey()!==awaitingSetup.key)clearSetupRetry();
   if(lobbyOpen){lobbyOpen=false;closeModal();}
   render(!!msg.rolling);
+  /* 輪到自己開局放置但冇閃爍位置＝狀態／棋盤唔一致，主動向房主要求完整同步 */
+  if(S.phase==="setup"&&S.current===myIndex&&!awaitingSetup&&Date.now()-lastSyncAt>3000){
+    var spots=validSpots();
+    if(!spots.verts.length&&!spots.edges.length){
+      toast("同步緊棋盤…");
+      requestSync();
+    }
+  }
   if(msg.notice){
     toast(msg.notice);
     if(/抽走|想用|接受咗交易|拒絕|還價|逾時|💬/.test(msg.notice))playAlertSound();
@@ -3038,11 +3115,14 @@ function joinRoomWith(rawCode,rawName){
   if(code.length!==6){showLobby("房號要 6 位英文字母或數字，請檢查朋友俾你嘅房號。");return;}
   cleanupPeer();
   mode="guest";myIndex=1;onlineStarted=false;roomCode=code;lobbyPlayers=[];
+  lastStateSeq=0;lastStateSession="";clearSetupRetry();
   connStatus="連接房主中…";
   showGuestLobby();updateOnlineBar();
   peer=new Peer(peerOpts());
   peer.on("open",function(){
-    hostConn=peer.connect(peerIdFor(roomCode));
+    /* reliable:true 先係有序 data channel；預設無序會令狀態訊息亂序，
+       客人開局畫面退返舊步驟，放置唔到又冇新廣播糾正 */
+    hostConn=peer.connect(peerIdFor(roomCode),{reliable:true});
     setupHostConn(hostConn);
   });
   peer.on("disconnected",function(){
@@ -3074,12 +3154,17 @@ function setupHostConn(conn){
       myIndex=msg.seat;roomCode=msg.roomCode;lobbyPlayers=msg.players||[];
       onlineStarted=!!msg.started;
       connStatus=onlineStarted?"已加入對局":"已加入房間，等房主開始";
-      if(onlineStarted)toast("已加入對局，你係 "+myName);
+      if(onlineStarted){
+        toast("已加入對局，你係 "+myName);
+        lobbyOpen=false;closeModal();render();   // 座位啱啱先確認，用正確座位重畫閃爍位置
+        requestSync();                          // 主動攞一次完整狀態（連棋盤）
+      }
       else showGuestLobby();
       updateOnlineBar();
     }else if(msg.type==="lobby"){
       lobbyPlayers=msg.players||[];
       if(!onlineStarted)showGuestLobby();
+      else if(lobbyOpen){lobbyOpen=false;closeModal();render();}
       updateOnlineBar();
     }else if(msg.type==="state"){
       connStatus="對局同步中";
@@ -3105,8 +3190,14 @@ function setupGuestConn(conn){
   conn.on("data",function(msg){
     if(!msg)return;
     if(msg.type==="hello")hostAcceptGuest(conn,msg.name);
-    else if(msg.type==="action"&&conn._seat!==undefined&&conn._seat!==null)
+    else if(msg.type==="sync"&&conn._seat!==undefined&&conn._seat!==null)
+      broadcastToSeat(conn._seat,true);
+    else if(msg.type==="action"&&conn._seat!==undefined&&conn._seat!==null){
       handleAction(conn._seat,msg.action);
+      /* 開局放置無論成功定被拒（例如客人狀態過時），都即刻回送權威狀態俾佢糾正畫面 */
+      if(msg.action&&(msg.action.type==="setupVertex"||msg.action.type==="setupRoad"))
+        broadcastToSeat(conn._seat,false);
+    }
   });
   conn.on("close",function(){
     var seat=conn._seat;
@@ -3158,7 +3249,14 @@ function hostAcceptGuest(conn,rawName){
   if(existing){existing.name=name;existing.connected=true;}
   else lobbyPlayers.push({seat:seat,name:name,connected:true});
   lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
-  conn.send({type:"welcome",seat:seat,roomCode:roomCode,started:onlineStarted,players:lobbyPlayers});
+  var welcomeMsg={type:"welcome",seat:seat,roomCode:roomCode,started:onlineStarted,players:lobbyPlayers};
+  try{conn.send(welcomeMsg);}catch(e){}
+  if(!conn.open){   // PeerJS 未開通時 send 會直接丟棄，開通後補送 welcome 同完整狀態
+    conn.on("open",function(){
+      try{conn.send(welcomeMsg);}catch(e){}
+      if(onlineStarted)broadcastToSeat(seat,true);
+    });
+  }
   if(onlineStarted){
     var wasAI=!S.players[seat].human;
     S.players[seat].human=true;S.players[seat].online=true;S.players[seat].name=name;
@@ -3224,7 +3322,7 @@ function takeoverAI(seat){
   continueAI(seat);
 }
 function leaveOnline(){
-  cleanupPeer();
+  cleanupPeer();clearSetupRetry();
   mode="ai";myIndex=0;onlineStarted=false;roomCode="";lobbyPlayers=[];
   connStatus="";localBuildMode=null;activePrompt=null;
   newGame();
