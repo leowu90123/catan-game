@@ -1,0 +1,1892 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>卡坦手機遊戲原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Noto Sans TC",system-ui,sans-serif;color:#f4ecd9;
+    background:
+      radial-gradient(120% 70% at 50% -10%,#1d6f7a 0%,transparent 55%),
+      radial-gradient(90% 60% at 85% 110%,#14425e 0%,transparent 60%),
+      linear-gradient(180deg,#0b3547,#082635 55%,#061c29);
+    min-height:100dvh;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font-family:inherit;cursor:pointer;min-height:36px}
+  button:disabled{cursor:default;opacity:.45}
+  .app{max-width:560px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:8px 10px 10px;gap:8px}
+  /* scoreboard */
+  .topbar{display:flex;align-items:center;gap:6px}
+  .scores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1}
+  .score{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 7px;min-width:0;transition:border-color .2s,background .2s}
+  .score.turn{border-color:#f2c14e;background:rgba(242,193,78,.14)}
+  .score .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.75)}
+  .score .meta{font-size:11px;color:#cfe0da;display:flex;gap:6px;margin-top:1px;white-space:nowrap}
+  .score .pts{font-size:15px;font-weight:900;color:#f2c14e}
+  .iconbtn{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);color:#f4ecd9;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;flex:none}
+  /* status */
+  .status{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(255,248,225,.13),rgba(255,248,225,.06));border:1.5px solid rgba(242,193,78,.35);border-radius:14px;padding:8px 12px}
+  .status .msg{flex:1;font-size:15px;font-weight:700;line-height:1.35}
+  .status .sub{font-size:12px;font-weight:400;color:#d8e4dc}
+  .dice{display:flex;gap:5px;flex:none}
+  .die{width:38px;height:38px;background:#fdf6e3;border-radius:9px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+  .die i{position:absolute;width:8px;height:8px;border-radius:50%;background:#263238;transform:translate(-50%,-50%)}
+  .die.rolling{animation:shake .45s ease}
+  @keyframes shake{0%{transform:rotate(0)}25%{transform:rotate(-14deg) translateY(-3px)}55%{transform:rotate(11deg)}80%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+  /* board */
+  .boardwrap{flex:1;min-height:300px;position:relative;border-radius:18px;overflow:hidden;border:1.5px solid rgba(255,255,255,.14);box-shadow:inset 0 0 60px rgba(0,0,0,.35);background:radial-gradient(90% 90% at 50% 42%,#1b7f8e,#12657a 60%,#0a4258)}
+  @media (max-width:640px){
+    .score{padding:4px 5px}
+    .score .nm{font-size:11.5px;gap:2px}
+    .score .pts{font-size:11.5px}
+    .score .meta{font-size:10.5px;gap:4px}
+    .dot{width:9px;height:9px;border-width:1.5px}
+    .iconbtn{padding:6px 8px;font-size:12.5px}
+  }
+  .boardwrap svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .pulse{animation:pulse 1.1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+  @keyframes pulse{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.55;transform:scale(1.25)}}
+  .valid-edge{animation:dashmove 1s linear infinite}
+  @keyframes dashmove{to{stroke-dashoffset:-16}}
+  @media (prefers-reduced-motion:reduce){.pulse,.valid-edge,.die.rolling{animation:none}}
+  /* panel */
+  .panel{background:rgba(6,28,41,.72);border:1.5px solid rgba(255,255,255,.13);border-radius:16px;padding:9px 10px;display:flex;flex-direction:column;gap:8px;backdrop-filter:blur(6px)}
+  .resrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .res{border-radius:11px;padding:5px 2px 4px;text-align:center;border:1.5px solid rgba(255,255,255,.14)}
+  .res .ic{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.28);font-weight:900;font-size:13px;color:#fff}
+  .res .ct{font-size:17px;font-weight:900;line-height:1.1}
+  .res .lb{font-size:10.5px;color:rgba(255,255,255,.85)}
+  .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .act{background:linear-gradient(180deg,#fdf6e3,#f0dfba);color:#3d2c12;border:none;border-radius:12px;padding:7px 2px 6px;font-weight:900;font-size:14.5px;box-shadow:0 2px 0 #b89b5e}
+  .act small{display:block;font-weight:500;font-size:10.5px;color:#7a6234;margin-top:2px;letter-spacing:.5px}
+  .act.active{outline:3px solid #f2c14e;outline-offset:-1px;background:linear-gradient(180deg,#ffe9a8,#f7d774)}
+  .act:active:not(:disabled){transform:translateY(1px)}
+  .row2{display:flex;gap:6px}
+  .primary{flex:1.4;background:linear-gradient(180deg,#e4572e,#c73e1d);color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:900;padding:11px;box-shadow:0 3px 0 #8c2a12;letter-spacing:1px}
+  .primary:disabled{background:#5a6b72;box-shadow:0 3px 0 #3c4a50;opacity:1;color:#cfd8da}
+  .secondary{flex:1;background:rgba(255,255,255,.1);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.22);border-radius:12px;font-size:15px;font-weight:700;padding:11px}
+  .devhand{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .devhand .lbl{font-size:12px;color:#cfe0da;font-weight:700}
+  .devcard{background:linear-gradient(180deg,#4a3b78,#372a5e);color:#efe9ff;border:1.5px solid #8b7cc4;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}
+  .log{font-size:12.5px;color:#cfe0da}
+  .log summary{cursor:pointer;font-weight:700;color:#f2c14e;padding:4px 0;min-height:32px;display:flex;align-items:center}
+  .log ul{margin:2px 0 4px;padding-left:18px;max-height:120px;overflow:auto}
+  .log li{margin:2px 0;line-height:1.45}
+  .lastlog{font-size:12.5px;color:#e8dfc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* modal */
+  .overlay{position:fixed;inset:0;background:rgba(3,16,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .overlay.open{display:flex}
+  .sheet{background:linear-gradient(180deg,#123c50,#0c2c3e);border:1.5px solid rgba(242,193,78,.4);border-bottom:none;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:88dvh;overflow:auto;padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet h2{font-family:"Noto Serif TC",serif;margin:0 0 8px;font-size:20px}
+  .sheet p{line-height:1.6;font-size:14.5px;margin:6px 0}
+  .pickrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+  .pick{border-radius:11px;border:2px solid rgba(255,255,255,.18);color:#fff;padding:8px 2px;font-weight:700;font-size:13px}
+  .pick.sel{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.5)}
+  .pick .n{display:block;font-size:11px;font-weight:400;opacity:.9}
+  .sheet .btns{display:flex;gap:8px;margin-top:12px}
+  .sheet .btns button{flex:1;border-radius:12px;padding:12px;font-size:15px;font-weight:900;border:none}
+  .btn-go{background:linear-gradient(180deg,#e4572e,#c73e1d);color:#fff}
+  .btn-alt{background:rgba(255,255,255,.12);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.25)!important}
+  .cost-table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+  .cost-table td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12)}
+  .toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#fdf6e3;color:#3d2c12;font-weight:700;font-size:14px;border-radius:999px;padding:10px 18px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:92vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* online */
+  .onlinebar{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(20,90,80,.55);border:1.5px solid rgba(94,234,212,.4);border-radius:12px;padding:6px 10px;font-size:13px}
+  .onlinebar.show{display:flex}
+  .onlinebar .code{font-weight:900;letter-spacing:2px;color:#5eead4;font-size:15px}
+  .onlinebar .sp{flex:1}
+  .onlinebar button{background:rgba(255,255,255,.12);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.25);border-radius:9px;padding:5px 10px;font-size:12.5px;font-weight:700;min-height:32px}
+  .sheet input[type=text]{width:100%;background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.3);border-radius:11px;color:#fff;font-size:16px;padding:11px 12px;font-family:inherit}
+  .sheet input[type=text]:focus{outline:2px solid #f2c14e;border-color:transparent}
+  .sheet label{display:block;font-size:13px;font-weight:700;color:#cfe0da;margin:12px 0 5px}
+  .roomcode{font-size:42px;font-weight:900;letter-spacing:8px;text-align:center;color:#5eead4;background:rgba(0,0,0,.3);border:1.5px dashed rgba(94,234,212,.55);border-radius:14px;padding:12px 4px 12px 12px;margin:10px 0}
+  .seatlist{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+  .seatrow{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.13);border-radius:11px;padding:8px 11px;font-size:14px}
+  .seatrow .tag{margin-left:auto;font-size:12px;color:#cfe0da}
+  .seatrow.empty{opacity:.55}
+  .lobbyerr{background:rgba(228,87,46,.18);border:1.5px solid rgba(228,87,46,.6);border-radius:11px;padding:9px 12px;font-size:14px;margin:10px 0}
+  .divider{display:flex;align-items:center;gap:10px;color:#9fb8ae;font-size:12.5px;margin:16px 0 2px}
+  .divider:before,.divider:after{content:"";flex:1;border-top:1px solid rgba(255,255,255,.18)}
+  .targetrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
+  .target{border-radius:11px;border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:8px 2px;font-weight:700;font-size:13px}
+  .target.sel{border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.5)}
+  .target .n{display:block;font-size:11px;font-weight:400;opacity:.85}
+  @media (min-width:960px){
+    .app{max-width:1080px;display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto auto 1fr;column-gap:14px}
+    .topbar{grid-column:1/3}.status{grid-column:1/3}.onlinebar{grid-column:1/3}
+    .boardwrap{min-height:560px}
+    .panel{align-self:start}
+    .overlay{align-items:center}.sheet{border-radius:20px;border-bottom:1.5px solid rgba(242,193,78,.4)}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="scores" id="scores"></div>
+    <button class="iconbtn" id="helpBtn" aria-label="玩法說明">說明</button>
+    <button class="iconbtn" id="newBtn" aria-label="開始新局">新局</button>
+  </div>
+  <div class="onlinebar" id="onlineBar"></div>
+  <div class="status">
+    <div class="msg"><span id="statusMsg">準備開局…</span><div class="sub" id="statusSub"></div></div>
+    <div class="dice" id="dice"></div>
+  </div>
+  <div class="boardwrap" id="boardWrap"></div>
+  <div class="panel">
+    <div class="resrow" id="resRow"></div>
+    <div class="actions" id="buildRow"></div>
+    <div class="devhand" id="devHand" style="display:none"></div>
+    <div class="row2">
+      <button class="secondary" id="tradeBtn">交易</button>
+      <button class="primary" id="mainBtn">擲骰</button>
+    </div>
+    <div class="lastlog" id="lastLog"></div>
+    <details class="log"><summary>對局紀錄</summary><ul id="logList"></ul></details>
+  </div>
+</div>
+<div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============ 基本資料 ============ */
+var RES = {
+  wood:{name:"木材",icon:"木",color:"#2e7d46",tile:"森林"},
+  brick:{name:"磚塊",icon:"磚",color:"#b4552d",tile:"丘陵"},
+  sheep:{name:"羊毛",icon:"羊",color:"#7fae4c",tile:"草原"},
+  wheat:{name:"小麥",icon:"麥",color:"#c99327",tile:"麥田"},
+  ore:{name:"礦石",icon:"礦",color:"#5d6b7a",tile:"山脈"}
+};
+var RES_KEYS = ["wood","brick","sheep","wheat","ore"];
+var TILE_FILL = {wood:"#2f7a44",brick:"#c1663e",sheep:"#93c05e",wheat:"#e3b341",ore:"#7d8a99",desert:"#e0c48f"};
+var COSTS = {
+  road:{wood:1,brick:1}, settlement:{wood:1,brick:1,sheep:1,wheat:1},
+  city:{wheat:2,ore:3}, dev:{sheep:1,wheat:1,ore:1}
+};
+var DEV_NAMES = {knight:"騎士",vp:"勝利點",roads:"道路建設",plenty:"豐年",monopoly:"壟斷"};
+var PLAYER_DEFS = [
+  {name:"你",color:"#d63a2f",human:true},
+  {name:"阿藍",color:"#2f6fd6"},
+  {name:"小橙",color:"#e07b24"},
+  {name:"紫君",color:"#8a4fc0"}
+];
+var WIN_SCORE = 10;
+
+/* ============ 狀態 ============ */
+var S = null;         // 遊戲狀態
+var gameToken = 0;    // 防止舊局的非同步 AI 繼續跑
+/* 網上對戰：房主權威同步，朋友以房號經 WebRTC 加入 */
+var myIndex = 0, mode = "ai", localBuildMode = null;   // mode: ai | host | guest
+var peer = null, hostConn = null, guestConns = {}, roomCode = "", myName = "";
+var connStatus = "", lobbyPlayers = [], onlineStarted = false, lobbyOpen = false;
+var activePrompt = null, shownWinGame = null, shownDiscardKey = null;
+var shownTradeId = null, shownStealId = null, noticeQueues = {}, sentBoard = {};
+var broadcastTimer = null, pendingRolling = false, onlineBarSig = "", createAttempts = 0;
+function isOnline(){return mode!=="ai";}
+function escName(n){return String(n||"").replace(/[<>&"']/g,"").trim().slice(0,10);}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms);});}
+function emptyRes(){return {wood:0,brick:0,sheep:0,wheat:0,ore:0};}
+function totalRes(p){return RES_KEYS.reduce(function(s,k){return s+p.res[k];},0);}
+function canAfford(p,cost){return Object.keys(cost).every(function(k){return p.res[k]>=(cost[k]||0);});}
+function pay(p,cost){Object.keys(cost).forEach(function(k){p.res[k]-=cost[k];});}
+function costText(cost){return Object.keys(cost).map(function(k){return RES[k].icon+(cost[k]>1?cost[k]:"");}).join(" ");}
+function pips(n){return 6-Math.abs(7-n);}
+
+/* ============ 棋盤幾何 ============ */
+function buildBoard(){
+  var size=52, tiles=[], verts=[], vmap={}, edges=[], emap={};
+  var types=shuffle([].concat(
+    Array(4).fill("wood"),Array(3).fill("brick"),Array(4).fill("sheep"),
+    Array(4).fill("wheat"),Array(3).fill("ore"),["desert"]));
+  var coords=[];
+  for(var q=-2;q<=2;q++)for(var r=-2;r<=2;r++){var s=-q-r;if(Math.abs(s)<=2)coords.push([q,r]);}
+  coords.forEach(function(c,i){
+    var x=size*Math.sqrt(3)*(c[0]+c[1]/2), y=size*1.5*c[1];
+    tiles.push({id:i,q:c[0],r:c[1],x:x,y:y,type:types[i],num:null,verts:[]});
+  });
+  // 數字牌：避免 6/8 相鄰
+  var nums=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
+  function adjacent(a,b){var dq=a.q-b.q,dr=a.r-b.r;return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr))===1;}
+  for(var attempt=0;attempt<300;attempt++){
+    var bag=shuffle(nums.slice()), ok=true, k=0;
+    tiles.forEach(function(t){t.num=(t.type==="desert")?null:bag[k++];});
+    for(var i=0;i<tiles.length&&ok;i++)for(var j=i+1;j<tiles.length;j++)
+      if((tiles[i].num===6||tiles[i].num===8)&&(tiles[j].num===6||tiles[j].num===8)&&adjacent(tiles[i],tiles[j])){ok=false;break;}
+    if(ok)break;
+  }
+  function vertexAt(x,y){
+    var key=Math.round(x*10)+","+Math.round(y*10);
+    if(vmap[key]!==undefined)return vmap[key];
+    var id=verts.length; vmap[key]=id;
+    verts.push({id:id,x:x,y:y,hexes:[],edges:[],neighbors:[]});
+    return id;
+  }
+  tiles.forEach(function(t){
+    var corners=[];
+    for(var i=0;i<6;i++){
+      var ang=Math.PI/180*(60*i-30);
+      corners.push(vertexAt(t.x+size*Math.cos(ang),t.y+size*Math.sin(ang)));
+    }
+    t.verts=corners;
+    corners.forEach(function(v){verts[v].hexes.push(t.id);});
+    for(var e=0;e<6;e++){
+      var a=corners[e],b=corners[(e+1)%6];
+      var key=Math.min(a,b)+"-"+Math.max(a,b);
+      if(emap[key]===undefined){
+        var id=edges.length; emap[key]=id;
+        edges.push({id:id,a:a,b:b,hexes:[]});
+        verts[a].edges.push(id); verts[b].edges.push(id);
+        verts[a].neighbors.push(b); verts[b].neighbors.push(a);
+      }
+      edges[emap[key]].hexes.push(t.id);
+    }
+  });
+  return {tiles:tiles,verts:verts,edges:edges,size:size};
+}
+
+/* ============ 開局 ============ */
+function newGame(opts){
+  opts=opts||{};
+  gameToken++;
+  var board=buildBoard();
+  var deck=shuffle([].concat(Array(14).fill("knight"),Array(5).fill("vp"),
+    Array(2).fill("roads"),Array(2).fill("plenty"),Array(2).fill("monopoly")));
+  var defs=opts.players||PLAYER_DEFS;
+  S={
+    board:board, deck:deck, gameId:Date.now()+"-"+Math.floor(Math.random()*1e9),
+    players:[0,1,2,3].map(function(i){
+      var d=defs[i]||PLAYER_DEFS[i];
+      return {name:d.name,color:PLAYER_DEFS[i].color,human:!!d.human,
+        online:!!d.human&&d.online!==false,res:emptyRes(),
+        buildings:{},roads:{},dev:[],knights:0};
+    }),
+    robber:board.tiles.filter(function(t){return t.type==="desert";})[0].id,
+    phase:"setup", setupOrder:[0,1,2,3,3,2,1,0], setupIdx:0, setupStep:"settlement",
+    setupVertex:null, setupPlacedFor:-1, current:0, freeRoads:0,
+    devPlayed:false, rolledThisTurn:false, robberReturn:"action", dice:[3,4],
+    pendingDiscards:[], discardId:0, pendingTrade:null, tradeSeq:0,
+    pendingSteal:null, stealSeq:0,
+    longestRoadHolder:-1, largestArmyHolder:-1,
+    log:[], over:false, busy:false
+  };
+  localBuildMode=null; activePrompt=null;
+  shownWinGame=null; shownDiscardKey=null; shownTradeId=null; shownStealId=null;
+  if(mode==="host")sentBoard={};
+  addLog(opts.online
+    ? "網上對局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。"
+    : "新局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。");
+  closeModal(); lobbyOpen=false; render();
+  setupAdvance();
+}
+function cur(){return S.players[S.current];}
+function addLog(m){S.log.unshift(m);if(S.log.length>60)S.log.pop();}
+
+/* ============ 計分 ============ */
+function buildingCount(p,type){return Object.values(p.buildings).filter(function(v){return v===type;}).length;}
+function roadCount(p){return Object.keys(p.roads).length;}
+function score(p){
+  var s=0;
+  Object.values(p.buildings).forEach(function(v){s+=v;});
+  s+=p.dev.filter(function(d){return d==="vp";}).length;
+  var idx=S.players.indexOf(p);
+  if(S.longestRoadHolder===idx)s+=2;
+  if(S.largestArmyHolder===idx)s+=2;
+  return s;
+}
+function longestRoadLen(pid){
+  var p=S.players[pid], myEdges=Object.keys(p.roads).map(Number), best=0;
+  function blocked(vid){
+    for(var i=0;i<4;i++)if(i!==pid&&S.players[i].buildings[vid])return true;
+    return false;
+  }
+  function dfs(vid,used,len){
+    if(len>best)best=len;
+    S.board.verts[vid].edges.forEach(function(eid){
+      if(used[eid]||!p.roads[eid])return;
+      var e=S.board.edges[eid], nxt=(e.a===vid)?e.b:e.a;
+      used[eid]=true;
+      if(blocked(nxt)){if(len+1>best)best=len+1;}
+      else dfs(nxt,used,len+1);
+      delete used[eid];
+    });
+  }
+  myEdges.forEach(function(eid){
+    var e=S.board.edges[eid];
+    [e.a,e.b].forEach(function(v){var u={};u[eid]=true;
+      var other=(e.a===v)?e.b:e.a;
+      if(blocked(other)){if(best<1)best=1;}else dfs(other,u,1);});
+  });
+  return best;
+}
+function recomputeBonuses(){
+  var lens=S.players.map(function(_,i){return longestRoadLen(i);});
+  var maxLen=Math.max.apply(null,lens);
+  if(maxLen>=5){
+    if(S.longestRoadHolder<0||lens[S.longestRoadHolder]<maxLen){
+      var leaders=lens.map(function(l,i){return l===maxLen?i:-1;}).filter(function(i){return i>=0;});
+      if(leaders.length===1&&leaders[0]!==S.longestRoadHolder){
+        S.longestRoadHolder=leaders[0];
+        addLog(S.players[leaders[0]].name+" 取得「最長道路」+2 分（"+maxLen+" 段）。");
+      }
+    }
+  }else if(S.longestRoadHolder>=0&&lens[S.longestRoadHolder]<5){S.longestRoadHolder=-1;}
+  var kn=S.players.map(function(p){return p.knights;});
+  var maxKn=Math.max.apply(null,kn);
+  if(maxKn>=3){
+    if(S.largestArmyHolder<0||kn[S.largestArmyHolder]<maxKn){
+      var leaders2=kn.map(function(l,i){return l===maxKn?i:-1;}).filter(function(i){return i>=0;});
+      if(leaders2.length===1&&leaders2[0]!==S.largestArmyHolder){
+        S.largestArmyHolder=leaders2[0];
+        addLog(S.players[leaders2[0]].name+" 取得「最大軍隊」+2 分（"+maxKn+" 名騎士）。");
+      }
+    }
+  }
+}
+function checkWin(pid){
+  if(S.over)return false;
+  if(pid===S.current&&score(S.players[pid])>=WIN_SCORE){
+    S.over=true;S.phase="over";
+    addLog(S.players[pid].name+" 達到 "+score(S.players[pid])+" 分，獲勝！");
+    render();
+    return true;
+  }
+  return false;
+}
+
+/* ============ 合法位置 ============ */
+function vertexOccupied(vid){return S.players.some(function(p){return p.buildings[vid];});}
+function distanceOk(vid){
+  if(vertexOccupied(vid))return false;
+  return S.board.verts[vid].neighbors.every(function(n){return !vertexOccupied(n);});
+}
+function validSettlements(pid,setup){
+  var p=S.players[pid], out=[];
+  if(buildingCount(p,1)>=5)return out;
+  S.board.verts.forEach(function(v){
+    if(!distanceOk(v.id))return;
+    if(setup){out.push(v.id);return;}
+    var connected=v.edges.some(function(eid){return p.roads[eid];});
+    if(connected)out.push(v.id);
+  });
+  return out;
+}
+function validRoads(pid,fromVertex){
+  var p=S.players[pid], out=[];
+  if(roadCount(p)>=15)return out;
+  S.board.edges.forEach(function(e){
+    if(S.players.some(function(pl){return pl.roads[e.id];}))return;
+    if(fromVertex!==null&&fromVertex!==undefined){
+      if(e.a===fromVertex||e.b===fromVertex)out.push(e.id);
+      return;
+    }
+    var ok=[e.a,e.b].some(function(vid){
+      if(p.buildings[vid])return true;
+      if(vertexOccupied(vid))return false; // 對手建築擋路
+      return S.board.verts[vid].edges.some(function(eid){return p.roads[eid];});
+    });
+    if(ok)out.push(e.id);
+  });
+  return out;
+}
+function vertexValue(vid){
+  var seen={}, val=0;
+  S.board.verts[vid].hexes.forEach(function(hid){
+    var t=S.board.tiles[hid];
+    if(t.num)val+=pips(t.num);
+    if(t.type!=="desert"&&!seen[t.type]){seen[t.type]=1;val+=1.2;}
+  });
+  return val;
+}
+
+/* ============ 放置 ============ */
+function placeSettlement(pid,vid,setup,second){
+  var p=S.players[pid];
+  p.buildings[vid]=1;
+  addLog(p.name+" 放置村莊。");
+  if(setup&&second){
+    var got=[];
+    S.board.verts[vid].hexes.forEach(function(hid){
+      var t=S.board.tiles[hid];
+      if(t.type!=="desert"){p.res[t.type]++;got.push(RES[t.type].name);}
+    });
+    if(got.length)addLog(p.name+" 領取開局資源："+got.join("、")+"。");
+  }
+  recomputeBonuses();
+}
+function placeRoad(pid,eid){
+  S.players[pid].roads[eid]=true;
+  addLog(S.players[pid].name+" 修建道路。");
+  recomputeBonuses();
+}
+
+/* ============ 開局階段 ============ */
+async function setupAdvance(){
+  var token=gameToken;
+  if(S.setupIdx>=S.setupOrder.length){
+    S.phase="roll";S.current=0;
+    addLog("開局完成，輪到 "+S.players[0].name+" 擲骰！");
+    render();
+    if(!cur().human)aiTurn(0);
+    return;
+  }
+  S.current=S.setupOrder[S.setupIdx];
+  var resumeRoad=(S.setupPlacedFor===S.setupIdx&&S.setupStep==="road"&&S.setupVertex!==null);
+  if(!resumeRoad){S.setupStep="settlement";S.setupVertex=null;}
+  render();
+  if(!cur().human){
+    await sleep(650); if(token!==gameToken)return;
+    var vid;
+    if(resumeRoad){vid=S.setupVertex;}
+    else{
+      var spots=validSettlements(S.current,true)
+        .sort(function(a,b){return vertexValue(b)-vertexValue(a)+(Math.random()-0.5)*2;});
+      vid=spots[0];
+      placeSettlement(S.current,vid,true,S.setupIdx>=4);
+      S.setupVertex=vid;S.setupPlacedFor=S.setupIdx;S.setupStep="road";render();
+      await sleep(550); if(token!==gameToken)return;
+    }
+    var roads=validRoads(S.current,vid);
+    roads.sort(function(x,y){
+      function far(eid){var e=S.board.edges[eid];var o=(e.a===vid)?e.b:e.a;return vertexValue(o);}
+      return far(y)-far(x);
+    });
+    if(roads.length)placeRoad(S.current,roads[0]);
+    S.setupIdx++;render();
+    await sleep(350); if(token!==gameToken)return;
+    setupAdvance();
+  }
+}
+function humanSetupVertex(vid){dispatchAction({type:"setupVertex",vid:vid});}
+function humanSetupRoad(eid){dispatchAction({type:"setupRoad",eid:eid});}
+
+/* ============ 擲骰與產出 ============ */
+function distribute(sum){
+  var gains={};
+  S.board.tiles.forEach(function(t){
+    if(t.num!==sum||t.id===S.robber||t.type==="desert")return;
+    t.verts.forEach(function(vid){
+      S.players.forEach(function(p,pi){
+        if(p.buildings[vid]){
+          p.res[t.type]+=p.buildings[vid];
+          gains[pi]=gains[pi]||[];gains[pi].push(RES[t.type].name+(p.buildings[vid]>1?"×2":""));
+        }
+      });
+    });
+  });
+  var parts=Object.keys(gains).map(function(pi){return S.players[pi].name+" +"+gains[pi].join("、");});
+  addLog(parts.length?("產出："+parts.join("；")+"。"):"呢個數字冇人有產出。");
+}
+function aiDiscard(pid){
+  var p=S.players[pid], n=Math.floor(totalRes(p)/2);
+  if(n<=0)return;
+  for(var i=0;i<n;i++){
+    var k=RES_KEYS.slice().sort(function(a,b){return p.res[b]-p.res[a];})[0];
+    p.res[k]--;
+  }
+  addLog(p.name+" 手牌過多，棄掉 "+n+" 張資源。");
+}
+function stealFrom(pid,targetPid){
+  var t=S.players[targetPid], bag=[];
+  RES_KEYS.forEach(function(k){for(var i=0;i<t.res[k];i++)bag.push(k);});
+  if(!bag.length)return null;
+  var k=bag[Math.floor(Math.random()*bag.length)];
+  t.res[k]--;S.players[pid].res[k]++;
+  return k;
+}
+function robberTargets(pid,tileId){
+  var set={};
+  S.board.tiles[tileId].verts.forEach(function(vid){
+    S.players.forEach(function(p,pi){
+      if(pi!==pid&&p.buildings[vid]&&totalRes(p)>0)set[pi]=true;
+    });
+  });
+  return Object.keys(set).map(Number);
+}
+function finishRobber(pid,tileId,targetPid){
+  S.robber=tileId;
+  var t=S.board.tiles[tileId];
+  addLog(S.players[pid].name+" 將強盜移到"+(t.type==="desert"?"沙漠":RES[t.type].tile)+(t.num?"（"+t.num+"）":"")+"。");
+  if(targetPid!==null&&targetPid!==undefined){
+    var k=stealFrom(pid,targetPid);
+    if(k){
+      addLog(S.players[pid].name+" 從 "+S.players[targetPid].name+" 手上抽走 1 張資源。");
+      notify(pid,"你從 "+S.players[targetPid].name+" 手上抽到 1 張"+RES[k].name);
+      if(S.players[targetPid].human)
+        notify(targetPid,S.players[pid].name+" 抽走你 1 張"+RES[k].name);
+    }
+  }
+}
+function aiMoveRobber(pid){
+  var best=null,bestVal=-1;
+  S.board.tiles.forEach(function(t){
+    if(t.id===S.robber)return;
+    var val=0;
+    t.verts.forEach(function(vid){
+      S.players.forEach(function(p,pi){
+        if(p.buildings[vid]){
+          var w=(t.num?pips(t.num):0)*p.buildings[vid];
+          if(pi===pid)val-=w*2;
+          else val+=w*(1+score(p)*0.15);
+        }
+      });
+    });
+    val+=Math.random()*0.5;
+    if(val>bestVal){bestVal=val;best=t.id;}
+  });
+  var targets=robberTargets(pid,best)
+    .sort(function(a,b){return totalRes(S.players[b])-totalRes(S.players[a]);});
+  finishRobber(pid,best,targets.length?targets[0]:null);
+}
+
+/* ============ AI 行動 ============ */
+function aiBankTradeFor(pid,cost){
+  var p=S.players[pid];
+  var missing=Object.keys(cost).filter(function(k){return p.res[k]<cost[k];});
+  if(missing.length!==1)return false;
+  var need=missing[0];
+  var surplus=RES_KEYS.filter(function(k){return k!==need&&p.res[k]-(cost[k]||0)>=4;})
+    .sort(function(a,b){return p.res[b]-p.res[a];})[0];
+  if(!surplus)return false;
+  p.res[surplus]-=4;p.res[need]++;
+  addLog(p.name+" 向銀行以 4 張"+RES[surplus].name+"換 1 張"+RES[need].name+"。");
+  return true;
+}
+function aiBuildOnce(pid){
+  var p=S.players[pid];
+  // 升級城市
+  if(canAfford(p,COSTS.city)&&buildingCount(p,1)>0&&buildingCount(p,2)<4){
+    var vid=Object.keys(p.buildings).filter(function(v){return p.buildings[v]===1;})
+      .sort(function(a,b){return vertexValue(b)-vertexValue(a);})[0];
+    pay(p,COSTS.city);p.buildings[vid]=2;
+    addLog(p.name+" 將村莊升級為城市！");recomputeBonuses();return true;
+  }
+  if(aiBankTradeFor(pid,COSTS.city))return true;
+  // 建村莊
+  var spots=validSettlements(pid,false);
+  if(canAfford(p,COSTS.settlement)&&spots.length){
+    spots.sort(function(a,b){return vertexValue(b)-vertexValue(a);});
+    pay(p,COSTS.settlement);placeSettlement(pid,spots[0],false,false);return true;
+  }
+  if(spots.length&&aiBankTradeFor(pid,COSTS.settlement))return true;
+  // 買發展卡
+  if(canAfford(p,COSTS.dev)&&S.deck.length&&(Math.random()<0.75||!spots.length)){
+    pay(p,COSTS.dev);p.dev.push(S.deck.pop());
+    addLog(p.name+" 購買發展卡。");return true;
+  }
+  // 修路擴張（保留建村資源時先唔修）
+  var keepForVillage = spots.length===0 && p.res.wood>=1&&p.res.brick>=1&&p.res.sheep>=1&&p.res.wheat>=1;
+  if(canAfford(p,COSTS.road)&&!keepForVillage&&Math.random()<0.85){
+    var roads=validRoads(pid,null);
+    if(roads.length){
+      roads.sort(function(x,y){
+        function far(eid){var e=S.board.edges[eid];
+          return Math.max(vertexValue(e.a),vertexValue(e.b))+
+            ((distanceOk(e.a)||distanceOk(e.b))?3:0);}
+        return far(y)-far(x)+(Math.random()-0.5)*2;
+      });
+      pay(p,COSTS.road);placeRoad(pid,roads[0]);return true;
+    }
+  }
+  return false;
+}
+function aiPlayDev(pid){
+  var p=S.players[pid];
+  var idx=p.dev.findIndex(function(d){return d!=="vp";});
+  if(idx<0)return false;
+  var card=p.dev[idx];
+  // 騎士：強盜擋住自己先用，或者有機會爭最大軍隊
+  if(card==="knight"){
+    var blocked=S.board.tiles[S.robber].verts.some(function(v){return p.buildings[v];});
+    if(!blocked&&Math.random()<0.55)return false;
+    p.dev.splice(idx,1);p.knights++;
+    addLog(p.name+" 打出騎士卡！");aiMoveRobber(pid);recomputeBonuses();return true;
+  }
+  if(card==="plenty"){
+    p.dev.splice(idx,1);
+    var sorted=RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];});
+    p.res[sorted[0]]++;p.res[sorted[1]]++;
+    addLog(p.name+" 打出豐年卡，領取 2 張資源。");return true;
+  }
+  if(card==="monopoly"){
+    var bestK=null,bestN=0;
+    RES_KEYS.forEach(function(k){
+      var n=S.players.reduce(function(s,pl,i){return i===pid?s:s+pl.res[k];},0);
+      if(n>bestN){bestN=n;bestK=k;}
+    });
+    if(bestN<2)return false;
+    p.dev.splice(idx,1);
+    S.players.forEach(function(pl,i){if(i!==pid){p.res[bestK]+=pl.res[bestK];pl.res[bestK]=0;}});
+    addLog(p.name+" 打出壟斷卡，收走全場 "+bestN+" 張"+RES[bestK].name+"！");return true;
+  }
+  if(card==="roads"){
+    p.dev.splice(idx,1);
+    addLog(p.name+" 打出道路建設卡。");
+    for(var i=0;i<2;i++){
+      var roads=validRoads(pid,null);
+      if(roads.length)placeRoad(pid,roads[Math.floor(Math.random()*roads.length)]);
+    }
+    return true;
+  }
+  return false;
+}
+function resolveSeven(roller){
+  S.discardId++;S.pendingDiscards=[];
+  S.players.forEach(function(pl,i){
+    if(totalRes(pl)>7){
+      if(pl.human)S.pendingDiscards.push(i);else aiDiscard(i);
+    }
+  });
+  if(S.pendingDiscards.length){
+    S.phase="discard";
+    addLog("手牌超過 7 張要棄牌："+S.pendingDiscards.map(function(i){return S.players[i].name;}).join("、")+"。");
+    render(true);
+    return "discard";
+  }
+  S.phase="robber";S.robberReturn="action";
+  render(true);
+  return "robber";
+}
+function aiPlaceFreeRoads(pid){
+  while(S.freeRoads>0){
+    var roads=validRoads(pid,null);
+    if(!roads.length){S.freeRoads=0;break;}
+    roads.sort(function(x,y){
+      function far(eid){var e=S.board.edges[eid];
+        return Math.max(vertexValue(e.a),vertexValue(e.b))+((distanceOk(e.a)||distanceOk(e.b))?3:0);}
+      return far(y)-far(x)+(Math.random()-0.5)*2;
+    });
+    placeRoad(pid,roads[0]);S.freeRoads--;
+  }
+}
+async function aiRobberThenAct(pid){
+  var token=gameToken;
+  await sleep(700); if(token!==gameToken||S.over||S.current!==pid)return;
+  aiMoveRobber(pid);S.phase="action";render();
+  await sleep(650); if(token!==gameToken||S.over)return;
+  aiActPhase(pid);
+}
+async function aiActPhase(pid){
+  var token=gameToken;
+  if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}
+  if(aiPlayDev(pid)){render();await sleep(650);if(token!==gameToken||S.over)return;
+    if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}}
+  for(var i=0;i<8;i++){
+    if(!aiBuildOnce(pid))break;
+    render();
+    if(checkWin(pid))return;
+    await sleep(600); if(token!==gameToken||S.over)return;
+  }
+  render();
+  await sleep(500); if(token!==gameToken||S.over)return;
+  nextTurn();
+}
+async function aiTurn(pid){
+  var token=gameToken, p=S.players[pid];
+  await sleep(800); if(token!==gameToken||S.over)return;
+  if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}
+  if(Math.random()<0.5&&aiPlayDev(pid)){render();await sleep(700);if(token!==gameToken)return;
+    if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}}
+  var d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  S.dice=[d1,d2];S.rolledThisTurn=true;
+  addLog(p.name+" 擲出 "+d1+" + "+d2+" = "+(d1+d2)+"。");
+  if(d1+d2===7){
+    if(resolveSeven(pid)==="discard")return;   // 等真人棄牌，之後 aiRobberThenAct 接續
+    await sleep(750); if(token!==gameToken||S.over)return;
+    aiMoveRobber(pid);S.phase="action";render();
+    await sleep(700); if(token!==gameToken||S.over)return;
+  }else{
+    distribute(d1+d2);S.phase="action";render(true);
+    await sleep(700); if(token!==gameToken||S.over)return;
+  }
+  aiActPhase(pid);
+}
+function continueAI(pid){
+  if(S.over||S.players[pid].human)return;
+  if(S.phase==="setup"){setupAdvance();return;}
+  if(S.phase==="discard"){
+    var idx=S.pendingDiscards.indexOf(pid);
+    if(idx>=0){
+      aiDiscard(pid);S.pendingDiscards.splice(idx,1);
+      if(!S.pendingDiscards.length){
+        S.phase="robber";S.robberReturn="action";render();
+        if(!cur().human)aiRobberThenAct(S.current);
+      }else render();
+    }
+    return;
+  }
+  if(S.current!==pid)return;
+  if(S.phase==="roll")aiTurn(pid);
+  else if(S.phase==="action")aiActPhase(pid);
+  else if(S.phase==="robber"){
+    if(S.pendingSteal){
+      var t=S.pendingSteal.targets.slice()
+        .sort(function(a,b){return totalRes(S.players[b])-totalRes(S.players[a]);})[0];
+      var tile=S.pendingSteal.tileId;S.pendingSteal=null;
+      finishRobber(pid,tile,t);
+    }else aiMoveRobber(pid);
+    S.phase=S.robberReturn||"action";render();
+    if(S.phase==="action")aiActPhase(pid);else aiTurn(pid);
+  }
+}
+function nextTurn(){
+  localBuildMode=null;S.freeRoads=0;S.devPlayed=false;S.rolledThisTurn=false;
+  S.current=(S.current+1)%4;
+  S.phase="roll";
+  render();
+  if(!cur().human)aiTurn(S.current);
+}
+
+/* ============ 玩家行動（房主驗證，客人傳送意圖） ============ */
+function dispatchAction(a){
+  if(mode==="guest"){
+    if(hostConn&&hostConn.open)hostConn.send({type:"action",action:a});
+    else toast("未連接到房主，請稍等或重新加入房間");
+  }else handleAction(myIndex,a);
+}
+function handleAction(pid,a){
+  if(!a||S.over)return;
+  switch(a.type){
+    case "setupVertex":applySetupVertex(pid,a.vid);break;
+    case "setupRoad":applySetupRoad(pid,a.eid);break;
+    case "roll":applyRoll(pid);break;
+    case "endTurn":applyEndTurn(pid);break;
+    case "buyDev":applyBuyDev(pid);break;
+    case "placeVertex":applyPlaceVertex(pid,a);break;
+    case "placeEdge":applyPlaceEdge(pid,a);break;
+    case "playDev":applyPlayDev(pid,a);break;
+    case "robberTile":applyRobberTile(pid,a.tileId);break;
+    case "stealTarget":applyStealTarget(pid,a.target);break;
+    case "discard":applyDiscard(pid,a.sel);break;
+    case "bankTrade":applyBankTrade(pid,a);break;
+    case "tradeOffer":applyTradeOffer(pid,a);break;
+    case "tradeRespond":applyTradeRespond(pid,a);break;
+    case "cancelTrade":applyCancelTrade(pid);break;
+  }
+}
+function applySetupVertex(pid,vid){
+  if(S.phase!=="setup"||S.current!==pid||S.setupStep!=="settlement")return;
+  if(validSettlements(pid,true).indexOf(vid)<0)return;
+  placeSettlement(pid,vid,true,S.setupIdx>=4);
+  S.setupVertex=vid;S.setupPlacedFor=S.setupIdx;S.setupStep="road";render();
+}
+function applySetupRoad(pid,eid){
+  if(S.phase!=="setup"||S.current!==pid||S.setupStep!=="road")return;
+  if(validRoads(pid,S.setupVertex).indexOf(eid)<0)return;
+  placeRoad(pid,eid);
+  S.setupIdx++;render();
+  setupAdvance();
+}
+function humanRoll(){
+  if(S.current===myIndex&&S.phase==="roll")dispatchAction({type:"roll"});
+}
+function applyRoll(pid){
+  if(S.phase!=="roll"||S.current!==pid||S.freeRoads>0)return;
+  var d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  S.dice=[d1,d2];S.rolledThisTurn=true;
+  addLog(S.players[pid].name+" 擲出 "+d1+" + "+d2+" = "+(d1+d2)+"。");
+  if(d1+d2===7){
+    if(resolveSeven(pid)==="robber")notify(pid,"擲到 7！點選一塊地形移動強盜");
+  }else{
+    distribute(d1+d2);
+    S.phase="action";render(true);
+  }
+}
+function applyEndTurn(pid){
+  if(S.phase!=="action"||S.current!==pid||S.freeRoads>0)return;
+  if(S.pendingTrade&&S.pendingTrade.from===pid)S.pendingTrade=null;
+  nextTurn();
+}
+function humanBuildClick(build){
+  if(S.current!==myIndex||S.over)return;
+  if(build==="dev"){if(S.phase==="action")dispatchAction({type:"buyDev"});return;}
+  if(S.phase!=="action")return;
+  localBuildMode=(localBuildMode===build)?null:build;
+  render();
+}
+function applyBuyDev(pid){
+  var p=S.players[pid];
+  if(S.phase!=="action"||S.current!==pid||!canAfford(p,COSTS.dev)||!S.deck.length)return;
+  pay(p,COSTS.dev);
+  var card=S.deck.pop();p.dev.push(card);
+  if(isOnline()){
+    addLog(p.name+" 購買發展卡。");
+    notify(pid,"你買到發展卡："+DEV_NAMES[card]);
+  }else addLog("你購買發展卡："+DEV_NAMES[card]+"。");
+  render();checkWin(pid);
+}
+function humanPlaceVertex(vid){
+  if(localBuildMode!=="settlement"&&localBuildMode!=="city")return;
+  var build=localBuildMode;localBuildMode=null;
+  dispatchAction({type:"placeVertex",vid:vid,build:build});
+  if(mode==="guest")render();
+}
+function applyPlaceVertex(pid,a){
+  var p=S.players[pid];
+  if(S.phase!=="action"||S.current!==pid)return;
+  if(a.build==="settlement"){
+    if(!canAfford(p,COSTS.settlement)||validSettlements(pid,false).indexOf(a.vid)<0)return;
+    pay(p,COSTS.settlement);
+    placeSettlement(pid,a.vid,false,false);render();checkWin(pid);
+  }else if(a.build==="city"){
+    if(!canAfford(p,COSTS.city)||p.buildings[a.vid]!==1||buildingCount(p,2)>=4)return;
+    pay(p,COSTS.city);p.buildings[a.vid]=2;
+    addLog(p.name+" 將村莊升級為城市！");recomputeBonuses();render();checkWin(pid);
+  }
+}
+function humanPlaceEdge(eid){
+  if(localBuildMode!=="road"&&localBuildMode!=="freeRoad")return;
+  var build=localBuildMode;
+  if(build==="road")localBuildMode=null;
+  dispatchAction({type:"placeEdge",eid:eid,build:build});
+  if(mode==="guest")render();
+}
+function applyPlaceEdge(pid,a){
+  var p=S.players[pid];
+  if(S.current!==pid||(S.phase!=="action"&&S.phase!=="roll"))return;
+  if(validRoads(pid,null).indexOf(a.eid)<0)return;
+  if(a.build==="road"){
+    if(S.phase!=="action"||!canAfford(p,COSTS.road))return;
+    pay(p,COSTS.road);placeRoad(pid,a.eid);
+  }else if(a.build==="freeRoad"){
+    if(S.freeRoads<=0)return;
+    placeRoad(pid,a.eid);S.freeRoads--;
+    if(S.freeRoads>0&&!validRoads(pid,null).length)S.freeRoads=0;
+  }else return;
+  render();checkWin(pid);
+}
+function humanPlayDev(idx){
+  var p=S.players[myIndex];
+  if(S.current!==myIndex||S.over||S.devPlayed)return;
+  if(S.phase!=="roll"&&S.phase!=="action")return;
+  var card=p.dev[idx];
+  if(!card)return;
+  if(card==="vp"){toast("勝利點卡自動計分，唔使打出");return;}
+  if(card==="plenty"){
+    openResourcePicker("豐年：揀第 1 張資源",function(k1){
+      openResourcePicker("豐年：揀第 2 張資源",function(k2){
+        closeModal();
+        dispatchAction({type:"playDev",card:"plenty",picks:[k1,k2]});
+      });
+    });
+  }else if(card==="monopoly"){
+    openResourcePicker("壟斷：揀一種資源，收走全場",function(k){
+      closeModal();
+      dispatchAction({type:"playDev",card:"monopoly",picks:[k]});
+    });
+  }else{
+    if(card==="roads")localBuildMode="freeRoad";
+    dispatchAction({type:"playDev",card:card});
+    if(mode==="guest")render();
+  }
+}
+function applyPlayDev(pid,a){
+  var p=S.players[pid];
+  if(S.current!==pid||S.devPlayed||(S.phase!=="roll"&&S.phase!=="action"))return;
+  var idx=p.dev.indexOf(a.card);
+  if(idx<0||a.card==="vp")return;
+  var picks=a.picks||[];
+  if(a.card==="plenty"&&(picks.length!==2||!picks.every(function(k){return RES[k];})))return;
+  if(a.card==="monopoly"&&(picks.length!==1||!RES[picks[0]]))return;
+  p.dev.splice(idx,1);S.devPlayed=true;
+  if(a.card==="knight"){
+    p.knights++;addLog(p.name+" 打出騎士卡！");recomputeBonuses();
+    S.phase="robber";S.robberReturn=S.rolledThisTurn?"action":"roll";
+    render();notify(pid,"點選一塊地形移動強盜");checkWin(pid);
+  }else if(a.card==="roads"){
+    addLog(p.name+" 打出道路建設卡，免費修 2 條道路。");
+    S.freeRoads=validRoads(pid,null).length?2:0;
+    render();
+  }else if(a.card==="plenty"){
+    p.res[picks[0]]++;p.res[picks[1]]++;
+    if(isOnline()){
+      addLog(p.name+" 打出豐年卡，領取 2 張資源。");
+      notify(pid,"你領取 "+RES[picks[0]].name+" 同 "+RES[picks[1]].name);
+    }else addLog("你打出豐年卡，領取 "+RES[picks[0]].name+" 同 "+RES[picks[1]].name+"。");
+    render();
+  }else if(a.card==="monopoly"){
+    var k=picks[0],n=0;
+    S.players.forEach(function(pl,i){if(i!==pid){n+=pl.res[k];p.res[k]+=pl.res[k];pl.res[k]=0;}});
+    addLog(p.name+" 打出壟斷卡，收走全場 "+n+" 張"+RES[k].name+"！");
+    render();
+  }
+}
+function humanRobberTile(tileId){
+  if(tileId===S.robber){toast("強盜要移到另一塊地形");return;}
+  dispatchAction({type:"robberTile",tileId:tileId});
+}
+function applyRobberTile(pid,tileId){
+  if(S.phase!=="robber"||S.current!==pid||S.pendingSteal)return;
+  if(tileId===S.robber||!S.board.tiles[tileId])return;
+  var targets=robberTargets(pid,tileId);
+  if(targets.length>1){
+    S.pendingSteal={tileId:tileId,targets:targets};S.stealSeq++;
+    render();
+  }else{
+    finishRobber(pid,tileId,targets.length?targets[0]:null);
+    S.phase=S.robberReturn||"action";render();
+  }
+}
+function applyStealTarget(pid,target){
+  if(S.phase!=="robber"||S.current!==pid||!S.pendingSteal)return;
+  if(S.pendingSteal.targets.indexOf(target)<0)return;
+  var tileId=S.pendingSteal.tileId;S.pendingSteal=null;
+  finishRobber(pid,tileId,target);
+  S.phase=S.robberReturn||"action";render();
+}
+function applyDiscard(pid,sel){
+  var idx=S.pendingDiscards.indexOf(pid);
+  if(S.phase!=="discard"||idx<0||!sel)return;
+  var p=S.players[pid],need=Math.floor(totalRes(p)/2),sum=0,ok=true;
+  RES_KEYS.forEach(function(k){
+    var n=sel[k]|0;sum+=n;
+    if(n<0||n>p.res[k])ok=false;
+  });
+  if(!ok||sum!==need)return;
+  RES_KEYS.forEach(function(k){p.res[k]-=(sel[k]|0);});
+  S.pendingDiscards.splice(idx,1);
+  addLog(p.name+" 棄掉 "+need+" 張資源。");
+  if(!S.pendingDiscards.length){
+    S.phase="robber";S.robberReturn="action";render();
+    if(!cur().human)aiRobberThenAct(S.current);
+    else notify(S.current,"點選一塊地形移動強盜");
+  }else render();
+}
+function applyBankTrade(pid,a){
+  var p=S.players[pid];
+  if(S.phase!=="action"||S.current!==pid||!RES[a.give]||!RES[a.get]||a.give===a.get)return;
+  if(p.res[a.give]<4)return;
+  p.res[a.give]-=4;p.res[a.get]++;
+  addLog(p.name+" 向銀行以 4 張"+RES[a.give].name+"換 1 張"+RES[a.get].name+"。");
+  render();
+}
+function applyTradeOffer(pid,a){
+  var p=S.players[pid],target=a.target;
+  if(S.phase!=="action"||S.current!==pid||!RES[a.give]||!RES[a.get]||a.give===a.get)return;
+  if(target===pid||!S.players[target]||p.res[a.give]<1)return;
+  if(S.pendingTrade){notify(pid,"已有一項交易等待回覆");return;}
+  var t=S.players[target];
+  addLog(p.name+" 向 "+t.name+" 提議：用 1 張"+RES[a.give].name+"換 1 張"+RES[a.get].name+"。");
+  if(!t.human){
+    var needs=t.res[a.give]===0||(t.res[a.give]<=1&&Math.random()<0.6);
+    var surplus=t.res[a.get]>=2||(t.res[a.get]>=1&&Math.random()<0.3);
+    if(t.res[a.get]>=1&&needs&&surplus){
+      p.res[a.give]--;p.res[a.get]++;t.res[a.give]++;t.res[a.get]--;
+      addLog(t.name+" 接受交易。");
+      notify(pid,t.name+" 接受咗交易！");
+    }else{
+      addLog(t.name+" 拒絕交易提議。");
+      notify(pid,t.name+" 拒絕咗，試下換條件或者同銀行換");
+    }
+    render();return;
+  }
+  if(!t.online){
+    addLog(t.name+" 離線，交易取消。");
+    notify(pid,t.name+" 而家離線");
+    render();return;
+  }
+  S.tradeSeq++;
+  S.pendingTrade={id:S.tradeSeq,from:pid,to:target,give:a.give,get:a.get};
+  render();
+  notify(target,p.name+" 想用 1 張"+RES[a.give].name+"同你換 1 張"+RES[a.get].name);
+}
+function applyTradeRespond(pid,a){
+  var tr=S.pendingTrade;
+  if(!tr||tr.id!==a.id||tr.to!==pid)return;
+  S.pendingTrade=null;
+  var from=S.players[tr.from],to=S.players[tr.to];
+  if(!a.accept){
+    addLog(to.name+" 拒絕 "+from.name+" 嘅交易提議。");
+    notify(tr.from,to.name+" 拒絕咗交易");
+    render();return;
+  }
+  if(from.res[tr.give]<1||to.res[tr.get]<1){
+    addLog("交易取消：資源已經唔夠。");
+    notify(tr.from,"交易取消：資源唔夠");
+    notify(tr.to,"交易取消：資源唔夠");
+    render();return;
+  }
+  from.res[tr.give]--;from.res[tr.get]++;to.res[tr.give]++;to.res[tr.get]--;
+  addLog(to.name+" 接受交易："+from.name+" 用"+RES[tr.give].name+"換到"+RES[tr.get].name+"。");
+  notify(tr.from,to.name+" 接受咗交易！");
+  render();
+}
+function applyCancelTrade(pid){
+  if(S.pendingTrade&&S.pendingTrade.from===pid){
+    addLog(S.players[pid].name+" 取消交易提議。");
+    S.pendingTrade=null;render();
+  }
+}
+
+/* ============ 棄牌 / 交易 / 揀資源 ============ */
+function openDiscard(){
+  var p=S.players[myIndex], need=Math.floor(totalRes(p)/2), sel=emptyRes();
+  activePrompt="discard";
+  function draw(){
+    var chosen=RES_KEYS.reduce(function(s,k){return s+sel[k];},0);
+    var html="<h2>擲到 7：棄掉 "+need+" 張資源</h2><p>你有 "+totalRes(p)+" 張手牌，點選要棄掉嘅資源（已揀 "+chosen+" / "+need+"）。</p><div class='pickrow'>";
+    RES_KEYS.forEach(function(k){
+      html+="<button class='pick"+(sel[k]?" sel":"")+"' data-k='"+k+"' style='background:"+RES[k].color+"' "+(p.res[k]===0?"disabled":"")+">"+RES[k].icon+" "+RES[k].name+"<span class='n'>有 "+p.res[k]+" · 棄 "+sel[k]+"</span></button>";
+    });
+    html+="</div><div class='btns'><button class='btn-alt' id='discReset'>重揀</button>"+
+      "<button class='btn-go' id='discOk' "+(chosen!==need?"disabled style='opacity:.45'":"")+">確認棄牌</button></div>";
+    showModal(html);
+    document.querySelectorAll(".pick[data-k]").forEach(function(b){
+      b.onclick=function(){
+        var k=b.dataset.k;
+        if(sel[k]<p.res[k]&&chosen<need)sel[k]++;else sel[k]=0;
+        draw();
+      };
+    });
+    document.getElementById("discReset").onclick=function(){sel=emptyRes();draw();};
+    document.getElementById("discOk").onclick=function(){
+      activePrompt=null;closeModal();
+      dispatchAction({type:"discard",sel:sel});
+    };
+  }
+  draw();
+}
+function openResourcePicker(title,cb){
+  var html="<h2>"+title+"</h2><div class='pickrow'>";
+  RES_KEYS.forEach(function(k){
+    html+="<button class='pick' data-k='"+k+"' style='background:"+RES[k].color+"'>"+RES[k].icon+" "+RES[k].name+"<span class='n'>你有 "+S.players[myIndex].res[k]+"</span></button>";
+  });
+  html+="</div>";
+  showModal(html);
+  document.querySelectorAll(".pick[data-k]").forEach(function(b){
+    b.onclick=function(){cb(b.dataset.k);};
+  });
+}
+function openTrade(){
+  if(S.current!==myIndex||S.phase!=="action"||S.over){toast("擲骰之後先可以交易");return;}
+  var p=S.players[myIndex];
+  if(S.pendingTrade&&S.pendingTrade.from===myIndex){
+    var tr=S.pendingTrade;
+    showModal("<h2>等待交易回覆</h2><p>你向 <b>"+S.players[tr.to].name+"</b> 提議用 1 張"+
+      RES[tr.give].name+"換 1 張"+RES[tr.get].name+"，等對方接受或拒絕。</p>"+
+      "<div class='btns'><button class='btn-alt' id='trClose'>返去棋盤</button>"+
+      "<button class='btn-go' id='trCancelOffer'>取消提議</button></div>");
+    document.getElementById("trClose").onclick=closeModal;
+    document.getElementById("trCancelOffer").onclick=function(){
+      closeModal();dispatchAction({type:"cancelTrade"});
+    };
+    return;
+  }
+  var give=null,get=null;
+  var target=[0,1,2,3].filter(function(i){return i!==myIndex;})[0];
+  function draw(){
+    function row(label,sel,attr){
+      var h="<p style='margin:10px 0 2px;font-weight:700'>"+label+"</p><div class='pickrow'>";
+      RES_KEYS.forEach(function(k){
+        h+="<button class='pick"+(sel===k?" sel":"")+"' data-"+attr+"='"+k+"' style='background:"+RES[k].color+"'>"+RES[k].icon+" "+RES[k].name+"<span class='n'>你有 "+p.res[k]+"</span></button>";
+      });
+      return h+"</div>";
+    }
+    var targets="<p style='margin:10px 0 2px;font-weight:700'>交易對象</p><div class='targetrow'>";
+    S.players.forEach(function(pl,i){
+      if(i===myIndex)return;
+      var tag=pl.human?(pl.online?"朋友 · 在線":"朋友 · 離線"):"AI";
+      targets+="<button class='target"+(target===i?" sel":"")+"' data-target='"+i+"'>"+
+        "<span class='dot' style='display:inline-block;background:"+pl.color+";vertical-align:-1px;margin-right:4px'></span>"+
+        pl.name+"<span class='n'>"+tag+" · 手牌 "+totalRes(pl)+"</span></button>";
+    });
+    targets+="</div>";
+    var canPlayer=give&&get&&give!==get&&p.res[give]>=1;
+    var canBank=give&&get&&give!==get&&p.res[give]>=4;
+    showModal("<h2>交易</h2>"+row("我付出",give,"give")+row("我想換取",get,"get")+targets+
+      "<div class='btns'><button class='btn-alt' id='trCancel'>取消</button>"+
+      "<button class='btn-alt' id='trBank' "+(canBank?"":"disabled style='opacity:.45'")+">銀行 4:1</button>"+
+      "<button class='btn-go' id='trPlayer' "+(canPlayer?"":"disabled style='opacity:.45'")+">提議 1:1</button></div>");
+    document.querySelectorAll("[data-give]").forEach(function(b){b.onclick=function(){give=b.dataset.give;draw();};});
+    document.querySelectorAll("[data-get]").forEach(function(b){b.onclick=function(){get=b.dataset.get;draw();};});
+    document.querySelectorAll("[data-target]").forEach(function(b){b.onclick=function(){target=Number(b.dataset.target);draw();};});
+    document.getElementById("trCancel").onclick=closeModal;
+    document.getElementById("trBank").onclick=function(){
+      closeModal();dispatchAction({type:"bankTrade",give:give,get:get});
+    };
+    document.getElementById("trPlayer").onclick=function(){
+      closeModal();
+      dispatchAction({type:"tradeOffer",give:give,get:get,target:target});
+      if(S.players[target].human)toast("已向 "+S.players[target].name+" 發出交易提議");
+    };
+  }
+  draw();
+}
+
+/* ============ 渲染 ============ */
+function tileDecor(t){
+  var x=t.x,y=t.y-8,c="rgba(0,0,0,.22)",w="rgba(255,255,255,.85)";
+  if(t.type==="wood")return [-20,0,20].map(function(dx,i){
+    var h=i===1?30:22;return "<path d='M"+(x+dx)+" "+(y-h/2)+" L"+(x+dx-9)+" "+(y+h/2)+" L"+(x+dx+9)+" "+(y+h/2)+" Z' fill='"+c+"'/>";}).join("");
+  if(t.type==="brick")return [-14,14].map(function(dx){
+    return "<rect x='"+(x+dx-13)+"' y='"+(y-6)+"' width='26' height='11' rx='2' fill='"+c+"'/><rect x='"+(x+dx-13)+"' y='"+(y+7)+"' width='26' height='11' rx='2' fill='"+c+"'/>";}).join("");
+  if(t.type==="sheep")return [-16,14].map(function(dx,i){
+    return "<ellipse cx='"+(x+dx)+"' cy='"+(y+(i?4:-4))+"' rx='15' ry='10' fill='"+w+"'/><circle cx='"+(x+dx+13)+"' cy='"+(y+(i?2:-6))+"' r='5' fill='"+c+"'/>";}).join("");
+  if(t.type==="wheat")return [-20,-7,7,20].map(function(dx){
+    return "<path d='M"+(x+dx)+" "+(y+14)+" L"+(x+dx)+" "+(y-14)+"' stroke='"+c+"' stroke-width='3' stroke-linecap='round'/><circle cx='"+(x+dx)+"' cy='"+(y-16)+"' r='4.5' fill='"+c+"'/>";}).join("");
+  if(t.type==="ore")return "<path d='M"+(x-26)+" "+(y+14)+" L"+(x-6)+" "+(y-18)+" L"+(x+8)+" "+(y+14)+" Z' fill='"+c+"'/>"+
+    "<path d='M"+(x-2)+" "+(y+14)+" L"+(x+14)+" "+(y-10)+" L"+(x+28)+" "+(y+14)+" Z' fill='rgba(255,255,255,.35)'/>";
+  return "<path d='M"+(x-28)+" "+(y+10)+" Q"+x+" "+(y-16)+" "+(x+28)+" "+(y+10)+"' stroke='"+c+"' stroke-width='4' fill='none' stroke-linecap='round'/>";
+}
+function hexPoints(t,size){
+  var pts=[];
+  for(var i=0;i<6;i++){
+    var ang=Math.PI/180*(60*i-30);
+    pts.push((t.x+size*Math.cos(ang)).toFixed(1)+","+(t.y+size*Math.sin(ang)).toFixed(1));
+  }
+  return pts.join(" ");
+}
+function validSpots(){
+  if(S.over)return {verts:[],edges:[]};
+  if(S.phase==="setup"&&S.current===myIndex){
+    if(S.setupStep==="settlement")return {verts:validSettlements(myIndex,true),edges:[]};
+    return {verts:[],edges:validRoads(myIndex,S.setupVertex)};
+  }
+  if(S.current===myIndex&&S.phase==="action"){
+    if(localBuildMode==="settlement")return {verts:validSettlements(myIndex,false),edges:[]};
+    if(localBuildMode==="city")return {verts:Object.keys(S.players[myIndex].buildings).filter(function(v){return S.players[myIndex].buildings[v]===1;}).map(Number),edges:[]};
+    if(localBuildMode==="road"||localBuildMode==="freeRoad")return {verts:[],edges:validRoads(myIndex,null)};
+  }
+  if(S.current===myIndex&&S.phase==="roll"&&localBuildMode==="freeRoad")
+    return {verts:[],edges:validRoads(myIndex,null)};
+  return {verts:[],edges:[]};
+}
+function renderBoard(){
+  var b=S.board, spots=validSpots();
+  var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
+  b.verts.forEach(function(v){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);});
+  var pad=34;
+  var svg="<svg viewBox='"+(minX-pad)+" "+(minY-pad)+" "+(maxX-minX+pad*2)+" "+(maxY-minY+pad*2)+"' preserveAspectRatio='xMidYMid meet' role='img' aria-label='六角形島嶼棋盤'>";
+  svg+="<defs><radialGradient id='sea' cx='50%' cy='42%' r='75%'>"+
+    "<stop offset='0%' stop-color='#1b7f8e'/><stop offset='60%' stop-color='#12657a'/><stop offset='100%' stop-color='#0a4258'/></radialGradient></defs>";
+  svg+="<rect x='"+(minX-pad)+"' y='"+(minY-pad)+"' width='"+(maxX-minX+pad*2)+"' height='"+(maxY-minY+pad*2)+"' fill='url(#sea)'/>";
+  // 海浪
+  for(var i=0;i<14;i++){
+    var wx=minX-10+((i*97)%Math.max(1,(maxX-minX+20))), wy=minY-14+((i*61)%Math.max(1,(maxY-minY+28)));
+    svg+="<path d='M"+wx+" "+wy+" q7 -6 14 0 q7 6 14 0' stroke='rgba(255,255,255,.28)' stroke-width='2.4' fill='none' stroke-linecap='round'/>";
+  }
+  // 沙灘底
+  b.tiles.forEach(function(t){
+    svg+="<polygon points='"+hexPoints(t,b.size+3.5)+"' fill='#ecd9a8'/>";
+  });
+  // 地形
+  b.tiles.forEach(function(t){
+    var isRobber=S.robber===t.id;
+    var robberPick=(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&S.robber!==t.id);
+    svg+="<g data-tile='"+t.id+"'"+(robberPick?" role='button' aria-label='將強盜移到呢塊地形'":"")+" style='cursor:"+(robberPick?"pointer":"default")+"'>";
+    svg+="<polygon points='"+hexPoints(t,b.size-1.5)+"' fill='"+TILE_FILL[t.type]+"' stroke='rgba(0,0,0,.25)' stroke-width='1.5'/>";
+    svg+=tileDecor(t);
+    if(t.num){
+      var hot=(t.num===6||t.num===8);
+      svg+="<circle cx='"+t.x+"' cy='"+(t.y+21)+"' r='15.5' fill='#fdf6e3' stroke='rgba(0,0,0,.3)' stroke-width='1.2'/>";
+      svg+="<text x='"+t.x+"' y='"+(t.y+24.5)+"' text-anchor='middle' font-size='16' font-weight='900' fill='"+(hot?"#c0392b":"#3d2c12")+"' font-family='Noto Sans TC,sans-serif'>"+t.num+"</text>";
+      var pd=pips(t.num), startX=t.x-(pd-1)*3.4;
+      for(var d=0;d<pd;d++)
+        svg+="<circle cx='"+(startX+d*6.8)+"' cy='"+(t.y+32.5)+"' r='1.7' fill='"+(hot?"#c0392b":"#8a7648")+"'/>";
+    }else{
+      svg+="<text x='"+t.x+"' y='"+(t.y+27)+"' text-anchor='middle' font-size='12' font-weight='700' fill='rgba(90,64,20,.8)' font-family='Noto Sans TC,sans-serif'>沙漠</text>";
+    }
+    if(isRobber){
+      svg+="<g><circle cx='"+(t.x+27)+"' cy='"+(t.y-27)+"' r='13' fill='#22252a' stroke='#fdf6e3' stroke-width='2'/>"+
+        "<text x='"+(t.x+27)+"' y='"+(t.y-22.5)+"' text-anchor='middle' font-size='13' font-weight='900' fill='#fdf6e3' font-family='Noto Sans TC,sans-serif'>盜</text></g>";
+    }
+    if(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&!isRobber)
+      svg+="<polygon class='pulse' points='"+hexPoints(t,b.size-4)+"' fill='rgba(255,255,255,.28)' stroke='#fff' stroke-width='2.5'/>";
+    svg+="</g>";
+  });
+  // 道路
+  S.players.forEach(function(p){
+    Object.keys(p.roads).forEach(function(eid){
+      var e=b.edges[eid],a=b.verts[e.a],bb=b.verts[e.b];
+      svg+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='#fdf6e3' stroke-width='10' stroke-linecap='round'/>";
+      svg+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='"+p.color+"' stroke-width='6.5' stroke-linecap='round'/>";
+    });
+  });
+  // 可建道路提示
+  spots.edges.forEach(function(eid){
+    var e=b.edges[eid],a=b.verts[e.a],bb=b.verts[e.b];
+    svg+="<line class='valid-edge' x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='#ffe45e' stroke-width='9' stroke-linecap='round' stroke-dasharray='8 8' opacity='.95'/>";
+    svg+="<line data-edge='"+eid+"' role='button' aria-label='可修建道路位置' x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='transparent' stroke-width='30' stroke-linecap='round' style='cursor:pointer'/>";
+  });
+  // 建築
+  S.players.forEach(function(p){
+    Object.keys(p.buildings).forEach(function(vid){
+      var v=b.verts[vid], type=p.buildings[vid];
+      if(type===1){
+        svg+="<g><path d='M"+(v.x-11)+" "+(v.y+9)+" L"+(v.x-11)+" "+(v.y-2)+" L"+v.x+" "+(v.y-13)+" L"+(v.x+11)+" "+(v.y-2)+" L"+(v.x+11)+" "+(v.y+9)+" Z' fill='"+p.color+"' stroke='#fdf6e3' stroke-width='2.4' stroke-linejoin='round'/></g>";
+      }else{
+        svg+="<g><path d='M"+(v.x-13)+" "+(v.y+11)+" L"+(v.x-13)+" "+(v.y-4)+" L"+(v.x-3)+" "+(v.y-4)+" L"+(v.x-3)+" "+(v.y-15)+" L"+(v.x+6)+" "+(v.y-15)+" L"+(v.x+6)+" "+(v.y-4)+" L"+(v.x+13)+" "+(v.y-4)+" L"+(v.x+13)+" "+(v.y+11)+" Z' fill='"+p.color+"' stroke='#fdf6e3' stroke-width='2.4' stroke-linejoin='round'/>"+
+          "<circle cx='"+(v.x+1.5)+"' cy='"+(v.y-9)+"' r='2.6' fill='#fdf6e3'/></g>";
+      }
+    });
+  });
+  // 可建村莊/城市提示
+  spots.verts.forEach(function(vid){
+    var v=b.verts[vid];
+    svg+="<circle class='pulse' cx='"+v.x+"' cy='"+v.y+"' r='13' fill='rgba(255,228,94,.85)' stroke='#fff' stroke-width='2.5'/>";
+    svg+="<circle data-vertex='"+vid+"' role='button' aria-label='可放置建築位置' cx='"+v.x+"' cy='"+v.y+"' r='22' fill='transparent' style='cursor:pointer'/>";
+  });
+  svg+="</svg>";
+  document.getElementById("boardWrap").innerHTML=svg;
+  document.querySelectorAll("[data-vertex]").forEach(function(el){
+    el.addEventListener("click",function(){
+      var vid=Number(el.dataset.vertex);
+      if(S.phase==="setup")humanSetupVertex(vid);else humanPlaceVertex(vid);
+    });
+  });
+  document.querySelectorAll("[data-edge]").forEach(function(el){
+    el.addEventListener("click",function(){
+      var eid=Number(el.dataset.edge);
+      if(S.phase==="setup")humanSetupRoad(eid);else humanPlaceEdge(eid);
+    });
+  });
+  document.querySelectorAll("[data-tile]").forEach(function(el){
+    el.addEventListener("click",function(){
+      if(S.phase==="robber"&&S.current===myIndex)humanRobberTile(Number(el.dataset.tile));
+    });
+  });
+}
+function dieHTML(n,rolling){
+  var pos={1:[[50,50]],2:[[30,30],[70,70]],3:[[28,28],[50,50],[72,72]],
+    4:[[30,30],[70,30],[30,70],[70,70]],5:[[28,28],[72,28],[50,50],[28,72],[72,72]],
+    6:[[30,24],[70,24],[30,50],[70,50],[30,76],[70,76]]}[n];
+  return "<div class='die"+(rolling?" rolling":"")+"'>"+pos.map(function(p){
+    return "<i style='left:"+p[0]+"%;top:"+p[1]+"%'></i>";}).join("")+"</div>";
+}
+function statusText(){
+  var me=S.players[myIndex];
+  if(S.over)return [S.current===myIndex?"🎉 你贏咗！":S.players[S.current].name+" 獲勝！",
+    mode==="guest"?"等房主開新局，或者離開房間":"撳「新局」再嚟一局"];
+  if(S.phase==="setup"){
+    if(S.current===myIndex)
+      return S.setupStep==="settlement"
+        ? ["輪到你放村莊","點選閃爍嘅交叉點（唔可以同其他村莊相鄰）"]
+        : ["放一條道路","點選村莊旁邊閃爍嘅邊"];
+    var sp=S.players[S.current];
+    return [sp.name+" 放置緊開局建築…",sp.human&&!sp.online?"對方離線，等佢重新加入，或者房主可安排 AI 接手":""];
+  }
+  if(S.phase==="discard"){
+    if(S.pendingDiscards.indexOf(myIndex)>=0)
+      return ["擲到 7：你要棄牌","手牌超過 7 張，棄掉一半先可以繼續"];
+    return ["等待棄牌","等 "+S.pendingDiscards.map(function(i){return S.players[i].name;}).join("、")+" 棄牌"];
+  }
+  if(S.phase==="robber"){
+    if(S.current===myIndex)
+      return S.pendingSteal?["揀抽牌對象","抽對方 1 張隨機資源"]:["移動強盜","點選一塊地形封鎖產出，並抽相鄰玩家 1 張資源"];
+    return [S.players[S.current].name+" 移動緊強盜…",""];
+  }
+  if(S.current!==myIndex){
+    var cp=S.players[S.current];
+    return [cp.name+" 嘅回合…",cp.human?(cp.online?"等朋友行動":"對方離線，等佢重新加入，或者房主可安排 AI 接手"):"AI 行動中"];
+  }
+  if(localBuildMode==="freeRoad")return ["免費修路（剩 "+S.freeRoads+" 條）","點選閃爍嘅邊"];
+  if(localBuildMode)return ["揀位置起"+({road:"道路",settlement:"村莊",city:"城市"})[localBuildMode],"點選閃爍位置，再撳一次按鈕取消"];
+  if(S.phase==="roll")return ["輪到你","撳「擲骰」開始回合"+(me.dev.some(function(d){return d==="knight";})&&!S.devPlayed?"，或者先打出騎士卡":"")];
+  if(S.pendingTrade&&S.pendingTrade.from===myIndex)
+    return ["你嘅行動階段","交易提議等待 "+S.players[S.pendingTrade.to].name+" 回覆"];
+  return ["你嘅行動階段","交易、建設、買發展卡，完成後結束回合"];
+}
+function render(rolling){
+  if(S.current!==myIndex)localBuildMode=null;
+  if(S.current===myIndex&&S.freeRoads>0&&(S.phase==="roll"||S.phase==="action"))
+    localBuildMode="freeRoad";
+  if(localBuildMode==="freeRoad"&&(S.freeRoads<=0||S.current!==myIndex))
+    localBuildMode=null;
+  document.getElementById("scores").innerHTML=S.players.map(function(p,i){
+    var badges=(S.longestRoadHolder===i?" 路+2":"")+(S.largestArmyHolder===i?" 軍+2":"");
+    var tag=i===myIndex?"你":(isOnline()?(p.human?(p.online?"在線":"離線"):"AI"):"");
+    return "<div class='score"+(S.current===i&&!S.over?" turn":"")+"'>"+
+      "<div class='nm'><span class='dot' style='background:"+p.color+"'></span>"+p.name+
+      "<span class='pts' style='margin-left:auto'>"+score(p)+"★</span></div>"+
+      "<div class='meta'><span>牌 "+totalRes(p)+"</span><span>騎 "+p.knights+"</span>"+
+      (tag?"<span>"+tag+"</span>":"")+(badges?"<span style='color:#f2c14e'>"+badges+"</span>":"")+"</div></div>";
+  }).join("");
+  var st=statusText();
+  document.getElementById("statusMsg").textContent=st[0];
+  document.getElementById("statusSub").textContent=st[1];
+  document.getElementById("dice").innerHTML=dieHTML(S.dice[0],rolling)+dieHTML(S.dice[1],rolling);
+  renderBoard();
+  var me=S.players[myIndex];
+  document.getElementById("resRow").innerHTML=RES_KEYS.map(function(k){
+    return "<div class='res' style='background:"+RES[k].color+"'><span class='ic'>"+RES[k].icon+"</span> "+
+      "<span class='ct'>"+me.res[k]+"</span><div class='lb'>"+RES[k].name+"</div></div>";
+  }).join("");
+  var myAction=S.current===myIndex&&S.phase==="action"&&!S.over;
+  var defs=[
+    ["road","道路",COSTS.road,canAfford(me,COSTS.road)&&validRoads(myIndex,null).length>0],
+    ["settlement","村莊",COSTS.settlement,canAfford(me,COSTS.settlement)&&validSettlements(myIndex,false).length>0],
+    ["city","城市",COSTS.city,canAfford(me,COSTS.city)&&buildingCount(me,1)>0],
+    ["dev","發展卡",COSTS.dev,canAfford(me,COSTS.dev)&&S.deck.length>0]
+  ];
+  document.getElementById("buildRow").innerHTML=defs.map(function(d){
+    return "<button class='act"+(localBuildMode===d[0]?" active":"")+"' data-build='"+d[0]+"' "+(myAction&&d[3]?"":"disabled")+">"+d[1]+"<small>"+costText(d[2])+"</small></button>";
+  }).join("");
+  document.querySelectorAll("[data-build]").forEach(function(b){
+    b.onclick=function(){humanBuildClick(b.dataset.build);};
+  });
+  var devEl=document.getElementById("devHand");
+  if(me.dev.length){
+    devEl.style.display="flex";
+    devEl.innerHTML="<span class='lbl'>發展卡</span>"+me.dev.map(function(d,i){
+      var usable=S.current===myIndex&&!S.devPlayed&&d!=="vp"&&(S.phase==="roll"||S.phase==="action")&&!S.over;
+      return "<button class='devcard' data-dev='"+i+"' "+(usable?"":"disabled")+">"+DEV_NAMES[d]+(d==="vp"?" +1★":"")+"</button>";
+    }).join("");
+    devEl.querySelectorAll("[data-dev]").forEach(function(b){
+      b.onclick=function(){humanPlayDev(Number(b.dataset.dev));};
+    });
+  }else devEl.style.display="none";
+  var main=document.getElementById("mainBtn");
+  if(S.over){
+    if(mode==="guest"){main.textContent="等房主再開一局";main.disabled=true;main.onclick=null;}
+    else{main.textContent="再嚟一局";main.disabled=false;main.onclick=rematchClick;}
+  }else if(S.current===myIndex&&S.phase==="roll"&&S.freeRoads<=0){
+    main.textContent="🎲 擲骰";main.disabled=false;main.onclick=humanRoll;
+  }else if(S.current===myIndex&&S.phase==="action"&&S.freeRoads<=0){
+    main.textContent="結束回合";main.disabled=false;
+    main.onclick=function(){dispatchAction({type:"endTurn"});};
+  }else{
+    main.textContent=S.phase==="setup"?"開局放置中…":
+      S.phase==="discard"?"等待棄牌…":
+      (S.current===myIndex?"請跟指示操作":S.players[S.current].name+" 行動中…");
+    main.disabled=true;main.onclick=null;
+  }
+  document.getElementById("tradeBtn").disabled=!(S.current===myIndex&&S.phase==="action"&&!S.over);
+  document.getElementById("lastLog").textContent=S.log[0]||"";
+  document.getElementById("logList").innerHTML=S.log.map(function(m){return "<li>"+m+"</li>";}).join("");
+  updateOnlineBar();
+  checkPrompts();
+  if(mode==="host")broadcastState(rolling);
+}
+
+/* ============ 網上對戰（房主權威同步） ============ */
+function notify(pid,msg){
+  if(pid===myIndex&&mode!=="guest")toast(msg);
+  else if(mode==="host"){
+    if(!noticeQueues[pid])noticeQueues[pid]=[];
+    noticeQueues[pid].push(msg);
+  }
+}
+function sanitizeState(seat,includeBoard){
+  var copy=JSON.parse(JSON.stringify(S));
+  if(!includeBoard)delete copy.board;
+  copy.players.forEach(function(pl,i){
+    if(i===seat)return;
+    var total=RES_KEYS.reduce(function(sum,k){return sum+pl.res[k];},0);
+    pl.res={wood:total,brick:0,sheep:0,wheat:0,ore:0};
+    var vp=pl.dev.filter(function(d){return d==="vp";}).length;
+    pl.dev=[].concat(Array(vp).fill("vp"),Array(pl.dev.length-vp).fill("hidden"));
+  });
+  copy.deck=Array(copy.deck.length).fill("hidden");
+  return copy;
+}
+function broadcastState(rolling){
+  if(mode!=="host"||!onlineStarted)return;
+  if(rolling)pendingRolling=true;
+  if(broadcastTimer)return;
+  broadcastTimer=setTimeout(function(){
+    broadcastTimer=null;
+    var roll=pendingRolling;pendingRolling=false;
+    Object.keys(guestConns).forEach(function(seatKey){
+      var seat=Number(seatKey),conn=guestConns[seat];
+      if(!conn||!conn.open)return;
+      var notice=(noticeQueues[seat]||[]).join("；");
+      noticeQueues[seat]=[];
+      try{
+        conn.send({type:"state",state:sanitizeState(seat,!sentBoard[seat]),
+          rolling:roll,notice:notice||null});
+        sentBoard[seat]=true;
+      }catch(e){}
+    });
+  },25);
+}
+function receiveState(msg){
+  var board=S?S.board:null;
+  S=msg.state;
+  if(!S.board)S.board=board;
+  onlineStarted=true;
+  if(lobbyOpen){lobbyOpen=false;closeModal();}
+  render(!!msg.rolling);
+  if(msg.notice)toast(msg.notice);
+}
+function checkPrompts(){
+  if(!S)return;
+  if(activePrompt==="discard"&&S.pendingDiscards.indexOf(myIndex)<0){activePrompt=null;closeModal();}
+  if(activePrompt==="trade"&&!(S.pendingTrade&&S.pendingTrade.to===myIndex)){activePrompt=null;closeModal();}
+  if(activePrompt==="steal"&&!(S.pendingSteal&&S.current===myIndex)){activePrompt=null;closeModal();}
+  if(S.over){
+    if(shownWinGame!==S.gameId){
+      shownWinGame=S.gameId;
+      var winner=S.players[S.current];
+      var btns=mode==="guest"
+        ? "<div class='btns'><button class='btn-alt' onclick='leaveOnline()'>離開房間</button>"+
+          "<button class='btn-go' onclick='closeModal()'>睇棋盤，等房主開新局</button></div>"
+        : "<div class='btns'><button class='btn-go' onclick='rematchClick()'>再嚟一局</button>"+
+          "<button class='btn-alt' onclick='closeModal()'>睇棋盤</button></div>";
+      showModal("<h2>"+(S.current===myIndex?"🎉 你贏咗！":winner.name+" 獲勝")+"</h2>"+
+        "<p>"+S.players.map(function(pl){return pl.name+"："+score(pl)+" 分";}).join("　·　")+"</p>"+btns);
+    }
+    return;
+  }
+  if(S.phase==="discard"&&S.pendingDiscards.indexOf(myIndex)>=0){
+    var key=S.gameId+":"+S.discardId+":"+myIndex;
+    if(shownDiscardKey!==key){shownDiscardKey=key;openDiscard();}
+    return;
+  }
+  if(S.pendingSteal&&S.current===myIndex){
+    var skey=S.gameId+":"+S.stealSeq;
+    if(shownStealId!==skey){
+      shownStealId=skey;activePrompt="steal";
+      var html="<h2>抽邊個玩家嘅資源？</h2><div class='btns' style='flex-direction:column'>";
+      S.pendingSteal.targets.forEach(function(pi){
+        html+="<button class='btn-alt' data-steal='"+pi+"'><span class='dot' style='display:inline-block;background:"+
+          S.players[pi].color+";vertical-align:-1px;margin-right:6px'></span>"+
+          S.players[pi].name+"（手牌 "+totalRes(S.players[pi])+" 張）</button>";
+      });
+      html+="</div>";
+      showModal(html);
+      document.querySelectorAll("[data-steal]").forEach(function(b){
+        b.onclick=function(){
+          activePrompt=null;closeModal();
+          dispatchAction({type:"stealTarget",target:Number(b.dataset.steal)});
+        };
+      });
+    }
+    return;
+  }
+  if(S.pendingTrade&&S.pendingTrade.to===myIndex){
+    var tr=S.pendingTrade;
+    if(shownTradeId!==tr.id){
+      shownTradeId=tr.id;activePrompt="trade";
+      showModal("<h2>"+S.players[tr.from].name+" 想同你交易</h2>"+
+        "<p>對方付出 <b>1 張"+RES[tr.give].name+"</b>，換你 <b>1 張"+RES[tr.get].name+"</b>"+
+        "（你而家有 "+S.players[myIndex].res[tr.get]+" 張"+RES[tr.get].name+"）。</p>"+
+        "<div class='btns'><button class='btn-alt' id='trReject'>拒絕</button>"+
+        "<button class='btn-go' id='trAccept'>接受交易</button></div>");
+      document.getElementById("trReject").onclick=function(){
+        activePrompt=null;closeModal();
+        dispatchAction({type:"tradeRespond",id:tr.id,accept:false});
+      };
+      document.getElementById("trAccept").onclick=function(){
+        activePrompt=null;closeModal();
+        dispatchAction({type:"tradeRespond",id:tr.id,accept:true});
+      };
+    }
+  }
+}
+function lobbyListHTML(){
+  var html="<div class='seatlist'>";
+  for(var i=0;i<4;i++){
+    var lp=null;
+    lobbyPlayers.forEach(function(x){if(x.seat===i)lp=x;});
+    if(lp){
+      var tag=i===0?"房主":(lp.connected?"已加入":"離線");
+      if(mode==="guest"&&i===myIndex)tag+=" · 你";
+      if(mode==="host"&&i===0)tag+=" · 你";
+      html+="<div class='seatrow'><span class='dot' style='background:"+PLAYER_DEFS[i].color+"'></span>"+
+        lp.name+"<span class='tag'>"+tag+"</span></div>";
+    }else{
+      html+="<div class='seatrow empty'><span class='dot' style='background:"+PLAYER_DEFS[i].color+"'></span>"+
+        "等待朋友加入<span class='tag'>開局後由 AI 補位</span></div>";
+    }
+  }
+  return html+"</div>";
+}
+function showLobby(err){
+  lobbyOpen=true;activePrompt=null;
+  var peerNote=(!err&&typeof Peer==="undefined")
+    ? "<div class='lobbyerr'>網上連線元件載入唔到，可能係網絡問題。可以先同 AI 玩，或者重新整理再試。</div>":"";
+  showModal("<h2>同朋友網上對戰</h2>"+
+    "<p>建立房間後將房號俾朋友，朋友打開呢個遊戲輸入房號就可以加入。2–4 人對戰，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。</p>"+
+    (err?"<div class='lobbyerr'>"+err+"</div>":"")+peerNote+
+    "<label for='lobbyName'>你個名</label>"+
+    "<input type='text' id='lobbyName' maxlength='10' placeholder='例如：Leo' value='"+myName+"'>"+
+    "<div class='btns'><button class='btn-go' id='createRoomBtn'>建立房間</button></div>"+
+    "<div class='divider'>或者加入朋友嘅房間</div>"+
+    "<label for='joinCode'>房號（6 位）</label>"+
+    "<input type='text' id='joinCode' maxlength='6' placeholder='例如：K7M2QX' autocapitalize='characters' style='text-transform:uppercase;letter-spacing:3px'>"+
+    "<div class='btns'><button class='btn-alt' id='joinRoomBtn'>加入房間</button></div>"+
+    "<div class='divider'>唔使等朋友</div>"+
+    "<div class='btns'><button class='btn-alt' id='aiModeBtn'>同 AI 開局</button></div>");
+  document.getElementById("createRoomBtn").onclick=createRoom;
+  document.getElementById("joinRoomBtn").onclick=joinRoom;
+  document.getElementById("aiModeBtn").onclick=function(){
+    myName=escName(document.getElementById("lobbyName").value)||myName;
+    lobbyOpen=false;closeModal();
+    toast("同 3 名 AI 對戰");
+  };
+}
+function showHostLobby(err){
+  if(mode!=="host"||onlineStarted)return;
+  lobbyOpen=true;
+  var humans=lobbyPlayers.filter(function(x){return x.connected;}).length;
+  showModal("<h2>你嘅房間</h2>"+
+    "<p>將房號俾朋友，叫佢打開呢個遊戲揀「加入房間」輸入房號。</p>"+
+    "<div class='roomcode'>"+roomCode+"</div>"+
+    (err?"<div class='lobbyerr'>"+err+"</div>":"")+
+    "<p style='color:#cfe0da'>"+connStatus+" · 已有 "+humans+" 位真人玩家</p>"+
+    lobbyListHTML()+
+    "<div class='btns'><button class='btn-alt' id='copyCodeBtn'>複製房號</button>"+
+    "<button class='btn-go' id='startOnlineBtn'>開始對局</button></div>"+
+    "<p style='font-size:13px;color:#cfe0da'>未夠人都可以開始，空位由 AI 補上；朋友之後輸入房號可以中途加入。</p>"+
+    "<div class='btns'><button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>");
+  document.getElementById("copyCodeBtn").onclick=copyRoomCode;
+  document.getElementById("startOnlineBtn").onclick=startOnlineGame;
+  document.getElementById("leaveRoomBtn").onclick=function(){leaveOnline();};
+}
+function showGuestLobby(err){
+  if(mode!=="guest"||onlineStarted)return;
+  lobbyOpen=true;
+  showModal("<h2>加入房間 "+roomCode+"</h2>"+
+    (err?"<div class='lobbyerr'>"+err+"</div>":"")+
+    "<p style='color:#cfe0da'>"+connStatus+"</p>"+
+    lobbyListHTML()+
+    "<p>等房主開始對局，開始後棋盤會自動同步到你部機。</p>"+
+    "<div class='btns'><button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>");
+  document.getElementById("leaveRoomBtn").onclick=function(){leaveOnline();};
+}
+function copyRoomCode(){
+  function done(){toast("房號 "+roomCode+" 已複製，send 俾朋友啦");}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(roomCode).then(done,function(){toast("房號係 "+roomCode);});
+  }else toast("房號係 "+roomCode);
+}
+function randomCode(){
+  var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",out="";
+  for(var i=0;i<6;i++)out+=chars[Math.floor(Math.random()*chars.length)];
+  return out;
+}
+function peerIdFor(code){return "mumu-catan-"+code.toLowerCase();}
+function cleanupPeer(){
+  try{if(hostConn)hostConn.close();}catch(e){}
+  Object.keys(guestConns).forEach(function(k){try{guestConns[k].close();}catch(e){}});
+  guestConns={};hostConn=null;
+  try{if(peer)peer.destroy();}catch(e){}
+  peer=null;
+}
+function createRoom(){
+  if(typeof Peer==="undefined"){showLobby("網上連線元件載入唔到，請檢查網絡後重新整理再試。");return;}
+  var nameEl=document.getElementById("lobbyName");
+  myName=escName(nameEl?nameEl.value:myName)||"房主";
+  cleanupPeer();
+  mode="host";myIndex=0;onlineStarted=false;createAttempts=0;
+  roomCode=randomCode();
+  lobbyPlayers=[{seat:0,name:myName,connected:true}];
+  connStatus="建立房間中…";
+  showHostLobby();updateOnlineBar();
+  peer=new Peer(peerIdFor(roomCode),{debug:0});
+  peer.on("open",function(){
+    connStatus="房間已建立，等待朋友加入";
+    showHostLobby();updateOnlineBar();
+  });
+  peer.on("connection",function(conn){setupGuestConn(conn);});
+  peer.on("disconnected",function(){
+    connStatus="連線中斷，嘗試重新連接…";updateOnlineBar();
+    try{peer.reconnect();}catch(e){}
+  });
+  peer.on("error",function(err){
+    if(err&&err.type==="unavailable-id"&&createAttempts<5){
+      createAttempts++;
+      roomCode=randomCode();
+      try{peer.destroy();}catch(e){}
+      peer=new Peer(peerIdFor(roomCode),{debug:0});
+      peer.on("open",function(){connStatus="房間已建立，等待朋友加入";showHostLobby();updateOnlineBar();});
+      peer.on("connection",function(conn){setupGuestConn(conn);});
+      showHostLobby();return;
+    }
+    connStatus="連線出錯";
+    if(!onlineStarted)showHostLobby("建立房間失敗（"+(err&&err.type?err.type:"網絡錯誤")+"），可以離開房間再試。");
+    else toast("網上連線出錯，朋友可能入唔到房");
+    updateOnlineBar();
+  });
+}
+function joinRoom(){
+  if(typeof Peer==="undefined"){showLobby("網上連線元件載入唔到，請檢查網絡後重新整理再試。");return;}
+  var nameEl=document.getElementById("lobbyName");
+  var codeEl=document.getElementById("joinCode");
+  myName=escName(nameEl?nameEl.value:myName)||"朋友";
+  var code=String(codeEl?codeEl.value:"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  if(code.length!==6){showLobby("房號要 6 位英文字母或數字，請檢查朋友俾你嘅房號。");return;}
+  cleanupPeer();
+  mode="guest";myIndex=1;onlineStarted=false;roomCode=code;lobbyPlayers=[];
+  connStatus="連接房主中…";
+  showGuestLobby();updateOnlineBar();
+  peer=new Peer({debug:0});
+  peer.on("open",function(){
+    hostConn=peer.connect(peerIdFor(roomCode));
+    setupHostConn(hostConn);
+  });
+  peer.on("disconnected",function(){
+    connStatus="連線中斷，嘗試重新連接…";updateOnlineBar();
+    try{peer.reconnect();}catch(e){}
+  });
+  peer.on("error",function(err){
+    if(err&&err.type==="peer-unavailable"){
+      connStatus="搵唔到房間";
+      showGuestLobby("搵唔到房間 "+roomCode+"，請確認房號正確，而且房主已經建立房間未離開。");
+    }else{
+      connStatus="連線出錯";
+      if(!onlineStarted)showGuestLobby("連接失敗（"+(err&&err.type?err.type:"網絡錯誤")+"），可以離開再試。");
+      else toast("網上連線出錯");
+    }
+    updateOnlineBar();
+  });
+}
+function setupHostConn(conn){
+  conn.on("open",function(){
+    connStatus="已連到房主，等待確認…";
+    conn.send({type:"hello",name:myName});
+    if(!onlineStarted)showGuestLobby();
+    updateOnlineBar();
+  });
+  conn.on("data",function(msg){
+    if(!msg)return;
+    if(msg.type==="welcome"){
+      myIndex=msg.seat;roomCode=msg.roomCode;lobbyPlayers=msg.players||[];
+      onlineStarted=!!msg.started;
+      connStatus=onlineStarted?"已加入對局":"已加入房間，等房主開始";
+      if(onlineStarted)toast("已加入對局，你係 "+myName);
+      else showGuestLobby();
+      updateOnlineBar();
+    }else if(msg.type==="lobby"){
+      lobbyPlayers=msg.players||[];
+      if(!onlineStarted)showGuestLobby();
+      updateOnlineBar();
+    }else if(msg.type==="state"){
+      connStatus="對局同步中";
+      receiveState(msg);
+    }else if(msg.type==="reject"){
+      toast(msg.msg||"加入唔到房間");
+      leaveOnline();
+      showLobby(msg.msg||"加入唔到房間，可能已經滿人。");
+    }
+  });
+  conn.on("close",function(){
+    if(mode!=="guest")return;
+    hostConn=null;connStatus="房主已離線";
+    updateOnlineBar();
+    lobbyOpen=false;
+    showModal("<h2>房主已離線</h2><p>對局已經暫停。你可以等房主返嚟再用同一房號重新加入，或者離開房間同 AI 玩。</p>"+
+      "<div class='btns'><button class='btn-alt' onclick='closeModal()'>留喺度睇棋盤</button>"+
+      "<button class='btn-go' onclick='leaveOnline()'>離開房間</button></div>");
+  });
+  conn.on("error",function(){toast("同房主嘅連線出錯");});
+}
+function setupGuestConn(conn){
+  conn.on("data",function(msg){
+    if(!msg)return;
+    if(msg.type==="hello")hostAcceptGuest(conn,msg.name);
+    else if(msg.type==="action"&&conn._seat!==undefined&&conn._seat!==null)
+      handleAction(conn._seat,msg.action);
+  });
+  conn.on("close",function(){
+    var seat=conn._seat;
+    if(seat===undefined||seat===null||guestConns[seat]!==conn)return;
+    delete guestConns[seat];
+    lobbyPlayers.forEach(function(lp){if(lp.seat===seat)lp.connected=false;});
+    if(onlineStarted&&S.players[seat]){
+      S.players[seat].online=false;
+      if(S.pendingTrade&&(S.pendingTrade.from===seat||S.pendingTrade.to===seat))
+        S.pendingTrade=null;
+      addLog(S.players[seat].name+" 離線咗。");
+      toast(S.players[seat].name+" 離線咗");
+      render();
+    }
+    sendLobby();
+    if(!onlineStarted)showHostLobby();
+    updateOnlineBar();
+  });
+}
+function hostAcceptGuest(conn,rawName){
+  var name=escName(rawName)||"朋友",seat=null,reclaim=false;
+  lobbyPlayers.forEach(function(lp){
+    if(seat===null&&lp.seat>0&&lp.name===name&&!lp.connected){seat=lp.seat;reclaim=true;}
+  });
+  if(seat===null&&onlineStarted){
+    for(var i=1;i<4;i++){
+      if(S.players[i].human&&S.players[i].name===name&&!S.players[i].online){seat=i;reclaim=true;break;}
+    }
+  }
+  if(seat===null&&!onlineStarted){
+    var used={};lobbyPlayers.forEach(function(lp){used[lp.seat]=true;});
+    for(var j=1;j<4;j++)if(!used[j]){seat=j;break;}
+  }
+  if(seat===null&&onlineStarted){
+    for(var k=1;k<4;k++)if(!S.players[k].human){seat=k;break;}
+  }
+  if(seat===null){
+    try{conn.send({type:"reject",msg:"房間已經滿人（4 位真人玩家）。"});}catch(e){}
+    setTimeout(function(){try{conn.close();}catch(e){}},400);
+    return;
+  }
+  if(guestConns[seat]&&guestConns[seat]!==conn){
+    try{guestConns[seat].close();}catch(e){}
+  }
+  conn._seat=seat;guestConns[seat]=conn;sentBoard[seat]=false;noticeQueues[seat]=[];
+  var existing=null;
+  lobbyPlayers.forEach(function(lp){if(lp.seat===seat)existing=lp;});
+  if(existing){existing.name=name;existing.connected=true;}
+  else lobbyPlayers.push({seat:seat,name:name,connected:true});
+  lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
+  conn.send({type:"welcome",seat:seat,roomCode:roomCode,started:onlineStarted,players:lobbyPlayers});
+  if(onlineStarted){
+    var wasAI=!S.players[seat].human;
+    S.players[seat].human=true;S.players[seat].online=true;S.players[seat].name=name;
+    addLog(name+(reclaim?" 重新加入對局。":wasAI?" 中途加入，接手 AI 座位。":" 加入對局。"));
+    toast(name+" 加入咗對局");
+    if(wasAI&&S.current===seat)gameToken++;   // 停低 AI 嘅行動，等真人接手
+    render();
+  }else{
+    toast(name+" 加入咗房間");
+    showHostLobby();
+  }
+  sendLobby();updateOnlineBar();
+}
+function sendLobby(){
+  if(mode!=="host")return;
+  Object.keys(guestConns).forEach(function(k){
+    var conn=guestConns[k];
+    if(conn&&conn.open){
+      try{conn.send({type:"lobby",players:lobbyPlayers,started:onlineStarted});}catch(e){}
+    }
+  });
+}
+function seatDefs(){
+  var pool=["阿藍","小橙","紫君","小綠"],used={};
+  lobbyPlayers.forEach(function(lp){used[lp.name]=true;});
+  var defs=[];
+  for(var i=0;i<4;i++){
+    var lp=null;
+    lobbyPlayers.forEach(function(x){if(x.seat===i)lp=x;});
+    if(lp)defs.push({name:lp.name,human:true,online:lp.connected});
+    else{
+      var nm=pool.filter(function(n){return !used[n];})[0]||("AI "+(i+1));
+      used[nm]=true;
+      defs.push({name:nm,human:false,online:false});
+    }
+  }
+  return defs;
+}
+function startOnlineGame(){
+  if(mode!=="host")return;
+  onlineStarted=true;connStatus="對局進行中 · 房號 "+roomCode;
+  lobbyOpen=false;closeModal();
+  newGame({players:seatDefs(),online:true});
+  sendLobby();updateOnlineBar();
+  toast("對局開始，朋友輸入房號 "+roomCode+" 仍可中途加入");
+}
+function rematchClick(){
+  if(mode==="guest"){toast("要等房主開新局");return;}
+  if(mode==="host")startOnlineGame();
+  else newGame();
+}
+function takeoverAI(seat){
+  if(mode!=="host"||!onlineStarted)return;
+  var p=S.players[seat];
+  if(!p||!p.human||p.online)return;
+  p.human=false;p.online=false;
+  lobbyPlayers=lobbyPlayers.filter(function(lp){return lp.seat!==seat;});
+  if(S.pendingTrade&&(S.pendingTrade.from===seat||S.pendingTrade.to===seat))
+    S.pendingTrade=null;
+  addLog(p.name+" 嘅座位由 AI 接手。");
+  render();sendLobby();updateOnlineBar();
+  continueAI(seat);
+}
+function leaveOnline(){
+  cleanupPeer();
+  mode="ai";myIndex=0;onlineStarted=false;roomCode="";lobbyPlayers=[];
+  connStatus="";localBuildMode=null;activePrompt=null;
+  newGame();
+  showLobby();
+}
+function updateOnlineBar(){
+  var bar=document.getElementById("onlineBar");
+  if(!bar)return;
+  if(mode==="ai"){bar.className="onlinebar";bar.innerHTML="";onlineBarSig="";return;}
+  var disconnected=[];
+  if(mode==="host"&&onlineStarted&&S)
+    S.players.forEach(function(pl,i){if(i>0&&pl.human&&!pl.online)disconnected.push(i);});
+  var sig=[mode,roomCode,myIndex,connStatus,onlineStarted,disconnected.join(","),
+    lobbyPlayers.map(function(lp){return lp.seat+lp.name+lp.connected;}).join("|")].join(";");
+  if(sig===onlineBarSig)return;
+  onlineBarSig=sig;
+  bar.className="onlinebar show";
+  var html="<span>房間 <span class='code'>"+roomCode+"</span></span>"+
+    "<span>"+connStatus+"</span><span class='sp'></span>";
+  disconnected.forEach(function(seat){
+    html+="<button data-takeover='"+seat+"'>"+S.players[seat].name+" 離線：AI 接手</button>";
+  });
+  html+="<button id='barCopyBtn'>複製房號</button>"+
+    "<button id='barLeaveBtn'>離開</button>";
+  bar.innerHTML=html;
+  document.getElementById("barCopyBtn").onclick=copyRoomCode;
+  document.getElementById("barLeaveBtn").onclick=function(){
+    showModal("<h2>離開房間？</h2><p>"+(mode==="host"
+      ? "你係房主，離開後朋友會斷線，對局會結束。"
+      : "離開後你嘅座位會變成離線，房主可以安排 AI 接手。")+"</p>"+
+      "<div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button>"+
+      "<button class='btn-go' onclick='leaveOnline()'>離開房間</button></div>");
+  };
+  bar.querySelectorAll("[data-takeover]").forEach(function(b){
+    b.onclick=function(){takeoverAI(Number(b.dataset.takeover));};
+  });
+}
+
+/* ============ Modal / Toast ============ */
+function showModal(html){
+  document.getElementById("sheet").innerHTML=html;
+  document.getElementById("overlay").classList.add("open");
+}
+function closeModal(){document.getElementById("overlay").classList.remove("open");}
+var toastTimer=null;
+function toast(msg){
+  var t=document.getElementById("toast");
+  t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove("show");},2600);
+}
+function showHelp(){
+  showModal("<h2>點玩？</h2>"+
+    "<p><b>目標：</b>最先取得 "+WIN_SCORE+" 分。村莊 1 分、城市 2 分、最長道路同最大軍隊各 2 分、勝利點卡 1 分。</p>"+
+    "<p><b>開局：</b>每人輪流放 2 座村莊同 2 條道路（蛇形次序），村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。</p>"+
+    "<p><b>每回合：</b>擲兩粒骰，數字對應嘅地形旁邊有村莊嘅玩家攞 1 張資源，城市攞 2 張。森林=木材、丘陵=磚塊、草原=羊毛、麥田=小麥、山脈=礦石。數字下面嘅點越多，出現機會越大。</p>"+
+    "<p><b>擲到 7：</b>手牌超過 7 張嘅人棄掉一半；擲骰者移動強盜封鎖一塊地形，並抽相鄰玩家 1 張資源。</p>"+
+    "<p><b>交易：</b>揀交易對象提議 1:1 交換，對方可以接受或拒絕；或者向銀行用 4 張相同資源換 1 張。</p>"+
+    "<p><b>同朋友網上對戰：</b>撳「新局」或者重新整理後揀「建立房間」，將 6 位房號俾朋友；朋友打開呢個遊戲揀「加入房間」輸入房號。2–4 位真人玩家，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線後用同一房號同名字重新加入，可以返返自己座位。</p>"+
+    "<table class='cost-table'>"+
+    "<tr><td>道路</td><td>"+costText(COSTS.road)+"（木材+磚塊）</td></tr>"+
+    "<tr><td>村莊</td><td>"+costText(COSTS.settlement)+"（木材+磚塊+羊毛+小麥）</td></tr>"+
+    "<tr><td>城市</td><td>"+costText(COSTS.city)+"（2 小麥+3 礦石，升級村莊）</td></tr>"+
+    "<tr><td>發展卡</td><td>"+costText(COSTS.dev)+"（羊毛+小麥+礦石）</td></tr></table>"+
+    "<p><b>發展卡：</b>騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點。每回合只可打一張（勝利點自動計分）。</p>"+
+    "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
+}
+document.getElementById("helpBtn").onclick=showHelp;
+document.getElementById("newBtn").onclick=function(){
+  if(mode==="guest"){toast("要等房主開新局；想自己開房可以撳上面「離開」");return;}
+  showModal("<h2>"+(mode==="host"?"喺房間重新開局？":"開始新局？")+"</h2><p>"+
+    (mode==="host"
+      ? "而家呢局會結束，地圖重新隨機生成，朋友會自動同步新對局。"
+      : "而家呢局會結束，地圖會重新隨機生成。想同朋友玩，可以離開去大廳建立房間。")+"</p>"+
+    "<div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button>"+
+    (mode==="ai"?"<button class='btn-alt' onclick='showLobby()'>同朋友玩</button>":"")+
+    "<button class='btn-go' onclick='rematchClick()'>開始新局</button></div>");
+};
+document.getElementById("tradeBtn").onclick=openTrade;
+newGame();
+showLobby();
+</script>
+</body>
+</html>
