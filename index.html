@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="window.__peerScriptFailed=true"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0;overscroll-behavior-y:none}
@@ -131,6 +131,11 @@
   .seatrow .tag{margin-left:auto;font-size:12px;color:#cfe0da}
   .seatrow.empty{opacity:.55}
   .lobbyerr{background:rgba(228,87,46,.18);border:1.5px solid rgba(228,87,46,.6);border-radius:11px;padding:9px 12px;font-size:14px;margin:10px 0}
+  .peerstatus{border-radius:11px;padding:9px 12px;font-size:13.5px;line-height:1.55;margin:10px 0;background:rgba(94,234,212,.12);border:1.5px solid rgba(94,234,212,.4)}
+  .peerstatus.bad{background:rgba(228,87,46,.18);border-color:rgba(228,87,46,.6)}
+  .peerstatus.ok{background:none;border:none;padding:2px;margin:4px 0;text-align:center;color:#5eead4;font-size:12.5px}
+  .versionline{font-size:12px;color:#9fb8ae;text-align:center;margin-top:12px}
+  .resumebox{background:rgba(242,193,78,.12);border:1.5px solid rgba(242,193,78,.45);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.65}
   .divider{display:flex;align-items:center;gap:10px;color:#9fb8ae;font-size:12.5px;margin:16px 0 2px}
   .divider:before,.divider:after{content:"";flex:1;border-top:1px solid rgba(255,255,255,.18)}
   .targetrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}
@@ -420,6 +425,432 @@ var lastProdSeen = {id:null,at:0}, prodFresh = false;
 var prevTurnKey = "", clockOffset = 0, aiWaitingTrade = false;
 var afkSignature = "", afkDeadlineAt = 0, afkResetFlag = false;
 var urlRoomCode = "", lastQuickAt = {};
+
+/* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
+var GAME_VERSION = "v9";
+var PROTOCOL_VERSION = 2;   // 舊版冇協議編號，入房握手會俾房主擋住並提示重新整理
+var PREFS_KEY = "mumu-catan-prefs-v1";
+var AUTOSAVE_KEY = "mumu-catan-autosave-v1";
+var SESSION_KEY = "mumu-catan-session-v1";
+var myClientId = "", pendingResume = null, lastLobbyErr = "";
+var intentionalLeave = false, versionBlocked = false, joinRejected = false;
+var reconnectTimer = null, reconnectAttempts = 0, signalingTimer = null, signalingAttempts = 0;
+var joinWatchdog = null, createWatchdog = null, guestWelcomed = false, hostPeerOpen = false;
+var hostWantedCode = "", lastPongAt = 0, lastPingAt = 0, lastHeartbeatTick = Date.now();
+var autosaveTimer = null;
+var peerLoadState = (typeof Peer!=="undefined") ? "ready" : "idle";
+var peerLoadCallbacks = [], peerLoadUserAsked = false;
+var PEER_CDNS = [
+  "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+  "https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"
+];
+function storageGet(key){
+  try{var v=localStorage.getItem(key);return v?JSON.parse(v):null;}catch(e){return null;}
+}
+function storageSet(key,val){
+  try{localStorage.setItem(key,JSON.stringify(val));return true;}catch(e){return false;}
+}
+function storageDel(key){try{localStorage.removeItem(key);}catch(e){}}
+function ensureClientId(){
+  if(!myClientId)
+    myClientId="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  return myClientId;
+}
+function loadPrefs(){
+  var p=storageGet(PREFS_KEY)||{};
+  if(p.myName)myName=escName(p.myName)||myName;
+  if(["easy","normal","hard"].indexOf(p.aiDifficulty)>=0)aiDifficulty=p.aiDifficulty;
+  if(["slow","normal","fast"].indexOf(p.aiSpeed)>=0)aiSpeed=p.aiSpeed;
+  if(typeof p.afkEnabled==="boolean")afkEnabled=p.afkEnabled;
+  if(typeof p.vibrateOn==="boolean")vibrateOn=p.vibrateOn;
+  if(typeof p.bgmOn==="boolean")bgmOn=p.bgmOn;
+  if(typeof p.sfxOn==="boolean")sfxOn=p.sfxOn;
+  if(p.clientId)myClientId=String(p.clientId);
+  ensureClientId();
+}
+function savePrefs(){
+  storageSet(PREFS_KEY,{myName:myName,aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,
+    afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,
+    clientId:ensureClientId()});
+}
+function saveSession(){
+  if(mode==="ai"||!roomCode)return;
+  storageSet(SESSION_KEY,{mode:mode,roomCode:roomCode,myName:myName,myIndex:myIndex,
+    onlineStarted:onlineStarted,lobbyPlayers:lobbyPlayers,clientId:ensureClientId(),
+    gameVersion:GAME_VERSION,protocol:PROTOCOL_VERSION,savedAt:Date.now()});
+}
+function clearSession(){storageDel(SESSION_KEY);}
+function clearAutosave(){storageDel(AUTOSAVE_KEY);}
+function autosaveWorthSaving(){
+  if(!S||S.over)return false;
+  if(mode==="guest"&&!guestWelcomed)return false;  // 未收到房主確認前唔好覆蓋舊存檔
+  if(isOnline()&&!onlineStarted)return false;   // 大廳等緊開局：只記房間，唔好覆蓋上一局
+  if(onlineStarted)return true;
+  return S.phase!=="setup"||S.setupIdx>0||
+    S.players.some(function(pl){return Object.keys(pl.buildings).length||Object.keys(pl.roads).length;});
+}
+function saveAutosaveNow(){
+  if(autosaveTimer){clearTimeout(autosaveTimer);autosaveTimer=null;}
+  if(!autosaveWorthSaving())return;
+  storageSet(AUTOSAVE_KEY,buildSavePayload());
+  saveSession();
+}
+function scheduleAutosave(){
+  if(S&&S.over){clearAutosave();return;}
+  if(!autosaveWorthSaving())return;
+  if(autosaveTimer)clearTimeout(autosaveTimer);
+  autosaveTimer=setTimeout(function(){autosaveTimer=null;saveAutosaveNow();},700);
+}
+function readPendingResume(){
+  var maxAge=7*24*3600*1000,now=Date.now();
+  var auto=storageGet(AUTOSAVE_KEY);
+  if(auto&&auto.S&&auto.S.players&&auto.S.players.length===4&&now-(auto.savedAt||0)<maxAge)
+    return {kind:"game",payload:auto,savedAt:auto.savedAt||now,
+      mode:auto.mode||"ai",roomCode:auto.roomCode||""};
+  if(auto)clearAutosave();
+  var ses=storageGet(SESSION_KEY);
+  if(ses&&ses.roomCode&&(ses.mode==="host"||ses.mode==="guest")&&now-(ses.savedAt||0)<maxAge)
+    return {kind:"session",session:ses,savedAt:ses.savedAt||now,
+      mode:ses.mode,roomCode:ses.roomCode};
+  if(ses)clearSession();
+  return null;
+}
+function savedTimeText(ts){
+  var mins=Math.max(0,Math.round((Date.now()-ts)/60000));
+  var when=mins<1?"啱啱":(mins<60?mins+" 分鐘前":Math.round(mins/60)+" 小時前");
+  var d=new Date(ts);
+  return when+"（"+d.toLocaleString("zh-HK",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"）";
+}
+function pendingResumeDetail(){
+  if(!pendingResume)return "";
+  var lines=[];
+  if(pendingResume.kind==="game"){
+    var pl=pendingResume.payload,st=pl.S;
+    lines.push(pl.mode==="host"?"你係房主，房號 <b>"+escHTML(pl.roomCode)+"</b>，朋友用同一名字／同一部機重新加入就返到座位。"
+      :pl.mode==="guest"?"你係朋友房間 <b>"+escHTML(pl.roomCode)+"</b> 嘅玩家，會自動重新加入返自己座位（要房主仲喺度）。"
+      :"單機對 AI 嘅一局。");
+    var phaseName={setup:"開局放置",roll:"擲骰階段",action:"行動階段",discard:"棄牌階段",robber:"移強盜階段"}[st.phase]||st.phase;
+    var curName=st.players[st.current]?st.players[st.current].name:"";
+    lines.push("進度："+escHTML(phaseName)+(curName?"，輪到 "+escHTML(curName):"")+"。");
+  }else{
+    var ses=pendingResume.session;
+    lines.push(ses.mode==="host"
+      ?"你之前開咗房間 <b>"+escHTML(ses.roomCode)+"</b> 等朋友加入，會用返同一房號重新開房。"
+      :"你之前加入咗房間 <b>"+escHTML(ses.roomCode)+"</b>，會自動重新加入（要房主仲喺度）。");
+  }
+  lines.push("自動存檔時間："+savedTimeText(pendingResume.savedAt));
+  return lines.join("<br>");
+}
+function showResumePrompt(){
+  if(!pendingResume){showLobby();return;}
+  lobbyOpen=true;
+  showModal("<h2>續返上一局？</h2>"+
+    "<p>偵測到呢部機有自動存檔，唔使再入存檔碼。</p>"+
+    "<div class='resumebox'>"+pendingResumeDetail()+"</div>"+
+    "<div class='btns'><button class='btn-alt' id='resumeDismissBtn'>唔續，去大廳</button>"+
+    "<button class='btn-go' id='resumeGoBtn'>續返上一局</button></div>"+
+    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+"</div>");
+  document.getElementById("resumeGoBtn").onclick=resumePending;
+  document.getElementById("resumeDismissBtn").onclick=function(){
+    pendingResume=null;clearAutosave();clearSession();showLobby();
+  };
+}
+function resumePending(){
+  var pend=pendingResume;pendingResume=null;
+  if(!pend){showLobby();return;}
+  lobbyOpen=false;closeModal();
+  if(pend.kind==="game"){resumeFromPayload(pend.payload);return;}
+  var ses=pend.session;
+  myName=escName(ses.myName)||myName;
+  if(ses.clientId)myClientId=ses.clientId;
+  savePrefs();
+  if(ses.mode==="host")
+    createRoom({code:ses.roomCode,name:myName,lobbyPlayers:ses.lobbyPlayers||[]});
+  else
+    joinRoomWith(ses.roomCode,myName,{seatHint:ses.myIndex,startedHint:!!ses.onlineStarted,reconnect:true});
+}
+/* ---- 連線元件（PeerJS）載入：失敗自動試後備 CDN，唔好撳咗先知 ---- */
+function peerReady(){return typeof Peer!=="undefined";}
+function ensurePeerLibrary(cb,userAsked){
+  if(peerReady()){peerLoadState="ready";if(cb)cb(true);return;}
+  if(userAsked)peerLoadUserAsked=true;
+  if(cb)peerLoadCallbacks.push(cb);
+  if(peerLoadState==="loading")return;
+  peerLoadState="loading";
+  updatePeerButtons();
+  tryLoadPeerCDN(0);
+}
+function tryLoadPeerCDN(i){
+  if(peerReady()){finishPeerLoad(true);return;}
+  if(i>=PEER_CDNS.length){finishPeerLoad(false);return;}
+  var done=false;
+  var script=document.createElement("script");
+  var timer=setTimeout(function(){if(!done){done=true;tryLoadPeerCDN(i+1);}},9000);
+  script.onload=function(){
+    if(done)return;done=true;clearTimeout(timer);
+    if(peerReady())finishPeerLoad(true);else tryLoadPeerCDN(i+1);
+  };
+  script.onerror=function(){
+    if(done)return;done=true;clearTimeout(timer);tryLoadPeerCDN(i+1);
+  };
+  script.src=PEER_CDNS[i];
+  document.head.appendChild(script);
+}
+function finishPeerLoad(ok){
+  peerLoadState=ok?"ready":"failed";
+  var cbs=peerLoadCallbacks;peerLoadCallbacks=[];
+  if(peerLoadUserAsked){
+    peerLoadUserAsked=false;
+    toast(ok?"連線元件已載入，可以建立／加入房間":"連線元件仍然載入唔到，請檢查網絡或者重新整理頁面");
+  }
+  cbs.forEach(function(cb){try{cb(ok);}catch(e){}});
+  /* 大廳仲開緊而且冇其他流程接手，就原地更新按鈕狀態（保留已輸入嘅名同房號） */
+  if(!cbs.length&&document.getElementById("createRoomBtn")&&document.getElementById("overlay").classList.contains("open")){
+    var nameEl=document.getElementById("lobbyName"),codeEl=document.getElementById("joinCode");
+    if(nameEl&&escName(nameEl.value))myName=escName(nameEl.value);
+    if(codeEl)urlRoomCode=String(codeEl.value||"").toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);
+    showLobby(lastLobbyErr);
+  }else updatePeerButtons();
+}
+function updatePeerButtons(){
+  var ready=peerReady(),loading=peerLoadState==="loading";
+  [["createRoomBtn","建立房間"],["joinRoomBtn","加入房間"]].forEach(function(pair){
+    var b=document.getElementById(pair[0]);
+    if(!b)return;
+    b.disabled=!ready;
+    b.textContent=ready?pair[1]:(loading?"連線元件載入中…":"連線元件未載入");
+  });
+  var st=document.getElementById("peerStatus");
+  if(st)st.outerHTML=peerStatusHTML();
+  var rb=document.getElementById("peerReloadBtn");
+  if(rb)rb.onclick=function(){ensurePeerLibrary(null,true);};
+  var rf=document.getElementById("peerRefreshBtn");
+  if(rf)rf.onclick=function(){location.reload();};
+}
+function peerStatusHTML(){
+  if(peerReady())
+    return "<div class='peerstatus ok' id='peerStatus'>網上連線元件已就緒，可以建立／加入房間。</div>";
+  if(peerLoadState==="loading")
+    return "<div class='peerstatus' id='peerStatus'>連線元件載入中…載入完成先可以建立／加入房間；同 AI 玩唔受影響。</div>";
+  return "<div class='peerstatus bad' id='peerStatus'>網上連線元件載入唔到，可能係網絡或者 CDN 問題。"+
+    "<div class='btns'><button class='btn-alt' id='peerReloadBtn'>重新載入連線元件</button>"+
+    "<button class='btn-alt' id='peerRefreshBtn'>重新整理頁面</button></div></div>";
+}
+/* ---- 版本握手 ---- */
+function versionMismatchText(theirVersion){
+  return "版本唔一致：你用緊 "+GAME_VERSION+"，對方用緊 "+(theirVersion||"舊版")+
+    "。雙方都重新整理頁面攞最新版，再用同一房號重新加入，唔好一舊一新咁玩，會同步出錯。";
+}
+function handleGuestVersionMismatch(theirVersion){
+  versionBlocked=true;clearReconnect();clearJoinWatchdog();
+  connStatus="版本唔一致，請重新整理";
+  cleanupPeer();hostConn=null;
+  updateOnlineBar();
+  showModal("<h2>版本唔一致</h2><p>"+escHTML(versionMismatchText(theirVersion))+"</p>"+
+    "<p style='font-size:13px;color:#cfe0da'>房號係 <b>"+escHTML(roomCode)+"</b>，重新整理之後會問你續唔續返呢間房。</p>"+
+    "<div class='btns'><button class='btn-alt' onclick='leaveOnline()'>離開房間</button>"+
+    "<button class='btn-go' id='versionRefreshBtn'>重新整理頁面</button></div>");
+  document.getElementById("versionRefreshBtn").onclick=function(){
+    saveSession();location.reload();
+  };
+}
+/* ---- 邀請連結／分享 ---- */
+function isStandalonePage(){
+  try{return window.top===window.self;}catch(e){return false;}
+}
+function inviteURL(){
+  /* 喺 Muse 預覽入面網址係內部地址，唔可以攞嚟分享；自己上載嘅頁面先生成完整連結 */
+  if(!roomCode||!isStandalonePage())return "";
+  try{
+    var u=new URL(location.href);
+    u.searchParams.set("room",roomCode);
+    u.hash="";
+    return u.toString();
+  }catch(e){return "";}
+}
+function inviteText(){
+  var url=inviteURL();
+  if(url)return "嚟玩卡坦啦！撳呢條連結入我間房（房號 "+roomCode+"）："+url+
+    " 入唔到嘅話，雙方重新整理頁面攞最新版再試。";
+  return "嚟玩卡坦啦！打開遊戲網址，喺網址後面加 ?room="+roomCode+
+    "，或者揀「加入房間」輸入房號 "+roomCode+" 就入到我間房。";
+}
+function copyText(text,okMsg){
+  function done(){toast(okMsg);}
+  function fallback(){
+    try{
+      var ta=document.createElement("textarea");
+      ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();
+      var ok=document.execCommand&&document.execCommand("copy");
+      ta.remove();
+      if(ok)done();else toast(text);
+    }catch(e){toast(text);}
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done,fallback);
+  else fallback();
+}
+function copyInvite(){copyText(inviteText(),"邀請連結已複製，send 俾朋友啦");}
+function shareInvite(){
+  var url=inviteURL();
+  if(navigator.share){
+    var data=url?{title:"卡坦手機遊戲",text:"嚟玩卡坦啦！房號 "+roomCode,url:url}
+                :{title:"卡坦手機遊戲",text:inviteText()};
+    navigator.share(data).catch(function(e){
+      if(!e||e.name!=="AbortError")copyInvite();
+    });
+  }else copyInvite();
+}
+function updateRoomURL(){
+  if(!isStandalonePage())return;
+  try{
+    var u=new URL(location.href);
+    if(roomCode&&mode!=="ai")u.searchParams.set("room",roomCode);
+    else u.searchParams.delete("room");
+    history.replaceState(null,"",u.toString());
+  }catch(e){}
+}
+/* ---- 自動重連 ---- */
+function clearReconnect(){
+  if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null;}
+}
+function clearJoinWatchdog(){
+  if(joinWatchdog){clearTimeout(joinWatchdog);joinWatchdog=null;}
+}
+function clearCreateWatchdog(){
+  if(createWatchdog){clearTimeout(createWatchdog);createWatchdog=null;}
+}
+function peerErrorText(err){
+  var type=err&&err.type?err.type:"";
+  var map={
+    "peer-unavailable":"搵唔到房間，可能房號錯、房主未開房，或者房主啱啱斷線。確認房號之後等幾秒再試。",
+    "unavailable-id":"房號俾人用緊或者舊房間未釋放，系統會再試。",
+    "network":"連唔到連線伺服器，請檢查 Wi-Fi／流動數據，轉個網絡再試。",
+    "server-error":"連線伺服器出錯，等一陣再試。",
+    "socket-error":"連線通道出錯，請檢查網絡再試。",
+    "socket-closed":"連線通道俾網絡截斷咗，系統會自動重連。",
+    "browser-incompatible":"呢個瀏覽器唔支援網上對戰（WebRTC），請用最新版 Safari／Chrome。",
+    "ssl-unavailable":"安全連線出問題，請用 https 網址打開遊戲。",
+    "invalid-id":"房號格式唔正確。",
+    "invalid-key":"連線設定出錯，請重新整理頁面。"
+  };
+  return map[type]||("連線失敗（"+(type||"網絡錯誤")+"）。部分流動網絡會阻擋玩家直連，"+
+    "可以試下轉 Wi-Fi／流動數據，或者雙方重新整理再入房。");
+}
+function scheduleGuestReconnect(reason,immediate){
+  if(mode!=="guest"||intentionalLeave||versionBlocked||joinRejected)return;
+  if(reconnectTimer)return;
+  var limit=(guestWelcomed||onlineStarted)?10:3;
+  reconnectAttempts++;
+  if(reconnectAttempts>limit){
+    connStatus="重連唔到房主";
+    updateOnlineBar();
+    if(onlineStarted){
+      showModal("<h2>重連唔到房主</h2><p>"+escHTML(reason||"同房主嘅連線中斷咗。")+
+        "</p><p>你可以再試重連返自己座位（房號 "+escHTML(roomCode)+"），或者離開房間。"+
+        "部分流動網絡需要中繼先連到，可以試下轉 Wi-Fi／流動數據。</p>"+
+        "<div class='btns'><button class='btn-alt' onclick='leaveOnline()'>離開房間</button>"+
+        "<button class='btn-go' id='manualReconnectBtn'>立即重連</button></div>");
+      document.getElementById("manualReconnectBtn").onclick=function(){
+        reconnectAttempts=0;closeModal();reconnectGuestNow();
+      };
+    }else{
+      showGuestLobby((reason||"連唔到房主。")+" 自動重試咗 "+limit+" 次都唔得，請確認房號同房主狀態，再撳「立即重試」。");
+    }
+    return;
+  }
+  var delays=[1,2,4,6,10,15,20,30,30,30];
+  var secs=immediate?0:delays[Math.min(reconnectAttempts-1,delays.length-1)];
+  connStatus="斷線，"+(secs?secs+" 秒後":"")+"自動重連（第 "+reconnectAttempts+" 次）";
+  updateOnlineBar();
+  if(!onlineStarted)
+    showGuestLobby((reason||"同房主連線中斷。")+" 系統會自動重連，唔使重新入房號。");
+  else if(reconnectAttempts===1)toast("同房主斷線，自動重連緊…");
+  reconnectTimer=setTimeout(function(){
+    reconnectTimer=null;
+    reconnectGuestNow();
+  },Math.max(300,secs*1000));
+}
+function reconnectGuestNow(){
+  if(mode!=="guest"||intentionalLeave||versionBlocked)return;
+  clearReconnect();clearJoinWatchdog();
+  cleanupPeer();hostConn=null;guestWelcomed=false;
+  connStatus="重新連接房主中…";
+  updateOnlineBar();
+  if(!onlineStarted)showGuestLobby();
+  connectGuestPeer(true);
+}
+function manualGuestRetry(){
+  reconnectAttempts=0;joinRejected=false;
+  reconnectGuestNow();
+}
+function scheduleSignalingReconnect(){
+  if(!peer||signalingTimer||intentionalLeave)return;
+  signalingAttempts++;
+  if(signalingAttempts>6){
+    connStatus="連線伺服器連唔返，請檢查網絡";
+    updateOnlineBar();
+    if(mode==="guest")scheduleGuestReconnect("連唔返連線伺服器。");
+    return;
+  }
+  try{peer.reconnect();}catch(e){}
+  signalingTimer=setTimeout(function(){
+    signalingTimer=null;
+    if(peer&&peer.disconnected&&!peer.destroyed)scheduleSignalingReconnect();
+    else signalingAttempts=0;
+  },4000);
+}
+function heartbeatTick(){
+  var now=Date.now(),gap=now-lastHeartbeatTick;
+  lastHeartbeatTick=now;
+  if(gap>25000){lastPongAt=now;lastPingAt=now;return;}  // 部機瞓醒，唔好誤判全部人斷線
+  if(mode==="guest"&&hostConn&&hostConn.open){
+    if(now-lastPingAt>9000){
+      lastPingAt=now;
+      try{hostConn.send({type:"ping",t:now});}catch(e){}
+    }
+    if(guestWelcomed&&lastPongAt&&now-lastPongAt>30000&&!document.hidden){
+      try{hostConn.close();}catch(e){}
+      hostConn=null;
+      scheduleGuestReconnect("同房主嘅連線冇回應。",true);
+    }
+  }
+  if(mode==="host"&&!document.hidden){
+    Object.keys(guestConns).forEach(function(k){
+      var conn=guestConns[k];
+      if(conn&&conn.open&&conn._lastSeen&&now-conn._lastSeen>50000){
+        try{conn.close();}catch(e){}   // close 處理會標記離線，座位保留俾佢重連
+      }
+    });
+  }
+}
+setInterval(heartbeatTick,5000);
+window.addEventListener("online",function(){
+  if(mode==="guest"&&(!hostConn||!hostConn.open))scheduleGuestReconnect("網絡已回復。",true);
+  else if(mode==="guest")requestSync();
+  else if(mode==="host"&&peer&&peer.disconnected)scheduleSignalingReconnect();
+});
+window.addEventListener("offline",function(){
+  if(isOnline()){
+    connStatus="網絡已斷開，等網絡回復自動重連";
+    updateOnlineBar();
+  }
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){saveAutosaveNow();saveSession();return;}
+  lastPongAt=Date.now();lastPingAt=0;
+  if(mode==="guest"&&!intentionalLeave&&!versionBlocked){
+    if(hostConn&&hostConn.open)requestSync();
+    else if(roomCode)scheduleGuestReconnect("返到遊戲，重新連接房主。",true);
+  }else if(mode==="host"){
+    if(peer&&peer.disconnected)scheduleSignalingReconnect();
+    sendLobby();
+    if(onlineStarted)broadcastState();
+  }
+});
+window.addEventListener("pagehide",function(){saveAutosaveNow();saveSession();});
+
 var QUICK_MSGS = ["有冇人可以平啲？","成交啦！","等陣，我諗下","我差一張就起到村","唔好搶我牌呀","邊個有得換？"];
 function aiSpeedFactor(){return aiSpeed==="fast"?0.45:(aiSpeed==="slow"?1.6:1);}
 function isOnline(){return mode!=="ai";}
@@ -690,6 +1121,7 @@ function buildDevDeck(){
 }
 function newGame(opts){
   opts=opts||{};
+  if(!opts.preserveAutosave)clearAutosave();
   gameToken++;
   var board=buildBoard();
   var deck=buildDevDeck();
@@ -699,6 +1131,7 @@ function newGame(opts){
     players:[0,1,2,3].map(function(i){
       var d=defs[i]||PLAYER_DEFS[i];
       return {name:d.name,color:PLAYER_DEFS[i].color,human:!!d.human,
+        clientId:d.clientId||null,
         online:!!d.human&&d.online!==false,res:emptyRes(),
         buildings:{},roads:{},dev:[],newDev:{},knights:0,
         stats:{gained:0,devBought:0,devPlayed:0,trades:0,bankTrades:0,steals:0,
@@ -1386,7 +1819,7 @@ function armSetupRetry(a){
 function dispatchAction(a){
   if(mode==="guest"){
     if(hostConn&&hostConn.open)hostConn.send({type:"action",action:a});
-    else toast("未連接到房主，請稍等或重新加入房間");
+    else toast("未連接到房主，自動重連緊；連返之後再操作");
     /* 開局放置要等房主狀態回覆先算成功；冇回覆就自動重送（房主端重複放置會被步驟檢查擋住，唔會放兩次） */
     if(a&&(a.type==="setupVertex"||a.type==="setupRoad"))armSetupRetry(a);
   }else handleAction(myIndex,a);
@@ -2589,6 +3022,7 @@ function render(rolling){
   document.getElementById("logList").innerHTML=S.log.map(function(m){return "<li>"+escHTML(m)+"</li>";}).join("");
   updateOnlineBar();
   checkPrompts();
+  scheduleAutosave();
   if(mode==="host")broadcastState(rolling);
 }
 
@@ -2607,6 +3041,7 @@ function sanitizeState(seat,includeBoard){
   var copy=JSON.parse(JSON.stringify(S));
   if(!includeBoard)delete copy.board;
   copy.players.forEach(function(pl,i){
+    delete pl.clientId;
     if(i===seat)return;
     var total=RES_KEYS.reduce(function(sum,k){return sum+pl.res[k];},0);
     pl.res={wood:total,brick:0,sheep:0,wheat:0,ore:0};
@@ -2631,7 +3066,8 @@ function broadcastToSeat(seat,forceBoard,rolling){
   var notice=(noticeQueues[seat]||[]).join("；");
   noticeQueues[seat]=[];
   try{
-    conn.send({type:"state",seq:++broadcastSeq,session:broadcastSession,
+    conn.send({type:"state",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+      seq:++broadcastSeq,session:broadcastSession,
       state:sanitizeState(seat,forceBoard||!sentBoard[seat]),
       rolling:!!rolling,notice:notice||null,serverNow:Date.now()});
     sentBoard[seat]=true;
@@ -2651,6 +3087,8 @@ function broadcastState(rolling){
   },25);
 }
 function receiveState(msg){
+  if(msg.protocol!==PROTOCOL_VERSION){handleGuestVersionMismatch(msg.version);return;}
+  lastPongAt=Date.now();
   /* 丟棄亂序遲到嘅舊狀態，唔好俾客人畫面退返舊回合／開局步驟 */
   if(msg.session&&msg.session!==lastStateSession){
     lastStateSession=msg.session;lastStateSeq=0;
@@ -2971,39 +3409,49 @@ function showSettings(){
     segRowHTML("segSfx",[["on","音效開"],["off","音效關"]],sfxOn?"on":"off")+
     "<div class='btns'><button class='btn-alt' id='setStats'>對局統計</button>"+
     "<button class='btn-alt' id='setSave'>存檔／續局</button></div>"+
-    "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>");
+    "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>"+
+    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+
+    "<br>名字、設定同自動存檔會記喺呢部機，重新整理可以續返上一局。</div>");
+  document.getElementById("setName").oninput=function(e){
+    if(escName(e.target.value)){myName=escName(e.target.value);savePrefs();}
+  };
   document.getElementById("setName").onchange=function(e){
     myName=escName(e.target.value)||myName;
+    savePrefs();
     if(mode==="host"){
       lobbyPlayers.forEach(function(lp){if(lp.seat===0)lp.name=myName;});
       if(onlineStarted&&S.players[0]){S.players[0].name=myName;render();}
       sendLobby();
     }
   };
-  bindSegRow("segDiff",function(v){aiDifficulty=v;if(S)S.aiDifficulty=v;
+  bindSegRow("segDiff",function(v){aiDifficulty=v;savePrefs();if(S)S.aiDifficulty=v;
     toast("AI 難度："+({easy:"簡單",normal:"標準",hard:"困難"}[v]));});
-  bindSegRow("segSpeed",function(v){aiSpeed=v;});
+  bindSegRow("segSpeed",function(v){aiSpeed=v;savePrefs();});
   bindSegRow("segAfk",function(v){
-    afkEnabled=v==="on";afkSignature="";afkDeadlineAt=0;
+    afkEnabled=v==="on";savePrefs();afkSignature="";afkDeadlineAt=0;
     if(S)S.deadlineAt=0;updateTimerBadge();
   });
-  bindSegRow("segVib",function(v){vibrateOn=v==="on";if(vibrateOn)playAlertSound();});
+  bindSegRow("segVib",function(v){vibrateOn=v==="on";savePrefs();if(vibrateOn)playAlertSound();});
   bindSegRow("segBgm",function(v){
-    bgmOn=v==="on";updateAudioButtons();
+    bgmOn=v==="on";savePrefs();updateAudioButtons();
     if(bgmOn){ensureAudio();startBGM();}else stopBGM();
   });
-  bindSegRow("segSfx",function(v){sfxOn=v==="on";updateAudioButtons();});
+  bindSegRow("segSfx",function(v){sfxOn=v==="on";savePrefs();updateAudioButtons();});
   document.getElementById("setStats").onclick=showStats;
   document.getElementById("setSave").onclick=showSaveModal;
   document.getElementById("setClose").onclick=closeModal;
 }
-function encodeSave(){
-  var payload={v:2,savedAt:Date.now(),mode:mode,roomCode:roomCode,
-    myIndex:myIndex,myName:myName,
+function buildSavePayload(){
+  return {v:3,gameVersion:GAME_VERSION,protocol:PROTOCOL_VERSION,
+    savedAt:Date.now(),mode:mode,roomCode:roomCode,
+    myIndex:myIndex,myName:myName,clientId:ensureClientId(),
+    onlineStarted:onlineStarted,lobbyPlayers:lobbyPlayers,
     prefs:{aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,afkEnabled:afkEnabled,
       vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn},
     S:S};
-  return btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+}
+function encodeSave(){
+  return btoa(unescape(encodeURIComponent(JSON.stringify(buildSavePayload()))));
 }
 function decodeSave(code){
   var json=decodeURIComponent(escape(atob(String(code||"").trim())));
@@ -3016,7 +3464,8 @@ function showSaveModal(){
   var code="";
   try{code=encodeSave();}catch(e){}
   showModal("<h2>存檔／續局</h2>"+
-    "<p>複製下面嘅存檔碼保存，之後貼返入嚟就可以續局（唔使登入）。"+
+    "<p>遊戲已經會自動存檔喺呢部機，重新整理會問你續唔續返上一局。"+
+    "想換機或者俾朋友接手，可以複製下面嘅存檔碼保存，之後貼返入嚟續局（唔使登入）。"+
     (mode==="host"?"房主續局會用返同一房號開房，朋友用同一名字重新加入就返到座位。":
      mode==="guest"?"客人續局會重新加入原本房間，要房主仲喺度先同步到。":"")+"</p>"+
     "<label>而家呢局嘅存檔碼</label>"+
@@ -3063,6 +3512,9 @@ function resumeFromCode(code){
   var payload;
   try{payload=decodeSave(code);}
   catch(e){toast("存檔碼唔正確，請檢查有冇貼漏");return;}
+  resumeFromPayload(payload);
+}
+function resumeFromPayload(payload){
   if(payload.prefs){
     aiDifficulty=payload.prefs.aiDifficulty||aiDifficulty;
     aiSpeed=payload.prefs.aiSpeed||aiSpeed;
@@ -3073,6 +3525,9 @@ function resumeFromCode(code){
     updateAudioButtons();
   }
   myName=escName(payload.myName)||myName;
+  if(payload.clientId)myClientId=payload.clientId;
+  savePrefs();
+  intentionalLeave=false;versionBlocked=false;joinRejected=false;reconnectAttempts=0;
   gameToken++;
   S=payload.S;
   if(!S.board.ports)S.board.ports=[];
@@ -3092,10 +3547,12 @@ function resumeFromCode(code){
   if(payload.mode==="host"&&payload.roomCode){
     resumeHostSave(payload);
   }else if(payload.mode==="guest"&&payload.roomCode){
-    toast("重新加入房間 "+payload.roomCode+"…");
-    joinRoomWith(payload.roomCode,myName);
+    toast("重新加入房間 "+payload.roomCode+"，回復座位…");
+    joinRoomWith(payload.roomCode,myName,
+      {seatHint:payload.myIndex,startedHint:true,reconnect:true,
+       lobbyPlayers:payload.lobbyPlayers||[]});
   }else{
-    cleanupPeer();
+    cleanupPeer();clearSession();updateRoomURL();
     mode="ai";myIndex=0;onlineStarted=false;roomCode="";
     S.players.forEach(function(pl,i){
       if(i>0){pl.human=false;pl.online=false;}
@@ -3106,54 +3563,51 @@ function resumeFromCode(code){
     else if(S.phase==="setup"&&!cur().human)setupAdvance();
   }
 }
-function resumeHostSave(payload){
-  if(typeof Peer==="undefined"){
-    toast("網上連線元件載入唔到，暫時用 AI 補位續局");
-    mode="ai";myIndex=0;render();return;
+function resumeHostSave(payload,retried){
+  if(!peerReady()){
+    connStatus="連線元件載入中，載入完成自動開返房間…";
+    render();updateOnlineBar();
+    toast("連線元件載入中…");
+    ensurePeerLibrary(function(ok){
+      if(ok)resumeHostSave(payload,true);
+      else{
+        connStatus="連線元件載入唔到，暫時用 AI 補位續局";
+        mode="ai";myIndex=0;render();updateOnlineBar();
+        toast("連線元件載入唔到，暫時用 AI 補位續局；重新整理可以再試開房");
+      }
+    },true);
+    return;
   }
-  cleanupPeer();
+  cleanupPeer();clearReconnect();
+  intentionalLeave=false;versionBlocked=false;
   mode="host";myIndex=0;onlineStarted=true;roomCode=payload.roomCode;
-  lobbyPlayers=[{seat:0,name:myName,connected:true}];
+  hostWantedCode=roomCode;createAttempts=0;hostPeerOpen=false;
+  lobbyPlayers=[{seat:0,name:myName,connected:true,clientId:ensureClientId()}];
+  (payload.lobbyPlayers||[]).forEach(function(lp){
+    if(lp.seat>0)lobbyPlayers.push({seat:lp.seat,name:lp.name,connected:false,clientId:lp.clientId||null});
+  });
   S.players.forEach(function(pl,i){
     if(i>0&&pl.human){
       pl.online=false;
-      lobbyPlayers.push({seat:i,name:pl.name,connected:false});
+      if(!lobbyPlayers.some(function(lp){return lp.seat===i;}))
+        lobbyPlayers.push({seat:i,name:pl.name,connected:false,clientId:pl.clientId||null});
     }
   });
+  lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
   connStatus="續局房間，等朋友重新加入";
   sentBoard={};noticeQueues={};
-  render();updateOnlineBar();
+  render();updateOnlineBar();updateRoomURL();saveSession();saveAutosaveNow();
   peer=new Peer(peerIdFor(roomCode),peerOpts());
-  peer.on("open",function(){
-    connStatus="續局房間已開，等朋友用原本名字加入";
-    updateOnlineBar();toast("續局成功，房號 "+roomCode);
-  });
-  peer.on("connection",function(conn){setupGuestConn(conn);});
-  peer.on("disconnected",function(){
-    connStatus="連線中斷，嘗試重新連接…";updateOnlineBar();
-    try{peer.reconnect();}catch(e){}
-  });
-  peer.on("error",function(err){
-    connStatus="連線出錯";
-    toast("開唔到續局房間（"+(err&&err.type?err.type:"網絡錯誤")+"），可能舊房主仲在線");
-    updateOnlineBar();
-  });
+  attachHostPeerHandlers(true);
   if(!S.over&&!cur().human)continueAI(S.current);
 }
 function peerOpts(){
   return {debug:0,config:{iceServers:[
     {urls:"stun:stun.l.google.com:19302"},
     {urls:"stun:stun1.l.google.com:19302"},
-    {urls:"stun:global.stun.twilio.com:3478"}
+    {urls:"stun:global.stun.twilio.com:3478"},
+    {urls:"stun:stun.cloudflare.com:3478"}
   ]}};
-}
-function copyInvite(){
-  var text="嚟玩卡坦啦！打開遊戲網址，喺網址後面加 ?room="+roomCode+
-    "，或者揀「加入房間」輸入房號 "+roomCode+" 就入到我間房。";
-  function done(){toast("邀請訊息已複製，send 俾朋友啦");}
-  if(navigator.clipboard&&navigator.clipboard.writeText)
-    navigator.clipboard.writeText(text).then(done,function(){toast(text);});
-  else toast(text);
 }
 function lobbyListHTML(){
   var html="<div class='seatlist'>";
@@ -3174,34 +3628,47 @@ function lobbyListHTML(){
   return html+"</div>";
 }
 function showLobby(err){
-  lobbyOpen=true;activePrompt=null;
-  var peerNote=(!err&&typeof Peer==="undefined")
-    ? "<div class='lobbyerr'>網上連線元件載入唔到，可能係網絡問題。可以先同 AI 玩，或者重新整理再試。</div>":"";
+  lobbyOpen=true;activePrompt=null;lastLobbyErr=err||"";
+  if(!peerReady()&&peerLoadState==="idle")ensurePeerLibrary();
+  var ready=peerReady();
   showModal("<h2>同朋友網上對戰</h2>"+
-    "<p>建立房間後將房號俾朋友，朋友打開呢個遊戲輸入房號就可以加入。2–4 人對戰，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。</p>"+
-    (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+peerNote+
+    "<p>建立房間後將邀請連結或者房號俾朋友，朋友撳連結就會自動填好房號。2–4 人對戰，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線會自動重連返自己座位。</p>"+
+    (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+peerStatusHTML()+
+    (pendingResume?"<div class='resumebox'>呢部機有上一局自動存檔（"+savedTimeText(pendingResume.savedAt)+"）。"+
+      "<div class='btns'><button class='btn-go' id='lobbyResumePendingBtn'>續返上一局</button></div></div>":"")+
     "<label for='lobbyName'>你個名</label>"+
     "<input type='text' id='lobbyName' maxlength='10' placeholder='例如：Leo' value='"+escHTML(myName)+"'>"+
-    "<div class='btns'><button class='btn-go' id='createRoomBtn'>建立房間</button></div>"+
+    "<div class='btns'><button class='btn-go' id='createRoomBtn'"+(ready?"":" disabled")+">"+
+      (ready?"建立房間":(peerLoadState==="loading"?"連線元件載入中…":"連線元件未載入"))+"</button></div>"+
     "<div class='divider'>或者加入朋友嘅房間</div>"+
     "<label for='joinCode'>房號（6 位）</label>"+
     "<input type='text' id='joinCode' maxlength='6' placeholder='例如：K7M2QX' autocapitalize='characters' style='text-transform:uppercase;letter-spacing:3px' value='"+escHTML(urlRoomCode)+"'>"+
     (urlRoomCode?"<p style='font-size:13px;color:#5eead4'>已幫你填好朋友嘅房號，撳「加入房間」就得。</p>":"")+
-    "<div class='btns'><button class='btn-alt' id='joinRoomBtn'>加入房間</button></div>"+
+    "<div class='btns'><button class='btn-alt' id='joinRoomBtn'"+(ready?"":" disabled")+">"+
+      (ready?"加入房間":(peerLoadState==="loading"?"連線元件載入中…":"連線元件未載入"))+"</button></div>"+
     "<div class='divider'>唔使等朋友</div>"+
     "<label>AI 難度</label>"+segRowHTML("lobbyDiff",
       [["easy","簡單"],["normal","標準"],["hard","困難"]],aiDifficulty)+
     "<label>AI 速度</label>"+segRowHTML("lobbySpeed",
       [["slow","慢"],["normal","標準"],["fast","快"]],aiSpeed)+
     "<div class='btns'><button class='btn-alt' id='aiModeBtn'>同 AI 開局</button>"+
-    "<button class='btn-alt' id='lobbyResumeBtn'>存檔續局</button></div>");
-  bindSegRow("lobbyDiff",function(v){aiDifficulty=v;});
-  bindSegRow("lobbySpeed",function(v){aiSpeed=v;});
+    "<button class='btn-alt' id='lobbyResumeBtn'>存檔碼續局</button></div>"+
+    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+
+    "<br>名字同設定會自動記住；入唔到房嗰陣，雙方重新整理攞最新版再試。</div>");
+  bindSegRow("lobbyDiff",function(v){aiDifficulty=v;savePrefs();});
+  bindSegRow("lobbySpeed",function(v){aiSpeed=v;savePrefs();});
+  document.getElementById("lobbyName").oninput=function(e){
+    if(escName(e.target.value)){myName=escName(e.target.value);savePrefs();}
+  };
   document.getElementById("lobbyResumeBtn").onclick=showSaveModal;
-  document.getElementById("createRoomBtn").onclick=createRoom;
+  var pendBtn=document.getElementById("lobbyResumePendingBtn");
+  if(pendBtn)pendBtn.onclick=showResumePrompt;
+  document.getElementById("createRoomBtn").onclick=function(){createRoom();};
   document.getElementById("joinRoomBtn").onclick=joinRoom;
+  updatePeerButtons();
   document.getElementById("aiModeBtn").onclick=function(){
     myName=escName(document.getElementById("lobbyName").value)||myName;
+    savePrefs();
     lobbyOpen=false;closeModal();
     toast("同 3 名 AI 對戰");
   };
@@ -3210,22 +3677,30 @@ function showHostLobby(err){
   if(mode!=="host"||onlineStarted)return;
   lobbyOpen=true;
   var humans=lobbyPlayers.filter(function(x){return x.connected;}).length;
+  var link=inviteURL();
   showModal("<h2>你嘅房間</h2>"+
-    "<p>將房號俾朋友，叫佢打開呢個遊戲揀「加入房間」輸入房號。</p>"+
+    "<p>將邀請連結 send 俾朋友，佢撳開就會自動填好房號；或者俾下面嘅房號佢手動加入。</p>"+
     "<div class='roomcode'>"+escHTML(roomCode)+"</div>"+
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+
     "<p style='color:#cfe0da'>"+escHTML(connStatus)+" · 已有 "+humans+" 位真人玩家</p>"+
     lobbyListHTML()+
+    "<div class='btns'><button class='btn-go' id='shareInviteBtn'>分享邀請連結</button>"+
+    "<button class='btn-alt' id='copyInviteBtn'>複製邀請連結</button></div>"+
     "<div class='btns'><button class='btn-alt' id='copyCodeBtn'>複製房號</button>"+
-    "<button class='btn-alt' id='copyInviteBtn'>複製邀請訊息</button></div>"+
-    "<p style='font-size:13px;color:#cfe0da'>朋友亦可以喺遊戲網址後面加 <b>?room="+escHTML(roomCode)+"</b>，打開就會自動填好房號。</p>"+
+    "<button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>"+
+    (link?"<p style='font-size:12.5px;color:#9fb8ae;word-break:break-all'>邀請連結："+escHTML(link)+"</p>"
+         :"<p style='font-size:13px;color:#cfe0da'>朋友亦可以喺遊戲網址後面加 <b>?room="+escHTML(roomCode)+"</b>，打開就會自動填好房號。</p>")+
+    (err?"<div class='btns'><button class='btn-alt' id='retryCreateBtn'>重新建立房間</button></div>":"")+
     "<div class='btns'><button class='btn-go' id='startOnlineBtn'>開始對局</button></div>"+
-    "<p style='font-size:13px;color:#cfe0da'>未夠人都可以開始，空位由 AI 補上；朋友之後輸入房號可以中途加入。</p>"+
-    "<div class='btns'><button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>");
+    "<p style='font-size:13px;color:#cfe0da'>未夠人都可以開始，空位由 AI 補上；朋友之後用邀請連結或者房號可以中途加入。斷線會自動重連，唔使重新入房號。</p>"+
+    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+"</div>");
   document.getElementById("copyCodeBtn").onclick=copyRoomCode;
   document.getElementById("copyInviteBtn").onclick=copyInvite;
+  document.getElementById("shareInviteBtn").onclick=shareInvite;
   document.getElementById("startOnlineBtn").onclick=startOnlineGame;
   document.getElementById("leaveRoomBtn").onclick=function(){leaveOnline();};
+  var retryBtn=document.getElementById("retryCreateBtn");
+  if(retryBtn)retryBtn.onclick=function(){createRoom({name:myName});};
 }
 function showGuestLobby(err){
   if(mode!=="guest"||onlineStarted)return;
@@ -3234,16 +3709,20 @@ function showGuestLobby(err){
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+
     "<p style='color:#cfe0da'>"+escHTML(connStatus)+"</p>"+
     lobbyListHTML()+
-    "<p>等房主開始對局，開始後棋盤會自動同步到你部機。</p>"+
-    "<div class='btns'><button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>");
+    "<p>等房主開始對局，開始後棋盤會自動同步到你部機。斷線會自動重連返自己座位，唔使重新入房號。</p>"+
+    "<div class='btns'><button class='btn-alt' id='shareInviteBtn'>分享邀請連結</button>"+
+    "<button class='btn-alt' id='copyInviteBtn'>複製邀請連結</button></div>"+
+    "<div class='btns'>"+(err||reconnectTimer||!guestWelcomed
+      ?"<button class='btn-go' id='retryJoinBtn'>立即重試</button>":"")+
+    "<button class='btn-alt' id='leaveRoomBtn'>離開房間</button></div>"+
+    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+"</div>");
+  document.getElementById("shareInviteBtn").onclick=shareInvite;
+  document.getElementById("copyInviteBtn").onclick=copyInvite;
   document.getElementById("leaveRoomBtn").onclick=function(){leaveOnline();};
+  var retryBtn=document.getElementById("retryJoinBtn");
+  if(retryBtn)retryBtn.onclick=manualGuestRetry;
 }
-function copyRoomCode(){
-  function done(){toast("房號 "+roomCode+" 已複製，send 俾朋友啦");}
-  if(navigator.clipboard&&navigator.clipboard.writeText){
-    navigator.clipboard.writeText(roomCode).then(done,function(){toast("房號係 "+roomCode);});
-  }else toast("房號係 "+roomCode);
-}
+function copyRoomCode(){copyText(roomCode,"房號 "+roomCode+" 已複製，send 俾朋友啦");}
 function randomCode(){
   var chars="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",out="";
   for(var i=0;i<6;i++)out+=chars[Math.floor(Math.random()*chars.length)];
@@ -3257,102 +3736,211 @@ function cleanupPeer(){
   try{if(peer)peer.destroy();}catch(e){}
   peer=null;
 }
-function createRoom(){
-  if(typeof Peer==="undefined"){showLobby("網上連線元件載入唔到，請檢查網絡後重新整理再試。");return;}
-  var nameEl=document.getElementById("lobbyName");
-  myName=escName(nameEl?nameEl.value:myName)||"房主";
-  cleanupPeer();
-  mode="host";myIndex=0;onlineStarted=false;createAttempts=0;
-  roomCode=randomCode();
-  lobbyPlayers=[{seat:0,name:myName,connected:true}];
-  connStatus="建立房間中…";
-  showHostLobby();updateOnlineBar();
-  peer=new Peer(peerIdFor(roomCode),peerOpts());
+function attachHostPeerHandlers(resume){
+  var myPeer=peer;
+  clearCreateWatchdog();
+  createWatchdog=setTimeout(function(){
+    if(peer===myPeer&&mode==="host"&&!hostPeerOpen){
+      connStatus="建立房間逾時";
+      if(!onlineStarted)
+        showHostLobby("建立房間逾時，可能係網絡問題。可以撳「重新建立房間」，或者轉 Wi-Fi／流動數據再試。");
+      else toast("房間連線逾時，朋友可能入唔到房；檢查網絡後重新整理可以續返呢間房");
+      updateOnlineBar();
+    }
+  },15000);
   peer.on("open",function(){
-    connStatus="房間已建立，等待朋友加入";
-    showHostLobby();updateOnlineBar();
+    if(peer!==myPeer)return;
+    hostPeerOpen=true;signalingAttempts=0;clearCreateWatchdog();
+    connStatus=onlineStarted
+      ?(resume?"續局房間已開，等朋友重新加入":"對局進行中")
+      :"房間已建立，等待朋友加入";
+    if(resume&&onlineStarted)toast("續局成功，房號 "+roomCode);
+    if(!onlineStarted)showHostLobby();
+    updateOnlineBar();saveSession();
   });
-  peer.on("connection",function(conn){setupGuestConn(conn);});
+  peer.on("connection",function(conn){
+    if(peer===myPeer)setupGuestConn(conn);
+  });
   peer.on("disconnected",function(){
-    connStatus="連線中斷，嘗試重新連接…";updateOnlineBar();
-    try{peer.reconnect();}catch(e){}
+    if(peer!==myPeer||intentionalLeave)return;
+    hostPeerOpen=false;
+    connStatus="連線中斷，嘗試重新連接…";
+    updateOnlineBar();
+    if(!onlineStarted&&document.getElementById("startOnlineBtn"))showHostLobby();
+    scheduleSignalingReconnect();
   });
   peer.on("error",function(err){
+    if(peer!==myPeer||intentionalLeave)return;
     if(err&&err.type==="unavailable-id"&&createAttempts<5){
       createAttempts++;
-      roomCode=randomCode();
-      try{peer.destroy();}catch(e){}
-      peer=new Peer(peerIdFor(roomCode),peerOpts());
-      peer.on("open",function(){connStatus="房間已建立，等待朋友加入";showHostLobby();updateOnlineBar();});
-      peer.on("connection",function(conn){setupGuestConn(conn);});
-      showHostLobby();return;
+      var wanted=hostWantedCode;
+      if(!wanted)roomCode=randomCode();
+      connStatus=wanted?"舊房間釋放緊，重新開返房號 "+roomCode+"…":"房號重複，換個新房號…";
+      if(!onlineStarted)showHostLobby();
+      updateOnlineBar();
+      try{myPeer.destroy();}catch(e){}
+      setTimeout(function(){
+        if(mode!=="host"||intentionalLeave)return;
+        hostPeerOpen=false;
+        peer=new Peer(peerIdFor(roomCode),peerOpts());
+        attachHostPeerHandlers(resume);
+        updateRoomURL();saveSession();
+        if(!onlineStarted)showHostLobby();
+      },wanted?1500*createAttempts:300);
+      return;
     }
     connStatus="連線出錯";
-    if(!onlineStarted)showHostLobby("建立房間失敗（"+(err&&err.type?err.type:"網絡錯誤")+"），可以離開房間再試。");
-    else toast("網上連線出錯，朋友可能入唔到房");
+    if(!onlineStarted)showHostLobby(peerErrorText(err)+" 可以撳「重新建立房間」再試。");
+    else toast(peerErrorText(err));
     updateOnlineBar();
   });
+}
+function createRoom(opts){
+  opts=(opts&&typeof opts==="object"&&!opts.target)?opts:{};
+  var nameEl=document.getElementById("lobbyName");
+  myName=escName(opts.name||(nameEl?nameEl.value:myName))||"房主";
+  savePrefs();
+  if(!peerReady()){
+    toast("連線元件載入中，載入完成自動建立房間…");
+    ensurePeerLibrary(function(ok){
+      if(ok)createRoom(opts);
+      else showLobby("網上連線元件載入唔到，請檢查網絡，撳「重新載入連線元件」或者重新整理頁面再試。");
+    },true);
+    return;
+  }
+  cleanupPeer();clearReconnect();clearJoinWatchdog();
+  intentionalLeave=false;versionBlocked=false;joinRejected=false;
+  mode="host";myIndex=0;onlineStarted=false;createAttempts=0;hostPeerOpen=false;
+  var wantedCode=String(opts.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+  roomCode=wantedCode.length===6?wantedCode:randomCode();
+  hostWantedCode=wantedCode.length===6?roomCode:"";
+  lobbyPlayers=[{seat:0,name:myName,connected:true,clientId:ensureClientId()}];
+  (opts.lobbyPlayers||[]).forEach(function(lp){
+    if(lp.seat>0)lobbyPlayers.push({seat:lp.seat,name:lp.name,connected:false,clientId:lp.clientId||null});
+  });
+  lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
+  connStatus="建立房間中…";
+  showHostLobby();updateOnlineBar();updateRoomURL();saveSession();
+  peer=new Peer(peerIdFor(roomCode),peerOpts());
+  attachHostPeerHandlers(false);
 }
 function joinRoom(){
   var nameEl=document.getElementById("lobbyName");
   var codeEl=document.getElementById("joinCode");
   joinRoomWith(codeEl?codeEl.value:"",nameEl?nameEl.value:myName);
 }
-function joinRoomWith(rawCode,rawName){
-  if(typeof Peer==="undefined"){showLobby("網上連線元件載入唔到，請檢查網絡後重新整理再試。");return;}
+function joinRoomWith(rawCode,rawName,opts){
+  opts=opts||{};
   myName=escName(rawName)||"朋友";
   var code=String(rawCode||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   if(code.length!==6){showLobby("房號要 6 位英文字母或數字，請檢查朋友俾你嘅房號。");return;}
-  cleanupPeer();
-  mode="guest";myIndex=1;onlineStarted=false;roomCode=code;lobbyPlayers=[];
+  savePrefs();
+  if(!peerReady()){
+    toast("連線元件載入中，載入完成自動加入房間…");
+    ensurePeerLibrary(function(ok){
+      if(ok)joinRoomWith(code,myName,opts);
+      else showLobby("網上連線元件載入唔到，請檢查網絡，撳「重新載入連線元件」或者重新整理頁面再試。");
+    },true);
+    return;
+  }
+  cleanupPeer();clearReconnect();
+  intentionalLeave=false;versionBlocked=false;joinRejected=false;
+  reconnectAttempts=0;guestWelcomed=false;
+  mode="guest";
+  myIndex=(opts.seatHint!==undefined&&opts.seatHint!==null)?opts.seatHint:1;
+  onlineStarted=!!opts.startedHint;
+  roomCode=code;
+  lobbyPlayers=opts.lobbyPlayers||[];
   lastStateSeq=0;lastStateSession="";clearSetupRetry();
-  connStatus="連接房主中…";
-  showGuestLobby();updateOnlineBar();
+  connStatus=opts.reconnect?"重新連接房主，回復座位…":"連接房主中…";
+  if(!onlineStarted)showGuestLobby();else render();
+  updateOnlineBar();updateRoomURL();saveSession();
+  connectGuestPeer(!!opts.reconnect);
+}
+function connectGuestPeer(isReconnect){
+  if(!peerReady()){
+    ensurePeerLibrary(function(ok){
+      if(ok&&mode==="guest"&&!intentionalLeave)connectGuestPeer(isReconnect);
+      else if(mode==="guest")scheduleGuestReconnect("連線元件載入唔到。");
+    },true);
+    return;
+  }
   peer=new Peer(peerOpts());
+  var myPeer=peer;
+  clearJoinWatchdog();
+  joinWatchdog=setTimeout(function(){
+    if(mode==="guest"&&!guestWelcomed&&!intentionalLeave&&!versionBlocked){
+      if(hostConn){try{hostConn.close();}catch(e){}hostConn=null;}
+      scheduleGuestReconnect("連接房主逾時，可能網絡阻擋玩家直連（部分流動網絡需要中繼）。試下轉 Wi-Fi／流動數據，或者確認房主仲喺房入面。");
+    }
+  },18000);
   peer.on("open",function(){
+    if(peer!==myPeer||mode!=="guest")return;
+    signalingAttempts=0;
     /* reliable:true 先係有序 data channel；預設無序會令狀態訊息亂序，
        客人開局畫面退返舊步驟，放置唔到又冇新廣播糾正 */
     hostConn=peer.connect(peerIdFor(roomCode),{reliable:true});
     setupHostConn(hostConn);
   });
   peer.on("disconnected",function(){
-    connStatus="連線中斷，嘗試重新連接…";updateOnlineBar();
-    try{peer.reconnect();}catch(e){}
+    if(peer!==myPeer||intentionalLeave)return;
+    connStatus="連線中斷，嘗試重新連接…";
+    updateOnlineBar();
+    scheduleSignalingReconnect();
+    setTimeout(function(){
+      if(peer===myPeer&&mode==="guest"&&(!hostConn||!hostConn.open))
+        scheduleGuestReconnect("同連線伺服器斷線。");
+    },5000);
   });
   peer.on("error",function(err){
-    if(err&&err.type==="peer-unavailable"){
-      connStatus="搵唔到房間";
-      showGuestLobby("搵唔到房間 "+roomCode+"，請確認房號正確，而且房主已經建立房間未離開。");
-    }else{
+    if(peer!==myPeer||intentionalLeave||versionBlocked)return;
+    var type=err&&err.type?err.type:"";
+    if(type==="browser-incompatible"||type==="ssl-unavailable"||type==="invalid-key"){
+      clearJoinWatchdog();
       connStatus="連線出錯";
-      if(!onlineStarted)showGuestLobby("連接失敗（"+(err&&err.type?err.type:"網絡錯誤")+"），可以離開再試。");
-      else toast("網上連線出錯");
+      if(!onlineStarted)showGuestLobby(peerErrorText(err));
+      else toast(peerErrorText(err));
+      updateOnlineBar();
+      return;
     }
-    updateOnlineBar();
+    scheduleGuestReconnect(peerErrorText(err));
   });
 }
 function setupHostConn(conn){
   conn.on("open",function(){
+    if(hostConn!==conn)return;
     connStatus="已連到房主，等待確認…";
-    conn.send({type:"hello",name:myName});
+    lastPongAt=Date.now();lastPingAt=Date.now();
+    conn.send({type:"hello",name:myName,version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+      clientId:ensureClientId(),seat:myIndex,
+      resume:onlineStarted||reconnectAttempts>0});
     if(!onlineStarted)showGuestLobby();
     updateOnlineBar();
   });
   conn.on("data",function(msg){
-    if(!msg)return;
+    if(!msg||hostConn!==conn)return;
+    lastPongAt=Date.now();
+    if(msg.type==="pong")return;
     if(msg.type==="welcome"){
+      if(msg.protocol!==PROTOCOL_VERSION){handleGuestVersionMismatch(msg.version);return;}
+      guestWelcomed=true;reconnectAttempts=0;
+      clearReconnect();clearJoinWatchdog();
       myIndex=msg.seat;roomCode=msg.roomCode;lobbyPlayers=msg.players||[];
       onlineStarted=!!msg.started;
       connStatus=onlineStarted?"已加入對局":"已加入房間，等房主開始";
+      saveSession();updateRoomURL();
       if(onlineStarted){
-        toast("已加入對局，你係 "+myName);
+        toast("已加入對局，你係 "+myName+"（座位已回復）");
         lobbyOpen=false;closeModal();render();   // 座位啱啱先確認，用正確座位重畫閃爍位置
         requestSync();                          // 主動攞一次完整狀態（連棋盤）
+        scheduleAutosave();
       }
       else showGuestLobby();
       updateOnlineBar();
     }else if(msg.type==="lobby"){
+      if(msg.protocol!==PROTOCOL_VERSION){handleGuestVersionMismatch(msg.version);return;}
       lobbyPlayers=msg.players||[];
+      saveSession();
       if(!onlineStarted)showGuestLobby();
       else if(lobbyOpen){lobbyOpen=false;closeModal();render();}
       updateOnlineBar();
@@ -3360,26 +3948,47 @@ function setupHostConn(conn){
       connStatus="對局同步中";
       receiveState(msg);
     }else if(msg.type==="reject"){
+      clearJoinWatchdog();
+      if(msg.code==="version-mismatch"){handleGuestVersionMismatch(msg.version);return;}
+      joinRejected=true;
       toast(msg.msg||"加入唔到房間");
       leaveOnline();
       showLobby(msg.msg||"加入唔到房間，可能已經滿人。");
     }
   });
   conn.on("close",function(){
-    if(mode!=="guest")return;
-    hostConn=null;connStatus="房主已離線";
+    if(mode!=="guest"||hostConn!==conn)return;
+    hostConn=null;guestWelcomed=false;
+    if(intentionalLeave||versionBlocked||joinRejected)return;
+    connStatus="同房主斷線，自動重連緊…";
     updateOnlineBar();
-    lobbyOpen=false;
-    showModal("<h2>房主已離線</h2><p>對局已經暫停。你可以等房主返嚟再用同一房號重新加入，或者離開房間同 AI 玩。</p>"+
-      "<div class='btns'><button class='btn-alt' onclick='closeModal()'>留喺度睇棋盤</button>"+
-      "<button class='btn-go' onclick='leaveOnline()'>離開房間</button></div>");
+    scheduleGuestReconnect("同房主嘅連線中斷咗。");
   });
-  conn.on("error",function(){toast("同房主嘅連線出錯");});
+  conn.on("error",function(){
+    if(mode==="guest"&&hostConn===conn&&!intentionalLeave&&!versionBlocked)
+      scheduleGuestReconnect("同房主嘅連線出錯。");
+  });
+  if(conn.on)conn.on("iceStateChanged",function(state){
+    if(hostConn!==conn||intentionalLeave||versionBlocked)return;
+    if(state==="failed"){
+      hostConn=null;guestWelcomed=false;
+      try{conn.close();}catch(e){}
+      scheduleGuestReconnect("玩家直連失敗，可能網絡阻擋 WebRTC（部分流動網絡需要中繼）。試下轉 Wi-Fi／流動數據。",true);
+    }else if(state==="disconnected"){
+      connStatus="連線唔穩定，監察緊…";
+      updateOnlineBar();
+    }
+  });
 }
 function setupGuestConn(conn){
+  conn._lastSeen=Date.now();
   conn.on("data",function(msg){
     if(!msg)return;
-    if(msg.type==="hello")hostAcceptGuest(conn,msg.name);
+    conn._lastSeen=Date.now();
+    if(msg.type==="ping"){
+      try{conn.send({type:"pong",t:msg.t});}catch(e){}
+    }
+    else if(msg.type==="hello")hostAcceptGuest(conn,msg);
     else if(msg.type==="sync"&&conn._seat!==undefined&&conn._seat!==null)
       broadcastToSeat(conn._seat,true);
     else if(msg.type==="action"&&conn._seat!==undefined&&conn._seat!==null){
@@ -3399,20 +4008,47 @@ function setupGuestConn(conn){
       if(S.pendingTrade&&(S.pendingTrade.from===seat||S.pendingTrade.to===seat)){
         S.pendingTrade=null;maybeResumeAI();
       }
-      addLog(S.players[seat].name+" 離線咗。");
-      toast(S.players[seat].name+" 離線咗");
+      addLog(S.players[seat].name+" 離線咗，等佢自動重連。");
+      toast(S.players[seat].name+" 離線咗，等佢自動重連");
       render();
     }
-    sendLobby();
+    sendLobby();saveSession();
     if(!onlineStarted)showHostLobby();
     updateOnlineBar();
   });
-}
-function hostAcceptGuest(conn,rawName){
-  var name=escName(rawName)||"朋友",seat=null,reclaim=false;
-  lobbyPlayers.forEach(function(lp){
-    if(seat===null&&lp.seat>0&&lp.name===name&&!lp.connected){seat=lp.seat;reclaim=true;}
+  if(conn.on)conn.on("iceStateChanged",function(state){
+    if(state==="failed"){try{conn.close();}catch(e){}}
   });
+}
+function hostAcceptGuest(conn,msg){
+  var name=escName(msg&&msg.name)||"朋友";
+  var clientId=msg&&msg.clientId?String(msg.clientId):null;
+  /* 版本握手：舊版冇協議編號，一律擋住並叫對方重新整理，唔好入到嚟先同步出錯 */
+  if(!msg||msg.protocol!==PROTOCOL_VERSION){
+    try{conn.send({type:"reject",code:"version-mismatch",
+      version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+      msg:"版本唔一致，請重新整理頁面攞最新版再加入。"});}catch(e){}
+    setTimeout(function(){try{conn.close();}catch(e){}},600);
+    toast(name+" 用緊舊版，已提示佢重新整理再加入");
+    return;
+  }
+  var seat=null,reclaim=false;
+  /* 同一部機重連：用 clientId 認返座位，就算舊連線未俾系統察覺斷咗都得 */
+  if(clientId){
+    lobbyPlayers.forEach(function(lp){
+      if(seat===null&&lp.seat>0&&lp.clientId===clientId){seat=lp.seat;reclaim=true;}
+    });
+    if(seat===null&&onlineStarted){
+      for(var ci=1;ci<4;ci++){
+        if(S.players[ci].human&&S.players[ci].clientId===clientId){seat=ci;reclaim=true;break;}
+      }
+    }
+  }
+  if(seat===null){
+    lobbyPlayers.forEach(function(lp){
+      if(seat===null&&lp.seat>0&&lp.name===name&&!lp.connected){seat=lp.seat;reclaim=true;}
+    });
+  }
   if(seat===null&&onlineStarted){
     for(var i=1;i<4;i++){
       if(S.players[i].human&&S.players[i].name===name&&!S.players[i].online){seat=i;reclaim=true;break;}
@@ -3426,20 +4062,23 @@ function hostAcceptGuest(conn,rawName){
     for(var k=1;k<4;k++)if(!S.players[k].human){seat=k;break;}
   }
   if(seat===null){
-    try{conn.send({type:"reject",msg:"房間已經滿人（4 位真人玩家）。"});}catch(e){}
+    try{conn.send({type:"reject",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+      msg:"房間已經滿人（4 位真人玩家）。"});}catch(e){}
     setTimeout(function(){try{conn.close();}catch(e){}},400);
     return;
   }
   if(guestConns[seat]&&guestConns[seat]!==conn){
     try{guestConns[seat].close();}catch(e){}
   }
-  conn._seat=seat;guestConns[seat]=conn;sentBoard[seat]=false;noticeQueues[seat]=[];
+  conn._seat=seat;conn._lastSeen=Date.now();
+  guestConns[seat]=conn;sentBoard[seat]=false;noticeQueues[seat]=[];
   var existing=null;
   lobbyPlayers.forEach(function(lp){if(lp.seat===seat)existing=lp;});
-  if(existing){existing.name=name;existing.connected=true;}
-  else lobbyPlayers.push({seat:seat,name:name,connected:true});
+  if(existing){existing.name=name;existing.connected=true;existing.clientId=clientId;}
+  else lobbyPlayers.push({seat:seat,name:name,connected:true,clientId:clientId});
   lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
-  var welcomeMsg={type:"welcome",seat:seat,roomCode:roomCode,started:onlineStarted,players:lobbyPlayers};
+  var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+    seat:seat,roomCode:roomCode,started:onlineStarted,players:publicLobbyPlayers()};
   try{conn.send(welcomeMsg);}catch(e){}
   if(!conn.open){   // PeerJS 未開通時 send 會直接丟棄，開通後補送 welcome 同完整狀態
     conn.on("open",function(){
@@ -3449,23 +4088,30 @@ function hostAcceptGuest(conn,rawName){
   }
   if(onlineStarted){
     var wasAI=!S.players[seat].human;
-    S.players[seat].human=true;S.players[seat].online=true;S.players[seat].name=name;
-    addLog(name+(reclaim?" 重新加入對局。":wasAI?" 中途加入，接手 AI 座位。":" 加入對局。"));
-    toast(name+" 加入咗對局");
+    S.players[seat].human=true;S.players[seat].online=true;
+    S.players[seat].name=name;S.players[seat].clientId=clientId;
+    addLog(name+(reclaim?" 重新加入對局，回復座位。":wasAI?" 中途加入，接手 AI 座位。":" 加入對局。"));
+    toast(name+(reclaim?" 已重連返座位":" 加入咗對局"));
     if(wasAI&&S.current===seat)gameToken++;   // 停低 AI 嘅行動，等真人接手
     render();
   }else{
-    toast(name+" 加入咗房間");
+    toast(name+(reclaim?" 已重連返房間":" 加入咗房間"));
     showHostLobby();
   }
-  sendLobby();updateOnlineBar();
+  sendLobby();updateOnlineBar();saveSession();scheduleAutosave();
+}
+function publicLobbyPlayers(){
+  return lobbyPlayers.map(function(lp){
+    return {seat:lp.seat,name:lp.name,connected:lp.connected};
+  });
 }
 function sendLobby(){
   if(mode!=="host")return;
   Object.keys(guestConns).forEach(function(k){
     var conn=guestConns[k];
     if(conn&&conn.open){
-      try{conn.send({type:"lobby",players:lobbyPlayers,started:onlineStarted});}catch(e){}
+      try{conn.send({type:"lobby",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+        players:publicLobbyPlayers(),started:onlineStarted});}catch(e){}
     }
   });
 }
@@ -3476,7 +4122,7 @@ function seatDefs(){
   for(var i=0;i<4;i++){
     var lp=null;
     lobbyPlayers.forEach(function(x){if(x.seat===i)lp=x;});
-    if(lp)defs.push({name:lp.name,human:true,online:lp.connected});
+    if(lp)defs.push({name:lp.name,human:true,online:lp.connected,clientId:lp.clientId||null});
     else{
       var nm=pool.filter(function(n){return !used[n];})[0]||("AI "+(i+1));
       used[nm]=true;
@@ -3490,8 +4136,8 @@ function startOnlineGame(){
   onlineStarted=true;connStatus="對局進行中";
   lobbyOpen=false;closeModal();
   newGame({players:seatDefs(),online:true});
-  sendLobby();updateOnlineBar();
-  toast("對局開始，朋友輸入房號 "+roomCode+" 仍可中途加入");
+  sendLobby();updateOnlineBar();saveSession();saveAutosaveNow();
+  toast("對局開始，朋友用邀請連結或者房號 "+roomCode+" 仍可中途加入");
 }
 function rematchClick(){
   if(mode==="guest"){toast("要等房主開新局");return;}
@@ -3502,19 +4148,25 @@ function takeoverAI(seat){
   if(mode!=="host"||!onlineStarted)return;
   var p=S.players[seat];
   if(!p||!p.human||p.online)return;
-  p.human=false;p.online=false;
+  p.human=false;p.online=false;p.clientId=null;
   lobbyPlayers=lobbyPlayers.filter(function(lp){return lp.seat!==seat;});
   if(S.pendingTrade&&(S.pendingTrade.from===seat||S.pendingTrade.to===seat)){
     S.pendingTrade=null;maybeResumeAI();
   }
   addLog(p.name+" 嘅座位由 AI 接手。");
-  render();sendLobby();updateOnlineBar();
+  render();sendLobby();updateOnlineBar();saveSession();scheduleAutosave();
   continueAI(seat);
 }
 function leaveOnline(){
+  intentionalLeave=true;versionBlocked=false;joinRejected=false;
+  clearReconnect();clearJoinWatchdog();clearCreateWatchdog();
+  if(signalingTimer){clearTimeout(signalingTimer);signalingTimer=null;}
+  reconnectAttempts=0;guestWelcomed=false;hostPeerOpen=false;hostWantedCode="";
+  pendingResume=null;clearAutosave();clearSession();
   cleanupPeer();clearSetupRetry();
   mode="ai";myIndex=0;onlineStarted=false;roomCode="";lobbyPlayers=[];
   connStatus="";localBuildMode=null;activePrompt=null;
+  updateRoomURL();
   newGame();
   showLobby();
 }
@@ -3525,7 +4177,9 @@ function updateOnlineBar(){
   var disconnected=[];
   if(mode==="host"&&onlineStarted&&S)
     S.players.forEach(function(pl,i){if(i>0&&pl.human&&!pl.online)disconnected.push(i);});
+  var guestDown=mode==="guest"&&(!hostConn||!hostConn.open);
   var sig=[mode,roomCode,myIndex,connStatus,onlineStarted,disconnected.join(","),
+    guestDown,reconnectAttempts,
     lobbyPlayers.map(function(lp){return lp.seat+lp.name+lp.connected;}).join("|")].join(";");
   if(sig===onlineBarSig)return;
   onlineBarSig=sig;
@@ -3535,12 +4189,15 @@ function updateOnlineBar(){
   disconnected.forEach(function(seat){
     html+="<button data-takeover='"+seat+"'>"+escHTML(S.players[seat].name)+" 離線：AI 接手</button>";
   });
-  html+="<button id='barInviteBtn'>複製邀請</button>"+
+  if(guestDown)html+="<button id='barReconnectBtn'>立即重連</button>";
+  html+="<button id='barInviteBtn'>分享邀請</button>"+
     "<button id='barCopyBtn'>複製房號</button>"+
     "<button id='barLeaveBtn'>離開</button>";
   bar.innerHTML=html;
   document.getElementById("barCopyBtn").onclick=copyRoomCode;
-  document.getElementById("barInviteBtn").onclick=copyInvite;
+  document.getElementById("barInviteBtn").onclick=shareInvite;
+  var barReconnect=document.getElementById("barReconnectBtn");
+  if(barReconnect)barReconnect.onclick=manualGuestRetry;
   document.getElementById("barLeaveBtn").onclick=function(){
     showModal("<h2>離開房間？</h2><p>"+(mode==="host"
       ? "你係房主，離開後朋友會斷線，對局會結束。"
@@ -3597,8 +4254,8 @@ function showHelp(){
     "<p><b>港口：</b>海邊有 9 個港口——4 個 3:1、5 個指定資源 2:1。村莊／城市起喺港口旁邊兩個交叉點之一，向銀行兌換嗰陣就平啲（未有港口固定 4:1）。開局選位記得留意港口。</p>"+
     "<p><b>交易：</b>可以付出／換取多張資源，揀單一對象或者向全場開價（邊個接受先成交）；對方可以接受、拒絕或者還價，AI 亦會主動開價同還價。交易提議 30 秒自動取消。交易介面仲有快速訊息。</p>"+
     "<p><b>操作：</b>點選放置位置後要撳「確認」先生效，唔怕誤觸；拖動可以移動棋盤，雙指捏合、雙擊或者右上角掣可以放大，⟲ 還原。擲骰產出嘅地格會高亮，仲有浮動資源提示；輪到你、被抽牌或者收到交易提議會有提示音同震動。</p>"+
-    "<p><b>同朋友網上對戰：</b>撳「新局」或者重新整理後揀「建立房間」，將 6 位房號或者邀請訊息俾朋友；朋友亦可以喺遊戲網址後面加 ?room=房號，打開就會自動填好房號。2–4 位真人玩家，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線後用同一房號同名字重新加入，可以返返自己座位。</p>"+
-    "<p><b>逾時同存檔：</b>放置／棄牌／移強盜／擲骰限時 60 秒、行動階段 120 秒（單機雙倍），逾時系統自動行動，唔會卡死；⚙ 設定入面可以關閉。設定入面仲有 AI 難度／速度、震動開關，同埋存檔碼——複製保存，之後貼返入嚟就續局。</p>"+
+    "<p><b>同朋友網上對戰：</b>撳「新局」或者重新整理後揀「建立房間」，用「分享邀請連結」直接傳俾朋友，佢撳開就會自動填好房號；亦可以俾 6 位房號佢手動加入。2–4 位真人玩家，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線會自動重連返自己座位，唔使重新入房號；如果提示版本唔一致，雙方重新整理頁面攞最新版再入房。部分流動網絡會阻擋玩家直連，連唔到嗰陣試下轉 Wi-Fi／流動數據。</p>"+
+    "<p><b>逾時同存檔：</b>放置／棄牌／移強盜／擲骰限時 60 秒、行動階段 120 秒（單機雙倍），逾時系統自動行動，唔會卡死；⚙ 設定入面可以關閉。名字、AI 難度／速度、震動同音樂設定會自動記喺呢部機；對局亦會自動存檔，Safari 重新整理或者分頁被回收之後，打開會問你續唔續返上一局。想換機可以用設定入面嘅存檔碼。</p>"+
     "<table class='cost-table'>"+
     "<tr><td>道路</td><td>"+costText(COSTS.road)+"（木材+磚塊）</td></tr>"+
     "<tr><td>村莊</td><td>"+costText(COSTS.settlement)+"（木材+磚塊+羊毛+小麥）</td></tr>"+
@@ -3612,6 +4269,7 @@ document.getElementById("helpBtn").onclick=showHelp;
 document.getElementById("settingsBtn").onclick=showSettings;
 initBoardGestures();
 window.addEventListener("beforeunload",function(e){
+  saveAutosaveNow();saveSession();
   if(S&&!S.over&&(onlineStarted||S.phase!=="setup"||S.setupIdx>0)){
     e.preventDefault();e.returnValue="";
   }
@@ -3634,18 +4292,29 @@ document.getElementById("newBtn").onclick=function(){
 };
 document.getElementById("tradeBtn").onclick=openTrade;
 document.getElementById("bgmBtn").onclick=function(){
-  bgmOn=!bgmOn;updateAudioButtons();
+  bgmOn=!bgmOn;savePrefs();updateAudioButtons();
   if(bgmOn){ensureAudio();startBGM();toast("背景音樂開");}
   else{stopBGM();toast("背景音樂關");}
 };
 document.getElementById("sfxBtn").onclick=function(){
-  sfxOn=!sfxOn;updateAudioButtons();
+  sfxOn=!sfxOn;savePrefs();updateAudioButtons();
   if(sfxOn){ensureAudio();lastDiceSoundAt=0;playDiceSound();toast("骰仔音效開");}
   else toast("骰仔音效關");
 };
+loadPrefs();
+try{
+  var qsName=new URLSearchParams(location.search).get("name");
+  if(qsName)myName=escName(qsName)||myName;
+}catch(e){}
+pendingResume=readPendingResume();
+if(!peerReady())ensurePeerLibrary();
 updateAudioButtons();
-newGame();
-showLobby();
+newGame({preserveAutosave:true});
+/* 撳邀請連結入嚟（房號同存檔唔同）就唔好俾舊存檔截住；同房號就係重新整理，問續唔續 */
+if(pendingResume&&(!urlRoomCode||pendingResume.roomCode===urlRoomCode))
+  showResumePrompt();
+else
+  showLobby();
 </script>
 </body>
 </html>
