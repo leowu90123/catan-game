@@ -12,7 +12,7 @@
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;overscroll-behavior-y:none}
   body{
     font-family:"Noto Sans TC",system-ui,sans-serif;color:#f4ecd9;
     background:
@@ -28,16 +28,17 @@
   /* scoreboard */
   .topbar{display:flex;align-items:center;gap:6px}
   .scores{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex:1}
-  .score{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 7px;min-width:0;transition:border-color .2s,background .2s}
+  .score{background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.12);border-radius:12px;padding:5px 7px;min-width:0;overflow:hidden;transition:border-color .2s,background .2s}
   .score.turn{border-color:#f2c14e;background:rgba(242,193,78,.14)}
   .score .nm{display:flex;align-items:center;gap:4px;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden}
+  .score .nmtext{overflow:hidden;text-overflow:ellipsis;min-width:0}
   .dot{width:11px;height:11px;border-radius:50%;flex:none;border:2px solid rgba(255,255,255,.75)}
-  .score .meta{font-size:11px;color:#cfe0da;display:flex;gap:6px;margin-top:1px;white-space:nowrap}
-  .score .pts{font-size:15px;font-weight:900;color:#f2c14e}
+  .score .meta{font-size:11px;color:#cfe0da;display:flex;flex-wrap:wrap;gap:0 5px;margin-top:1px;line-height:1.35}
+  .score .pts{font-size:15px;font-weight:900;color:#f2c14e;flex:none}
   .iconbtn{background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.16);color:#f4ecd9;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;flex:none}
   /* status */
   .status{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(255,248,225,.13),rgba(255,248,225,.06));border:1.5px solid rgba(242,193,78,.35);border-radius:14px;padding:8px 12px}
-  .status .msg{flex:1;font-size:15px;font-weight:700;line-height:1.35}
+  .status .msg{flex:1;min-width:0;font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:break-word}
   .status .sub{font-size:12px;font-weight:400;color:#d8e4dc}
   .dice{display:flex;gap:5px;flex:none}
   .die{width:38px;height:38px;background:#fdf6e3;border-radius:9px;position:relative;box-shadow:0 2px 6px rgba(0,0,0,.35)}
@@ -45,17 +46,7 @@
   .die.rolling{animation:shake .45s ease}
   @keyframes shake{0%{transform:rotate(0)}25%{transform:rotate(-14deg) translateY(-3px)}55%{transform:rotate(11deg)}80%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
   /* board */
-  .boardwrap{flex:1;min-height:300px;position:relative;border-radius:18px;overflow:hidden;border:1.5px solid rgba(255,255,255,.14);box-shadow:inset 0 0 60px rgba(0,0,0,.35);background:radial-gradient(90% 90% at 50% 42%,#1b7f8e,#12657a 60%,#0a4258)}
-  @media (max-width:640px){
-    .topbar{gap:4px}
-    .scores{gap:4px}
-    .score{padding:4px 4px}
-    .score .nm{font-size:10.5px;gap:2px}
-    .score .pts{font-size:10.5px}
-    .score .meta{font-size:10px;gap:3px}
-    .dot{width:7px;height:7px;border-width:1.5px}
-    .iconbtn{padding:6px 5px;font-size:11.5px}
-  }
+  .boardwrap{flex:1 1 auto;min-height:0;position:relative;border-radius:18px;overflow:hidden;border:1.5px solid rgba(255,255,255,.14);box-shadow:inset 0 0 60px rgba(0,0,0,.35);background:radial-gradient(90% 90% at 50% 42%,#1b7f8e,#12657a 60%,#0a4258);-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
   .boardwrap svg{position:absolute;inset:0;width:100%;height:100%;display:block}
   .pulse{animation:pulse 1.1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
   @keyframes pulse{0%,100%{opacity:.95;transform:scale(1)}50%{opacity:.55;transform:scale(1.25)}}
@@ -83,27 +74,27 @@
   .act.active{outline:3px solid #f2c14e;outline-offset:-1px;background:linear-gradient(180deg,#ffe9a8,#f7d774);opacity:1;filter:none}
   .act:active:not(:disabled){transform:translateY(1px)}
   .row2{display:flex;gap:6px}
-  .primary{flex:1.4;background:linear-gradient(180deg,#e4572e,#c73e1d);color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:900;padding:11px;box-shadow:0 3px 0 #8c2a12;letter-spacing:1px}
+  .primary{flex:1.4;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(180deg,#e4572e,#c73e1d);color:#fff;border:none;border-radius:12px;font-size:17px;font-weight:900;padding:11px;box-shadow:0 3px 0 #8c2a12;letter-spacing:1px}
   .primary:disabled{background:#5a6b72;box-shadow:0 3px 0 #3c4a50;opacity:1;color:#cfd8da}
-  .secondary{flex:1;background:rgba(255,255,255,.1);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.22);border-radius:12px;font-size:15px;font-weight:700;padding:11px}
+  .secondary{flex:1;min-width:0;white-space:nowrap;background:rgba(255,255,255,.1);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.22);border-radius:12px;font-size:15px;font-weight:700;padding:11px}
   .audiobtn{flex:none;width:46px;background:rgba(255,255,255,.1);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.22);border-radius:12px;padding:0;display:flex;align-items:center;justify-content:center}
   .audiobtn svg{width:22px;height:22px;display:block}
   .audiobtn .slash{display:none}
   .audiobtn.off{opacity:.5}
   .audiobtn.off .slash{display:block}
   .act small .deckleft{color:#7a6234;font-weight:900;white-space:nowrap}
-  .devhand{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .devhand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-height:84px;overflow-y:auto;overscroll-behavior:contain}
   .devhand .lbl{font-size:12px;color:#cfe0da;font-weight:700}
   .devcard{background:linear-gradient(180deg,#4a3b78,#372a5e);color:#efe9ff;border:1.5px solid #8b7cc4;border-radius:10px;padding:7px 10px;font-size:13px;font-weight:700}
   .log{font-size:12.5px;color:#cfe0da}
   .log summary{cursor:pointer;font-weight:700;color:#f2c14e;padding:4px 0;min-height:32px;display:flex;align-items:center}
-  .log ul{margin:2px 0 4px;padding-left:18px;max-height:120px;overflow:auto}
+  .log ul{margin:2px 0 4px;padding-left:18px;max-height:min(120px,18dvh);overflow:auto;overscroll-behavior:contain}
   .log li{margin:2px 0;line-height:1.45}
   .lastlog{font-size:12.5px;color:#e8dfc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* modal */
   .overlay{position:fixed;inset:0;background:rgba(3,16,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:50}
   .overlay.open{display:flex}
-  .sheet{background:linear-gradient(180deg,#123c50,#0c2c3e);border:1.5px solid rgba(242,193,78,.4);border-bottom:none;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:88dvh;overflow:auto;padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet{background:linear-gradient(180deg,#123c50,#0c2c3e);border:1.5px solid rgba(242,193,78,.4);border-bottom:none;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
   .sheet h2{font-family:"Noto Serif TC",serif;margin:0 0 8px;font-size:20px}
   .sheet p{line-height:1.6;font-size:14.5px;margin:6px 0}
   .pickrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
@@ -117,7 +108,7 @@
   .btn-alt{background:rgba(255,255,255,.12);color:#f4ecd9;border:1.5px solid rgba(255,255,255,.25)!important}
   .cost-table{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
   .cost-table td{padding:6px 4px;border-bottom:1px solid rgba(255,255,255,.12)}
-  .toast{position:fixed;left:50%;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:#fdf6e3;color:#3d2c12;font-weight:700;font-size:14px;line-height:1.55;border-radius:16px;padding:11px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;width:max-content;max-width:min(92vw,480px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .toast{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top,0px));transform:translateX(-50%) translateY(-16px);background:#fdf6e3;color:#3d2c12;font-weight:700;font-size:14px;line-height:1.55;border-radius:16px;padding:11px 16px;opacity:0;pointer-events:none;transition:.25s;z-index:60;width:max-content;max-width:min(92vw,480px);text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.4)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
   /* online */
   .onlinebar{display:none;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(20,90,80,.55);border:1.5px solid rgba(94,234,212,.4);border-radius:12px;padding:6px 10px;font-size:13px}
@@ -143,14 +134,14 @@
   /* 三期改善：確認放置、縮放、港口、交易、統計 */
   .boardwrap{touch-action:none}
   #boardSvg{position:absolute;inset:0}
-  .zoomctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;gap:5px}
+  .zoomctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;flex-direction:column;gap:5px}
   .zoomctl button{width:38px;height:38px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);
     background:rgba(6,28,41,.72);color:#f4ecd9;font-size:18px;font-weight:900;padding:0}
   .confirmbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:7;display:none;
     align-items:center;gap:8px;background:rgba(6,28,41,.92);border:1.5px solid #f2c14e;border-radius:14px;
     padding:8px 10px;width:max-content;max-width:96%;box-shadow:0 6px 20px rgba(0,0,0,.45)}
   .confirmbar.show{display:flex}
-  .confirmbar .ctext{font-size:13.5px;font-weight:700;line-height:1.35;white-space:nowrap}
+  .confirmbar .ctext{font-size:13.5px;font-weight:700;line-height:1.35}
   .confirmbar button{border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px;flex:none}
   .confirmbar .cyes{background:linear-gradient(180deg,#e4572e,#c73e1d);color:#fff}
   .confirmbar .cno{background:rgba(255,255,255,.14);color:#f4ecd9}
@@ -196,6 +187,67 @@
   .dicebars .fill{width:100%;background:linear-gradient(180deg,#f2c14e,#c99327);border-radius:4px 4px 0 0;min-height:2px}
   .dicebars .bl{font-size:10.5px;color:#cfe0da;margin-top:3px}
   .devcard.newcard{opacity:.55;border-style:dashed}
+  /* 手機／平板直向：一版過顯示全部，棋盤填滿剩餘高度，唔使碌頁 */
+  @media (max-width:959px){
+    .app{height:100vh;height:calc(100dvh - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      min-height:0;overflow-y:auto;overscroll-behavior:contain;
+      padding:calc(6px + env(safe-area-inset-top,0px)) 8px 8px;gap:6px}
+    .topbar{gap:4px;flex:none}
+    .scores{gap:4px}
+    .score{padding:4px;border-radius:10px}
+    .score .nm{font-size:11px;gap:2px}
+    .score .pts{font-size:11px}
+    .score .meta{font-size:9.5px;gap:0 4px}
+    .dot{width:8px;height:8px;border-width:1.5px}
+    .iconbtn{padding:6px 5px;font-size:11px;border-radius:10px;min-height:34px}
+    .onlinebar{flex:none;gap:5px;padding:5px 8px;font-size:12px;border-radius:10px}
+    .onlinebar .code{font-size:13.5px}
+    .onlinebar .connstat:empty{display:none}
+    .onlinebar button{padding:4px 8px;font-size:11.5px;min-height:30px;border-radius:8px}
+    .status{flex:none;gap:7px;padding:6px 10px;border-radius:12px}
+    .status .msg{font-size:14px}
+    .status .sub{font-size:11px}
+    .die{width:32px;height:32px;border-radius:8px}
+    .die i{width:7px;height:7px}
+    .timerbadge{font-size:11.5px;padding:4px 6px}
+    .boardwrap{flex:1 1 auto;min-height:150px;border-radius:14px}
+    .zoomctl{top:6px;right:6px;gap:4px}
+    .zoomctl button{width:36px;height:36px;border-radius:10px;font-size:16px}
+    .confirmbar{bottom:8px;padding:7px 8px;gap:6px;max-width:98%}
+    .confirmbar .ctext{font-size:12.5px}
+    .confirmbar button{padding:8px 12px;font-size:13.5px}
+    .panel{flex:none;padding:7px 8px;gap:6px;border-radius:14px}
+    .resrow{gap:5px}
+    .res{padding:5px 1px 4px;border-radius:10px}
+    .res .ic{width:25px;height:25px}
+    .res .ic svg{width:18px;height:18px}
+    .res .ct{font-size:16px}
+    .res .lb{font-size:10px}
+    .actions{gap:5px}
+    .act{padding:6px 1px 5px;font-size:13.5px;border-radius:11px}
+    .act small{gap:4px;font-size:10.5px;margin-top:2px}
+    .act small .ric svg{width:13px;height:13px}
+    .row2{gap:5px}
+    .primary{font-size:15.5px;padding:9px 6px;letter-spacing:0;border-radius:11px}
+    .secondary{font-size:14px;padding:9px 6px;border-radius:11px}
+    .audiobtn{width:42px;border-radius:11px}
+    .audiobtn svg{width:20px;height:20px}
+    .devcard{padding:6px 9px;font-size:12.5px}
+    .lastlog{font-size:11.5px}
+    .log{font-size:12px}
+    .log summary{min-height:26px;padding:2px 0}
+    .sheet{padding:14px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .sheet h2{font-size:18px}
+    .sheet p{font-size:14px}
+    .sheet .btns button{padding:11px 6px;font-size:14.5px}
+    .quickrow button{padding:6px 10px;font-size:12px;min-height:32px}
+    .toast{font-size:13px;padding:9px 13px}
+  }
+  /* 手機橫向高度太矮：一版過會令棋盤太細，改返碌頁但棋盤有合理高度 */
+  @media (max-width:959px) and (orientation:landscape) and (max-height:520px){
+    .app{height:auto;min-height:100dvh;overflow-y:visible}
+    .boardwrap{flex:none;height:calc(100dvh - 120px);min-height:240px}
+  }
   @media (min-width:960px){
     .app{max-width:1080px;display:grid;grid-template-columns:1fr 360px;grid-template-rows:auto auto 1fr;column-gap:14px}
     .topbar{grid-column:1/3}.status{grid-column:1/3}.onlinebar{grid-column:1/3}
@@ -2029,74 +2081,164 @@ function renderConfirmBar(){
   document.getElementById("confirmYes").onclick=confirmPlacement;
   document.getElementById("confirmNo").onclick=cancelPlacement;
 }
+/* 棋盤視圖：手勢期間只改 <g> 嘅 transform，唔好成個 SVG 重畫——
+   重畫會換走手指底下嘅元素，令 iOS Safari 斷咗個手勢（拖兩下就停）。 */
+var boardVB={x:-281,y:-290,w:562,h:580};
 function clampBoardView(){
   boardView.k=Math.max(1,Math.min(3.5,boardView.k));
-  if(boardView.k<=1.01){boardView.k=1;boardView.x=0;boardView.y=0;}
-  boardView.x=Math.max(-240,Math.min(240,boardView.x));
-  boardView.y=Math.max(-240,Math.min(240,boardView.y));
+  var limX=70+(boardView.k-1)*250, limY=70+(boardView.k-1)*260;
+  boardView.x=Math.max(-limX,Math.min(limX,boardView.x));
+  boardView.y=Math.max(-limY,Math.min(limY,boardView.y));
 }
-function setBoardZoom(k){
-  boardView.k=k;clampBoardView();renderBoard();
+function applyBoardView(){
+  clampBoardView();
+  var g=document.getElementById("boardViewport");
+  if(g)g.setAttribute("transform","translate("+boardView.x+" "+boardView.y+") scale("+boardView.k+")");
+  else if(S)renderBoard();
+}
+function setBoardZoom(k,anchor){
+  var oldK=boardView.k;
+  boardView.k=Math.max(1,Math.min(3.5,k));
+  if(anchor&&oldK>0){
+    var ratio=boardView.k/oldK;
+    boardView.x=anchor.x-(anchor.x-boardView.x)*ratio;
+    boardView.y=anchor.y-(anchor.y-boardView.y)*ratio;
+  }
+  applyBoardView();
 }
 function initBoardGestures(){
   var wrap=document.getElementById("boardWrap");
-  var pointers={},pinchDist=0,moved=false,lastX=0,lastY=0;
-  function svgScale(){
+  var pointers={},drag=null,pinch=null,lastTap=null,lastDoubleTapAt=0;
+  function viewScale(){
     var rect=wrap.getBoundingClientRect();
-    return rect.width?560/rect.width:1;
+    if(!rect.width||!rect.height)return 1;
+    return Math.min(rect.width/boardVB.w,rect.height/boardVB.h);
+  }
+  function clientToSvg(clientX,clientY){
+    var rect=wrap.getBoundingClientRect(),sc=viewScale();
+    var offX=(rect.width-boardVB.w*sc)/2,offY=(rect.height-boardVB.h*sc)/2;
+    return {x:boardVB.x+(clientX-rect.left-offX)/sc,
+            y:boardVB.y+(clientY-rect.top-offY)/sc};
+  }
+  function boardCenter(){
+    return {x:boardVB.x+boardVB.w/2,y:boardVB.y+boardVB.h/2};
+  }
+  function capture(id){
+    try{wrap.setPointerCapture(id);}catch(e){}
+  }
+  function isInteractiveSpot(el){
+    if(!el||!el.closest)return false;
+    if(el.closest("[data-vertex],[data-edge]"))return true;
+    /* 移強盜嗰陣點地形係放置操作，唔好當雙擊放大（再點一次係確認） */
+    if(el.closest("[data-tile]")&&S&&S.phase==="robber"&&S.current===myIndex)return true;
+    return false;
   }
   wrap.addEventListener("pointerdown",function(e){
     if(e.target.closest&&e.target.closest("button"))return;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
-    moved=false;lastX=e.clientX;lastY=e.clientY;
     var pts=Object.values(pointers);
-    if(pts.length===2)
-      pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    if(pts.length===2){
+      pinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),
+             midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2};
+      drag=null;lastTap=null;
+      Object.keys(pointers).forEach(function(id){capture(Number(id));});
+      suppressClickUntil=Date.now()+400;
+    }else if(pts.length===1){
+      drag={id:e.pointerId,startX:e.clientX,startY:e.clientY,
+            lastX:e.clientX,lastY:e.clientY,downAt:Date.now(),
+            appliedX:0,appliedY:0,panning:false,target:e.target};
+    }
   });
   wrap.addEventListener("pointermove",function(e){
     if(!pointers[e.pointerId])return;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     var pts=Object.values(pointers);
-    if(pts.length===2){
+    if(pinch&&pts.length===2){
       var d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-      if(pinchDist>0&&d>0){
-        boardView.k*=d/pinchDist;
-        clampBoardView();renderBoard();
+      var midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
+      if(pinch.dist>0&&d>0){
+        /* 保持手指中心底下嗰點唔走位，同時跟住中心移動 */
+        var mOld=clientToSvg(pinch.midX,pinch.midY);
+        var mNew=clientToSvg(midX,midY);
+        var px=(mOld.x-boardView.x)/boardView.k;
+        var py=(mOld.y-boardView.y)/boardView.k;
+        boardView.k=Math.max(1,Math.min(3.5,boardView.k*d/pinch.dist));
+        boardView.x=mNew.x-boardView.k*px;
+        boardView.y=mNew.y-boardView.k*py;
+        applyBoardView();
       }
-      pinchDist=d;moved=true;
-      suppressClickUntil=Date.now()+350;
-    }else if(pts.length===1&&boardView.k>1){
-      var dx=e.clientX-lastX,dy=e.clientY-lastY;
-      if(Math.abs(e.clientX-lastX)+Math.abs(e.clientY-lastY)>0&&(Math.abs(dx)>2||Math.abs(dy)>2)){
-        boardView.x+=dx*svgScale();boardView.y+=dy*svgScale();
-        clampBoardView();renderBoard();
-        moved=true;suppressClickUntil=Date.now()+250;
+      pinch.dist=d;pinch.midX=midX;pinch.midY=midY;
+      suppressClickUntil=Date.now()+400;
+    }else if(drag&&e.pointerId===drag.id){
+      var totalDx=e.clientX-drag.startX,totalDy=e.clientY-drag.startY;
+      if(!drag.panning&&Math.hypot(totalDx,totalDy)>7){
+        drag.panning=true;
+        capture(e.pointerId);
+        lastTap=null;
       }
-      lastX=e.clientX;lastY=e.clientY;
+      if(drag.panning){
+        /* 用累積位移計，慢慢拖都郁到；第一下補返由起點計嘅位移，唔會跳 */
+        var sc=viewScale();
+        boardView.x+=(totalDx-drag.appliedX)/sc;
+        boardView.y+=(totalDy-drag.appliedY)/sc;
+        drag.appliedX=totalDx;drag.appliedY=totalDy;
+        applyBoardView();
+        suppressClickUntil=Date.now()+400;
+      }
+      drag.lastX=e.clientX;drag.lastY=e.clientY;
     }
   });
   function endPointer(e){
+    var wasPinch=!!pinch;
     delete pointers[e.pointerId];
-    if(moved)suppressClickUntil=Date.now()+350;
-    pinchDist=0;
     var rest=Object.values(pointers);
-    if(rest.length===1){lastX=rest[0].x;lastY=rest[0].y;}
+    if(wasPinch){
+      suppressClickUntil=Date.now()+400;
+      if(rest.length===1){
+        /* 放開一隻手指後，另一隻可以繼續拖，唔好跳位 */
+        pinch=null;
+        drag={id:Number(Object.keys(pointers)[0]),
+              startX:rest[0].x,startY:rest[0].y,lastX:rest[0].x,lastY:rest[0].y,
+              downAt:Date.now(),appliedX:0,appliedY:0,panning:true,target:wrap};
+      }else if(rest.length===0)pinch=null;
+      return;
+    }
+    if(drag&&e.pointerId===drag.id){
+      if(drag.panning){
+        suppressClickUntil=Date.now()+400;
+        lastTap=null;
+      }else if(e.type==="pointerup"&&e.pointerType!=="mouse"&&
+               Date.now()-drag.downAt<350&&!isInteractiveSpot(drag.target)){
+        /* 手機雙擊棋盤放大／還原（iOS Safari 唔會觸發 dblclick） */
+        var now=Date.now();
+        if(lastTap&&now-lastTap.at<380&&
+           Math.hypot(e.clientX-lastTap.x,e.clientY-lastTap.y)<40){
+          lastTap=null;lastDoubleTapAt=now;
+          suppressClickUntil=now+450;
+          if(boardView.k>1.2){boardView={k:1,x:0,y:0};applyBoardView();}
+          else setBoardZoom(2,clientToSvg(e.clientX,e.clientY));
+        }else lastTap={at:now,x:e.clientX,y:e.clientY};
+      }
+      drag=null;
+    }
   }
   wrap.addEventListener("pointerup",endPointer);
   wrap.addEventListener("pointercancel",endPointer);
+  wrap.addEventListener("contextmenu",function(e){e.preventDefault();});
   wrap.addEventListener("wheel",function(e){
     e.preventDefault();
-    boardView.k*=e.deltaY<0?1.12:0.89;
-    clampBoardView();renderBoard();
+    setBoardZoom(boardView.k*(e.deltaY<0?1.12:0.89),clientToSvg(e.clientX,e.clientY));
   },{passive:false});
   wrap.addEventListener("dblclick",function(e){
     if(e.target.closest&&e.target.closest("button"))return;
-    setBoardZoom(boardView.k>1.2?1:2);
+    if(Date.now()-lastDoubleTapAt<600)return;
+    if(boardView.k>1.2){boardView={k:1,x:0,y:0};applyBoardView();}
+    else setBoardZoom(2,clientToSvg(e.clientX,e.clientY));
   });
-  document.getElementById("zoomInBtn").onclick=function(){setBoardZoom(boardView.k*1.3);};
-  document.getElementById("zoomOutBtn").onclick=function(){setBoardZoom(boardView.k/1.3);};
+  document.getElementById("zoomInBtn").onclick=function(){setBoardZoom(boardView.k*1.3,boardCenter());};
+  document.getElementById("zoomOutBtn").onclick=function(){setBoardZoom(boardView.k/1.3,boardCenter());};
   document.getElementById("zoomResetBtn").onclick=function(){
-    boardView={k:1,x:0,y:0};renderBoard();toast("棋盤已還原（雙指可以放大）");
+    boardView={k:1,x:0,y:0};applyBoardView();toast("棋盤已還原（雙指捏合或雙擊可以放大）");
   };
 }
 function renderBoard(){
@@ -2104,8 +2246,9 @@ function renderBoard(){
   var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
   b.verts.forEach(function(v){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);});
   var pad=56;
-  var svg="<svg viewBox='"+(minX-pad)+" "+(minY-pad)+" "+(maxX-minX+pad*2)+" "+(maxY-minY+pad*2)+"' preserveAspectRatio='xMidYMid meet' role='img' aria-label='六角形島嶼棋盤'>";
-  svg+="<g transform='translate("+boardView.x+" "+boardView.y+") scale("+boardView.k+")'>";
+  boardVB={x:minX-pad,y:minY-pad,w:maxX-minX+pad*2,h:maxY-minY+pad*2};
+  var svg="<svg viewBox='"+boardVB.x+" "+boardVB.y+" "+boardVB.w+" "+boardVB.h+"' preserveAspectRatio='xMidYMid meet' role='img' aria-label='六角形島嶼棋盤'>";
+  svg+="<g id='boardViewport' transform='translate("+boardView.x+" "+boardView.y+") scale("+boardView.k+")'>";
   svg+="<defs><radialGradient id='sea' cx='50%' cy='42%' r='75%'>"+
     "<stop offset='0%' stop-color='#1b7f8e'/><stop offset='60%' stop-color='#12657a'/><stop offset='100%' stop-color='#0a4258'/></radialGradient></defs>";
   svg+="<rect x='"+(minX-pad-260)+"' y='"+(minY-pad-260)+"' width='"+(maxX-minX+pad*2+520)+"' height='"+(maxY-minY+pad*2+520)+"' fill='url(#sea)'/>";
@@ -2323,12 +2466,13 @@ function render(rolling){
   if(localBuildMode==="freeRoad"&&(S.freeRoads<=0||S.current!==myIndex))
     localBuildMode=null;
   document.getElementById("scores").innerHTML=S.players.map(function(p,i){
-    var badges=(S.longestRoadHolder===i?" 路+2":"")+(S.largestArmyHolder===i?" 軍+2":"");
+    var badges=(S.longestRoadHolder===i?"路+2":"")+(S.largestArmyHolder===i?(S.longestRoadHolder===i?" 軍+2":"軍+2"):"");
     var tag=i===myIndex?"你":(isOnline()?(p.human?(p.online?"在線":"離線"):"AI"):"");
     return "<div class='score"+(S.current===i&&!S.over?" turn":"")+"'>"+
-      "<div class='nm'><span class='dot' style='background:"+p.color+"'></span>"+escHTML(p.name)+
+      "<div class='nm'><span class='dot' style='background:"+p.color+"'></span>"+
+      "<span class='nmtext'>"+escHTML(p.name)+"</span>"+
       "<span class='pts' style='margin-left:auto'>"+publicScore(p,myIndex)+"★</span></div>"+
-      "<div class='meta'><span>牌 "+totalRes(p)+"</span><span>騎 "+p.knights+"</span>"+
+      "<div class='meta'><span>牌"+totalRes(p)+"</span><span>騎"+p.knights+"</span>"+
       (i===myIndex&&vpCount(p)>0&&!S.over?"<span style='color:#c9b8ff'>隱藏+"+vpCount(p)+"</span>":"")+
       (tag?"<span>"+tag+"</span>":"")+(badges?"<span style='color:#f2c14e'>"+badges+"</span>":"")+"</div></div>";
   }).join("");
@@ -2930,12 +3074,12 @@ function resumeHostSave(payload){
       lobbyPlayers.push({seat:i,name:pl.name,connected:false});
     }
   });
-  connStatus="續局房間 "+roomCode+"，等朋友重新加入";
+  connStatus="續局房間，等朋友重新加入";
   sentBoard={};noticeQueues={};
   render();updateOnlineBar();
   peer=new Peer(peerIdFor(roomCode),peerOpts());
   peer.on("open",function(){
-    connStatus="續局房間已開，朋友用房號 "+roomCode+" 同原本名字加入";
+    connStatus="續局房間已開，等朋友用原本名字加入";
     updateOnlineBar();toast("續局成功，房號 "+roomCode);
   });
   peer.on("connection",function(conn){setupGuestConn(conn);});
@@ -3297,7 +3441,7 @@ function seatDefs(){
 }
 function startOnlineGame(){
   if(mode!=="host")return;
-  onlineStarted=true;connStatus="對局進行中 · 房號 "+roomCode;
+  onlineStarted=true;connStatus="對局進行中";
   lobbyOpen=false;closeModal();
   newGame({players:seatDefs(),online:true});
   sendLobby();updateOnlineBar();
@@ -3341,7 +3485,7 @@ function updateOnlineBar(){
   onlineBarSig=sig;
   bar.className="onlinebar show";
   var html="<span>房間 <span class='code'>"+escHTML(roomCode)+"</span></span>"+
-    "<span>"+escHTML(connStatus)+"</span><span class='sp'></span>";
+    "<span class='connstat'>"+escHTML(connStatus)+"</span><span class='sp'></span>";
   disconnected.forEach(function(seat){
     html+="<button data-takeover='"+seat+"'>"+escHTML(S.players[seat].name)+" 離線：AI 接手</button>";
   });
@@ -3385,7 +3529,7 @@ function showHelp(){
     "<p><b>起村莊：</b>村莊要起喺自己道路嘅末端，而且唔可以同其他村莊／城市相鄰。如果「村莊」掣變淡，撳落去會話你知係差資源定差位置；差位置嗰陣會帶你先修一條道路伸出去。</p>"+
     "<p><b>港口：</b>海邊有 9 個港口——4 個 3:1、5 個指定資源 2:1。村莊／城市起喺港口旁邊兩個交叉點之一，向銀行兌換嗰陣就平啲（未有港口固定 4:1）。開局選位記得留意港口。</p>"+
     "<p><b>交易：</b>可以付出／換取多張資源，揀單一對象或者向全場開價（邊個接受先成交）；對方可以接受、拒絕或者還價，AI 亦會主動開價同還價。交易提議 30 秒自動取消。交易介面仲有快速訊息。</p>"+
-    "<p><b>操作：</b>點選放置位置後要撳「確認」先生效，唔怕誤觸；雙指捏合或者右上角掣可以放大棋盤，放大後拖動平移。擲骰產出嘅地格會高亮，仲有浮動資源提示；輪到你、被抽牌或者收到交易提議會有提示音同震動。</p>"+
+    "<p><b>操作：</b>點選放置位置後要撳「確認」先生效，唔怕誤觸；拖動可以移動棋盤，雙指捏合、雙擊或者右上角掣可以放大，⟲ 還原。擲骰產出嘅地格會高亮，仲有浮動資源提示；輪到你、被抽牌或者收到交易提議會有提示音同震動。</p>"+
     "<p><b>同朋友網上對戰：</b>撳「新局」或者重新整理後揀「建立房間」，將 6 位房號或者邀請訊息俾朋友；朋友亦可以喺遊戲網址後面加 ?room=房號，打開就會自動填好房號。2–4 位真人玩家，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線後用同一房號同名字重新加入，可以返返自己座位。</p>"+
     "<p><b>逾時同存檔：</b>放置／棄牌／移強盜／擲骰限時 60 秒、行動階段 120 秒（單機雙倍），逾時系統自動行動，唔會卡死；⚙ 設定入面可以關閉。設定入面仲有 AI 難度／速度、震動開關，同埋存檔碼——複製保存，之後貼返入嚟就續局。</p>"+
     "<table class='cost-table'>"+
