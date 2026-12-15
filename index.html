@@ -92,9 +92,15 @@
   .log li{margin:2px 0;line-height:1.45}
   .lastlog{font-size:12.5px;color:#e8dfc8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* modal */
-  .overlay{position:fixed;inset:0;background:rgba(3,16,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:50}
+  /* 彈窗高度跟「可見」畫面（dvh）：iPhone Safari 工具列出現時，
+     fixed inset:0 嘅底會沉到工具列後面，令彈窗底部同按鈕俾遮住 */
+  .overlay{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;background:rgba(3,16,24,.72);display:none;align-items:flex-end;justify-content:center;z-index:50}
   .overlay.open{display:flex}
-  .sheet{background:linear-gradient(180deg,#123c50,#0c2c3e);border:1.5px solid rgba(242,193,78,.4);border-bottom:none;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 16px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet{background:linear-gradient(180deg,#123c50,#0c2c3e);border:1.5px solid rgba(242,193,78,.4);border-bottom:none;border-radius:20px 20px 0 0;width:100%;max-width:560px;max-height:92vh;max-height:calc(100dvh - 10px - env(safe-area-inset-top,0px));display:flex;flex-direction:column;overflow:hidden}
+  .sheet-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:16px 16px 14px;min-height:0}
+  .sheet-body:last-child{padding-bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet-foot{flex:none;padding:10px 16px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));border-top:1px solid rgba(242,193,78,.28);background:rgba(6,28,41,.6)}
+  .sheet-foot .btns{margin-top:0}
   .sheet h2{font-family:"Noto Serif TC",serif;margin:0 0 8px;font-size:20px}
   .sheet p{line-height:1.6;font-size:14.5px;margin:6px 0}
   .pickrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
@@ -179,6 +185,10 @@
   .bundle{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
   .bundle .bitem{background:rgba(255,255,255,.1);border:1.5px solid rgba(255,255,255,.2);border-radius:10px;
     padding:5px 9px;font-weight:700;font-size:14px}
+  /* 交易付出／換取左右兩欄，唔使上下疊到超出手機畫面 */
+  .tradecols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:2px}
+  .tradecol{min-width:0}
+  .sheet p.tradehead{margin:6px 0 3px;font-weight:700}
   .stat-table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
   .stat-table th,.stat-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.12);text-align:center}
   .stat-table th:first-child,.stat-table td:first-child{text-align:left}
@@ -236,11 +246,44 @@
     .lastlog{font-size:11.5px}
     .log{font-size:12px}
     .log summary{min-height:26px;padding:2px 0}
-    .sheet{padding:14px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
-    .sheet h2{font-size:18px}
-    .sheet p{font-size:14px}
-    .sheet .btns button{padding:11px 6px;font-size:14.5px}
-    .quickrow button{padding:6px 10px;font-size:12px;min-height:32px}
+    .sheet-body{padding:12px 14px 10px}
+    .sheet-body:last-child{padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .sheet-foot{padding:9px 14px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .sheet h2{font-size:17.5px;margin-bottom:4px}
+    .sheet p{font-size:13.5px;line-height:1.45;margin:4px 0}
+    .sheet .btns{gap:7px;margin-top:9px}
+    .sheet .btns button{padding:10px 5px;font-size:14.5px}
+    .sheet label{margin:8px 0 4px;font-size:12.5px}
+    .sheet input[type=text]{padding:9px 11px}
+    .sheet select{padding:8px 11px}
+    .sheet textarea{height:56px;padding:8px 10px}
+    .divider{margin:10px 0 0}
+    .segrow{margin:4px 0;gap:5px}
+    .segrow button{padding:7px 4px;font-size:13px}
+    .roomcode{font-size:33px;letter-spacing:6px;padding:7px 2px 7px 8px;margin:7px 0}
+    .seatlist{gap:5px;margin:7px 0}
+    .seatrow{padding:6px 10px;font-size:13.5px}
+    .lobbyerr{padding:7px 10px;margin:7px 0;font-size:13px}
+    .pickrow{gap:5px;margin:6px 0}
+    .pick{padding:6px 1px;font-size:12.5px}
+    .targetrow,.targetrow4{gap:5px;margin:4px 0}
+    .target{padding:6px 2px;font-size:12.5px}
+    .tradecols{gap:8px}
+    .sheet p.tradehead{margin:4px 0 2px;font-size:13.5px}
+    .traderow{gap:5px;padding:3px 6px;margin:4px 0;border-radius:10px}
+    .traderow .tname{font-size:13px;line-height:1.3}
+    .traderow .tname .n{font-size:10px;line-height:1.3}
+    .stepbtn{width:31px;height:31px;border-radius:9px;font-size:16px}
+    .stepct{min-width:20px;font-size:15px}
+    .bundle{gap:5px;margin:4px 0}
+    .bundle .bitem{padding:4px 8px;font-size:13.5px}
+    .quickrow{gap:5px;margin:5px 0}
+    .quickrow button{padding:5px 9px;font-size:11.5px;min-height:30px}
+    .stat-table{font-size:12.5px;margin:6px 0}
+    .stat-table th,.stat-table td{padding:4px 3px}
+    .cost-table{font-size:13px;margin:6px 0}
+    .cost-table td{padding:5px 4px}
+    .dicebars{height:52px;margin:6px 0 2px}
     .toast{font-size:13px;padding:9px 13px}
   }
   /* 手機橫向高度太矮：一版過會令棋盤太細，改返碌頁但棋盤有合理高度 */
@@ -253,7 +296,7 @@
     .topbar{grid-column:1/3}.status{grid-column:1/3}.onlinebar{grid-column:1/3}
     .boardwrap{min-height:560px}
     .panel{align-self:start}
-    .overlay{align-items:center}.sheet{border-radius:20px;border-bottom:1.5px solid rgba(242,193,78,.4)}
+    .overlay{align-items:center}.sheet{border-radius:20px;border-bottom:1.5px solid rgba(242,193,78,.4);max-height:calc(100dvh - 40px)}
   }
 </style>
 </head>
@@ -1868,7 +1911,7 @@ function openResourcePicker(title,cb){
   });
 }
 function quickMsgRowHTML(target){
-  return "<p style='margin:12px 0 2px;font-weight:700'>快速訊息</p><div class='quickrow'>"+
+  return "<p style='margin:8px 0 2px;font-weight:700'>快速訊息</p><div class='quickrow'>"+
     QUICK_MSGS.map(function(m,i){
       return "<button data-quick='"+i+"'>"+escHTML(m)+"</button>";
     }).join("")+"</div>";
@@ -1896,8 +1939,9 @@ function openTrade(preset){
     if(S.pendingTrade&&S.pendingTrade.from===myIndex){
       var tr=S.pendingTrade;
       var secs=Math.max(0,Math.round((tr.expiresAt-(Date.now()+clockOffset))/1000));
-      showModal("<h2>等待交易回覆</h2><p>你付出</p><div class='bundle'>"+bundleIcons(tr.give)+
-        "</div><p>換取</p><div class='bundle'>"+bundleIcons(tr.get)+"</div>"+
+      showModal("<h2>等待交易回覆</h2><div class='tradecols'>"+
+        "<div class='tradecol'><p class='tradehead'>你付出</p><div class='bundle'>"+bundleIcons(tr.give)+"</div></div>"+
+        "<div class='tradecol'><p class='tradehead'>換取</p><div class='bundle'>"+bundleIcons(tr.get)+"</div></div></div>"+
         "<p>"+(tr.to===-1?"向全場開價，邊個接受先成交":"等 "+escHTML(S.players[tr.to].name)+" 回覆")+
         "（約 "+secs+" 秒後自動取消）。</p>"+
         quickMsgRowHTML(tr.to)+
@@ -1921,7 +1965,7 @@ function openTrade(preset){
       var n=bundle[k]||0;
       var max=attr==="give"?p.res[k]:9;
       return "<div class='traderow'><span class='tname'><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+
-        RES[k].name+"<span class='n'>你有 "+p.res[k]+" 張 · 銀行 "+bankRate(myIndex,k)+":1</span></span>"+
+        RES[k].name+"<span class='n'><span style='white-space:nowrap'>你有 "+p.res[k]+" 張</span> <span style='white-space:nowrap'>銀行 "+bankRate(myIndex,k)+":1</span></span></span>"+
         "<button class='stepbtn' data-"+attr+"-minus='"+k+"' "+(n<=0?"disabled":"")+" aria-label='減少"+RES[k].name+"'>−</button>"+
         "<span class='stepct'>"+n+"</span>"+
         "<button class='stepbtn' data-"+attr+"-plus='"+k+"' "+(n>=max?"disabled":"")+" aria-label='增加"+RES[k].name+"'>＋</button></div>";
@@ -1941,7 +1985,7 @@ function openTrade(preset){
       : "未有港口：銀行固定 4:1。起村莊喺海邊港口旁邊可以 3:1 或指定資源 2:1。";
     var targets="";
     if(!isCounter){
-      targets="<p style='margin:12px 0 2px;font-weight:700'>交易對象</p><div class='targetrow4'>"+
+      targets="<p style='margin:8px 0 2px;font-weight:700'>交易對象</p><div class='targetrow4'>"+
         "<button class='target"+(target===-1?" sel":"")+"' data-target='-1'>全場<span class='n'>邊個接受先成交</span></button>";
       S.players.forEach(function(pl,i){
         if(i===myIndex)return;
@@ -1955,8 +1999,9 @@ function openTrade(preset){
     }
     showModal("<h2>"+(isCounter?"還價":"交易")+"</h2>"+
       (isCounter?"<p>調整條件再發俾 "+escHTML(S.players[target].name)+"。</p>":"")+
-      "<p style='margin:8px 0 2px;font-weight:700'>我付出</p>"+stepperRows(give,"give")+
-      "<p style='margin:12px 0 2px;font-weight:700'>我想換取</p>"+stepperRows(get,"get")+
+      "<div class='tradecols'>"+
+      "<div class='tradecol'><p class='tradehead'>我付出</p>"+stepperRows(give,"give")+"</div>"+
+      "<div class='tradecol'><p class='tradehead'>我想換取</p>"+stepperRows(get,"get")+"</div></div>"+
       targets+
       "<p style='font-size:13px;color:#cfe0da'>"+portNote+
       (overlap?"<br><b style='color:#ffb59d'>同一種資源唔可以同時付出又換取。</b>":"")+
@@ -2702,8 +2747,9 @@ function showTradePrompt(tr){
   var canAccept=hasBundle(me,tr.get);
   var secs=Math.max(0,Math.round((tr.expiresAt-(Date.now()+clockOffset))/1000));
   showModal("<h2>"+escHTML(S.players[tr.from].name)+(tr.counter?" 還價":" 想同你交易")+"</h2>"+
-    "<p>對方付出</p><div class='bundle'>"+bundleIcons(tr.give)+"</div>"+
-    "<p>換你</p><div class='bundle'>"+bundleIcons(tr.get)+"</div>"+
+    "<div class='tradecols'>"+
+    "<div class='tradecol'><p class='tradehead'>對方付出</p><div class='bundle'>"+bundleIcons(tr.give)+"</div></div>"+
+    "<div class='tradecol'><p class='tradehead'>換你</p><div class='bundle'>"+bundleIcons(tr.get)+"</div></div></div>"+
     "<p style='font-size:13px;color:#cfe0da'>"+
     (tr.to===-1?"向全場開價，邊個接受先成交。":"")+
     (canAccept?"":"你而家冇足夠資源接受，可以還價或者拒絕。")+
@@ -3509,8 +3555,29 @@ function updateOnlineBar(){
 
 /* ============ Modal / Toast ============ */
 function showModal(html){
-  document.getElementById("sheet").innerHTML=html;
-  document.getElementById("overlay").classList.add("open");
+  var sheet=document.getElementById("sheet"),overlay=document.getElementById("overlay");
+  var wasOpen=overlay.classList.contains("open");
+  var oldBody=sheet.querySelector(".sheet-body");
+  var oldTitle=oldBody?oldBody.querySelector("h2"):null;
+  var oldScroll=oldBody?oldBody.scrollTop:0;
+  sheet.innerHTML="<div class='sheet-body'>"+html+"</div>";
+  var body=sheet.firstChild,lastBtns=null;
+  for(var i=0;i<body.children.length;i++)
+    if(body.children[i].classList&&body.children[i].classList.contains("btns"))
+      lastBtns=body.children[i];
+  /* 最後一排按鈕固定喺彈窗底，內容再長都撳得到，唔使碌到底先見到 */
+  if(lastBtns){
+    var foot=document.createElement("div");
+    foot.className="sheet-foot";
+    foot.appendChild(lastBtns);
+    sheet.appendChild(foot);
+  }
+  overlay.classList.add("open");
+  /* 同一個彈窗重畫（例如撳交易加減掣）保留捲動位置，唔好跳返頂；
+     換咗另一個彈窗就由頂開始 */
+  var newTitle=body.querySelector("h2");
+  if(wasOpen&&oldTitle&&newTitle&&oldTitle.textContent===newTitle.textContent)
+    body.scrollTop=oldScroll;
 }
 function closeModal(){document.getElementById("overlay").classList.remove("open");}
 var toastTimer=null;
