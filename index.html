@@ -159,6 +159,31 @@
   .confirmbar button{border:none;border-radius:10px;padding:9px 14px;font-weight:900;font-size:14px;flex:none}
   .confirmbar .cyes{background:linear-gradient(180deg,#cf4b3a,#c73e1d);color:#fff}
   .confirmbar .cno{background:rgba(255,255,255,.14);color:#4a3826}
+  /* 開局抽籤先手：棋盤中央提示，唔阻撳棋盤（pointer-events:none） */
+  .firstdraw{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.96);z-index:8;
+    width:min(92%,430px);pointer-events:none;opacity:0;transition:opacity .25s ease,transform .25s ease;
+    background:rgba(24,28,38,.94);color:#fff8e7;border:2px solid #d9a441;border-radius:18px;
+    padding:14px 14px 12px;text-align:center;box-shadow:0 16px 38px rgba(0,0,0,.42)}
+  .firstdraw.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .firstdraw .fd-title{font-size:13px;font-weight:700;letter-spacing:2px;color:#f2d492}
+  .firstdraw .fd-result{font-size:23px;font-weight:900;line-height:1.3;margin:3px 0 10px;overflow-wrap:break-word}
+  .firstdraw .fd-players{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .firstdraw .fd-player{border:1.5px solid rgba(255,255,255,.28);border-radius:11px;padding:7px 3px;
+    font-size:13px;font-weight:700;opacity:.48;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    transition:opacity .1s ease,transform .1s ease,background .1s ease,border-color .1s ease}
+  .firstdraw .fd-player .dot{display:inline-block;vertical-align:-1px;margin-right:4px}
+  .firstdraw .fd-player.active{opacity:1;transform:translateY(-3px);background:rgba(255,255,255,.16);border-color:#fff8e7}
+  .firstdraw .fd-player.winner{opacity:1;transform:translateY(-3px) scale(1.04);
+    background:rgba(242,193,78,.28);border-color:#f2c14e;box-shadow:0 0 0 2px rgba(242,193,78,.45)}
+  .firstdraw .fd-order{font-size:12.5px;line-height:1.55;color:#e8dfc8;margin-top:10px;overflow-wrap:break-word}
+  .score .meta .firsttag{color:#d9a441;font-weight:900}
+  @media (max-width:430px){
+    .firstdraw{padding:11px 10px 10px;border-radius:15px}
+    .firstdraw .fd-result{font-size:20px}
+    .firstdraw .fd-player{font-size:12px;padding:6px 2px}
+    .firstdraw .fd-order{font-size:11.5px}
+  }
+  @media (prefers-reduced-motion:reduce){.firstdraw,.firstdraw .fd-player{transition:none}}
   .timerbadge{display:none;flex:none;background:rgba(242,193,78,.18);border:1.5px solid rgba(242,193,78,.55);
     color:#f7d774;border-radius:10px;padding:5px 8px;font-size:12.5px;font-weight:900;white-space:nowrap}
   .timerbadge.show{display:block}
@@ -1425,6 +1450,7 @@
       <button id="zoomResetBtn" aria-label="還原棋盤大小">⟲</button>
     </div>
     <button class="redrawbtn" id="redrawBtn" aria-label="重畫島嶼，重新生成地圖"><span class="scissors" aria-hidden="true">✂</span>重畫島嶼</button>
+    <div class="firstdraw" id="firstDraw" aria-live="polite" aria-atomic="true"></div>
     <div class="confirmbar" id="confirmBar"></div>
   </div>
   <div class="panel">
@@ -1546,6 +1572,9 @@ var lastProdSeen = {id:null,at:0}, prodFresh = false;
 var prevTurnKey = "", clockOffset = 0, aiWaitingTrade = false;
 var afkSignature = "", afkDeadlineAt = 0, afkResetFlag = false;
 var urlRoomCode = "", lastQuickAt = {};
+/* 開局隨機先手抽籤提示（純本機顯示；先手本身存喺 S.firstPlayer，經現有狀態同步／存檔傳遞） */
+var firstDrawTimer = null, firstDrawInterval = null;
+var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
 var GAME_VERSION = "v16";   // v16：手機底部面板壓縮＋棋盤放大一版過、紀錄抽屜、popup 置中唔俾 tab bar 遮；連線協議不變，同 v9–v15 可以一齊玩
@@ -1622,6 +1651,7 @@ function autosaveWorthSaving(){
   if(mode==="guest"&&!guestWelcomed)return false;  // 未收到房主確認前唔好覆蓋舊存檔
   if(isOnline()&&!onlineStarted)return false;   // 大廳等緊開局：只記房間，唔好覆蓋上一局
   if(onlineStarted)return true;
+  if(S.phase==="setup"&&S.setupIdx===0&&firstDrawSeenGameId===S.gameId)return true;
   return S.phase!=="setup"||S.setupIdx>0||
     S.players.some(function(pl){return Object.keys(pl.buildings).length||Object.keys(pl.roads).length;});
 }
@@ -2255,6 +2285,105 @@ function buildDevDeck(){
   var drawOrder=ring.slice(offset).concat(ring.slice(0,offset));
   return drawOrder.reverse();   // 之後用 pop() 抽牌
 }
+/* 開局隨機先手：由抽中嘅玩家開始蛇形放置（順序一圈、逆序返嚟），
+   開局後正式回合亦由先手開始擲骰。先手存喺 S.firstPlayer：
+   房主權威抽籤，經現有 state 同步傳俾客人（連線協議 2 不變，
+   舊版客人唔識呢個欄位都照用 setupOrder／current，唔會爆）；
+   存檔／自動存檔本身存成個 S，所以續局保留先手；
+   重畫島嶼唔重新抽，開新局先抽。舊存檔／舊房主狀態冇 firstPlayer
+   就由 setupOrder 第一個推返出嚟。 */
+function validSeat(v){return typeof v==="number"&&v>=0&&v<4&&Math.floor(v)===v;}
+function snakeSetupOrder(first){
+  var fwd=[0,1,2,3].map(function(i){return (first+i)%4;});
+  return fwd.concat(fwd.slice().reverse());
+}
+function firstPlayerOf(state){
+  if(!state)return 0;
+  if(validSeat(state.firstPlayer))return state.firstPlayer;
+  if(Array.isArray(state.setupOrder)&&validSeat(state.setupOrder[0]))
+    return state.setupOrder[0];
+  return 0;
+}
+function normalizeFirstPlayer(state){
+  if(!state)return 0;
+  var first=firstPlayerOf(state);
+  state.firstPlayer=first;
+  if(!Array.isArray(state.setupOrder)||state.setupOrder.length!==8||
+     state.setupOrder.some(function(v){return !validSeat(v);}))
+    state.setupOrder=snakeSetupOrder(first);
+  return first;
+}
+function setupOrderText(state){
+  normalizeFirstPlayer(state);
+  return state.setupOrder.map(function(i){return state.players[i].name;}).join(" → ");
+}
+function clearFirstDraw(){
+  if(firstDrawTimer){clearTimeout(firstDrawTimer);firstDrawTimer=null;}
+  if(firstDrawInterval){clearInterval(firstDrawInterval);firstDrawInterval=null;}
+  firstDrawGameId=null;
+  var el=document.getElementById("firstDraw");
+  if(el){el.className="firstdraw";el.innerHTML="";}
+}
+function firstDrawActive(){return !!(S&&firstDrawGameId===S.gameId);}
+/* 抽籤動畫：四位玩家名輪流高亮，最後停喺先手；顯示期間唔俾放村莊，
+   完咗先叫 onDone（權威端用嚟延遲 setupAdvance，AI 唔會喺抽籤途中搶放）。
+   客人收到新局狀態嗰陣自己播一次（onDone=null），同房主結果一致。 */
+function beginFirstPlayerDraw(onDone){
+  if(!S){if(onDone)onDone();return;}
+  clearFirstDraw();
+  var gameId=S.gameId, first=normalizeFirstPlayer(S);
+  firstDrawSeenGameId=gameId;
+  firstDrawGameId=gameId;
+  var el=document.getElementById("firstDraw");
+  if(!el){firstDrawGameId=null;if(onDone)onDone();return;}
+  el.innerHTML="<div class='fd-title'>開局抽籤</div>"+
+    "<div class='fd-result'>邊位先放？</div>"+
+    "<div class='fd-players'>"+S.players.map(function(pl,i){
+      return "<div class='fd-player' data-fd='"+i+"'>"+
+        "<span class='dot' style='background:"+playerVivid(i,pl)+"'></span>"+
+        escHTML(pl.name)+"</div>";
+    }).join("")+"</div>"+
+    "<div class='fd-order'>蛇形次序由抽中嘅玩家開始</div>";
+  el.className="firstdraw show";
+  var chips=el.querySelectorAll(".fd-player");
+  function highlight(idx,winner){
+    chips.forEach(function(ch,i){
+      ch.className="fd-player"+(i===idx?(winner?" winner":" active"):"");
+    });
+  }
+  function finish(){
+    if(firstDrawGameId!==gameId)return;
+    if(firstDrawInterval){clearInterval(firstDrawInterval);firstDrawInterval=null;}
+    highlight(first,true);
+    var result=el.querySelector(".fd-result");
+    if(result)result.textContent=S.players[first].name+" 先放！";
+    var order=el.querySelector(".fd-order");
+    if(order)order.textContent="蛇形次序："+setupOrderText(S);
+    firstDrawTimer=setTimeout(function(){
+      if(firstDrawGameId!==gameId)return;
+      firstDrawTimer=null;
+      el.className="firstdraw";
+      firstDrawGameId=null;
+      setTimeout(function(){
+        if(!firstDrawGameId&&el.className==="firstdraw")el.innerHTML="";
+      },320);
+      if(S&&S.gameId===gameId)render();   // 還原閃爍放置位／狀態列
+      if(onDone)onDone();
+    },reducedMotion()?650:850);
+  }
+  if(reducedMotion()){finish();return;}
+  var tick=0,total=11,idx=Math.floor(Math.random()*4);
+  highlight(idx,false);
+  firstDrawInterval=setInterval(function(){
+    if(firstDrawGameId!==gameId){
+      clearInterval(firstDrawInterval);firstDrawInterval=null;return;
+    }
+    tick++;
+    if(tick>=total){finish();return;}
+    idx=(idx+1)%4;
+    highlight(idx,false);
+  },105);
+}
 function newGame(opts){
   opts=opts||{};
   if(!opts.preserveAutosave)clearAutosave();
@@ -2262,6 +2391,7 @@ function newGame(opts){
   var board=buildBoard();
   var deck=buildDevDeck();
   var defs=opts.players||PLAYER_DEFS;
+  var firstPlayer=Math.floor(Math.random()*4);   // 每局隨機抽一位先手
   S={
     board:board, deck:deck, gameId:Date.now()+"-"+Math.floor(Math.random()*1e9),
     players:[0,1,2,3].map(function(i){
@@ -2274,8 +2404,9 @@ function newGame(opts){
           stolen:0,discarded:0,roads:0,settlements:0,cities:0,rolls:0,sevens:0}};
     }),
     robber:board.tiles.filter(function(t){return t.type==="desert";})[0].id,
-    phase:"setup", setupOrder:[0,1,2,3,3,2,1,0], setupIdx:0, setupStep:"settlement",
-    setupVertex:null, setupPlacedFor:-1, current:0, freeRoads:0,
+    phase:"setup", firstPlayer:firstPlayer,
+    setupOrder:snakeSetupOrder(firstPlayer), setupIdx:0, setupStep:"settlement",
+    setupVertex:null, setupPlacedFor:-1, current:firstPlayer, freeRoads:0,
     devPlayed:false, rolledThisTurn:false, robberReturn:"action", dice:[3,4],
     pendingDiscards:[], discardId:0, pendingTrade:null, tradeSeq:0,
     pendingSteal:null, stealSeq:0,
@@ -2293,8 +2424,24 @@ function newGame(opts){
   addLog(opts.online
     ? "網上對局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。"
     : "新局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。");
-  closeModal(); lobbyOpen=false; render();
-  setupAdvance();
+  addLog("🎲 抽籤結果："+S.players[firstPlayer].name+" 先放村莊同道路；蛇形次序 "+
+    setupOrderText(S)+"，開局後亦由 "+S.players[firstPlayer].name+" 先擲骰。");
+  closeModal(); lobbyOpen=false;
+  clearFirstDraw();
+  if(opts.deferSetup){
+    /* 大廳後面嘅預備局：未揀單機／網上之前唔好播抽籤、唔好俾 AI 搶先放置；
+       撳「同 AI 開局」嗰陣先播抽籤再開始放置（先手已經抽定，唔會重抽） */
+    setupDrawPending=true;
+    firstDrawSeenGameId=null;
+    render();
+    return;
+  }
+  setupDrawPending=false;
+  var token=gameToken;
+  beginFirstPlayerDraw(function(){
+    if(token===gameToken)setupAdvance();
+  });
+  render();
 }
 
 /* ============ v12 紙藝動畫追蹤 + 重畫島嶼 ============ */
@@ -2360,15 +2507,16 @@ function redrawIsland(){
   pendingPlacement=null;localBuildMode=null;
   boardView={k:1,x:0,y:0};
   afkSignature="";afkDeadlineAt=0;
-  addLog("✂ 重畫島嶼：地形、數字牌同港口重新生成。");
+  addLog("✂ 重畫島嶼：地形、數字牌同港口重新生成；先手仍係 "+
+    S.players[firstPlayerOf(S)].name+"，唔重新抽籤。");
   if(mode==="host"){
     sentBoard={};   /* 逼下一次廣播帶埋新棋盤，客人用現有狀態同步收到 */
     S.players.forEach(function(p,i){
-      if(i!==myIndex&&p.human)notify(i,"房主重畫咗島嶼，睇下新地圖！");
+      if(i!==myIndex&&p.human)notify(i,"房主重畫咗島嶼，睇下新地圖！先手不變。");
     });
   }
   render();
-  toast("✂ 島嶼重畫好！唔啱心水可以再撳");
+  toast("✂ 島嶼重畫好！先手 "+S.players[firstPlayerOf(S)].name+" 不變，唔啱心水可以再撳");
 }
 function handleDomAnims(){
   if(domAnimSeen.gameId!==S.gameId){
@@ -2707,12 +2855,14 @@ function placeRoad(pid,eid){
 
 /* ============ 開局階段 ============ */
 async function setupAdvance(){
+  if(firstDrawActive())return;   // 抽籤未完唔好俾 AI／接手流程搶放；抽籤完 onDone 會再叫
   var token=gameToken;
   if(S.setupIdx>=S.setupOrder.length){
-    S.phase="roll";S.current=0;
-    addLog("開局完成，輪到 "+S.players[0].name+" 擲骰！");
+    var first=firstPlayerOf(S);
+    S.phase="roll";S.current=first;
+    addLog("開局完成，輪到先手 "+S.players[first].name+" 擲骰！");
     render();
-    if(!cur().human)aiTurn(0);
+    if(!cur().human)aiTurn(first);
     return;
   }
   S.current=S.setupOrder[S.setupIdx];
@@ -3194,6 +3344,7 @@ function handleAction(pid,a){
   }
 }
 function applySetupVertex(pid,vid){
+  if(firstDrawActive())return;   // 舊版客人抽籤途中送嚟嘅放置先擋住，佢嘅重送機制之後會再送
   if(S.phase!=="setup"||S.current!==pid||S.setupStep!=="settlement")return;
   if(validSettlements(pid,true).indexOf(vid)<0){
     notify(pid,"呢個位置放唔到村莊：唔可以同其他村莊相鄰，請點選閃爍嘅交叉點");return;
@@ -3202,6 +3353,7 @@ function applySetupVertex(pid,vid){
   S.setupVertex=vid;S.setupPlacedFor=S.setupIdx;S.setupStep="road";render();
 }
 function applySetupRoad(pid,eid){
+  if(firstDrawActive())return;
   if(S.phase!=="setup"||S.current!==pid||S.setupStep!=="road")return;
   if(validRoads(pid,S.setupVertex).indexOf(eid)<0){
     notify(pid,"道路要連住啱啱放嘅村莊，請點選村莊旁邊閃爍嘅邊");return;
@@ -3953,6 +4105,7 @@ function hexPoints(t,size){
 }
 function validSpots(){
   if(S.over)return {verts:[],edges:[]};
+  if(S.phase==="setup"&&firstDrawActive())return {verts:[],edges:[]};
   if(S.phase==="setup"&&S.current===myIndex){
     if(S.setupStep==="settlement")return {verts:validSettlements(myIndex,true),edges:[]};
     return {verts:[],edges:validRoads(myIndex,S.setupVertex)};
@@ -3976,6 +4129,9 @@ function placementLabel(kind){
   return "確認放置？";
 }
 function requestPlacement(kind,id){
+  if(firstDrawActive()&&(kind==="setupVertex"||kind==="setupRoad")){
+    toast("抽籤緊，等結果出咗先放");return;
+  }
   if(mode==="guest"&&awaitingSetup&&setupAwaitKey()===awaitingSetup.key&&
      (kind==="setupVertex"||kind==="setupRoad")){
     toast("已送出放置，等房主同步…");return;
@@ -5180,14 +5336,20 @@ function statusText(){
   if(S.over)return [S.current===myIndex?"★ 你贏咗！":S.players[S.current].name+" 獲勝！",
     mode==="guest"?"等房主開新局，或者離開房間":"撳「新局」再嚟一局"];
   if(S.phase==="setup"){
+    var firstName=S.players[firstPlayerOf(S)].name;
+    if(firstDrawActive())
+      return ["🎲 開局抽籤緊…",
+        "隨機抽一位玩家先放村莊同道路，開局後亦由先手先擲骰"];
     if(S.current===myIndex&&awaitingSetup&&setupAwaitKey()===awaitingSetup.key)
       return ["已送出放置","等房主同步…"];
     if(S.current===myIndex)
       return S.setupStep==="settlement"
         ? ["輪到你放村莊",canRedrawIsland()?(mode==="guest"?"房主可以撳左上「重畫島嶼」換地圖；點選閃爍交叉點放村莊":"唔啱心水可撳左上「重畫島嶼」換地圖；點選閃爍交叉點，再撳「確認」"):"點選閃爍交叉點，再撳「確認」（海邊港口旁邊有兌換優惠）"]
-        : ["放一條道路","點選村莊旁邊閃爍嘅邊，再撳「確認」"];
+        : ["放一條道路","點選村莊旁邊閃爍嘅邊，再撳「確認」（先手："+firstName+"）"];
     var sp=S.players[S.current];
-    return [sp.name+" 放置緊開局建築…",sp.human&&!sp.online?"對方離線，等佢重新加入，或者房主可安排 AI 接手":""];
+    return [sp.name+" 放置緊開局建築…",
+      (sp.human&&!sp.online?"對方離線，等佢重新加入，或者房主可安排 AI 接手；":"")+
+      "先手："+firstName+" · 蛇形次序："+setupOrderText(S)];
   }
   if(S.phase==="discard"){
     if(S.pendingDiscards.indexOf(myIndex)>=0)
@@ -5262,7 +5424,10 @@ function render(rolling){
       "<span class='pts' style='margin-left:auto'>"+publicScore(p,myIndex)+"★</span></div>"+
       "<div class='meta'><span>牌"+totalRes(p)+"</span><span>騎"+p.knights+"</span>"+
       (i===myIndex&&vpCount(p)>0&&!S.over?"<span style='color:#7a5fa8'>隱藏+"+vpCount(p)+"</span>":"")+
-      (tag?"<span>"+tag+"</span>":"")+(badges?"<span style='color:#d9a441'>"+badges+"</span>":"")+"</div></div>";
+      (tag?"<span>"+tag+"</span>":"")+
+      (i===firstPlayerOf(S)&&!firstDrawActive()&&(S.phase==="setup"||(S.phase==="roll"&&S.turnSeq===0))
+        ?"<span class='firsttag'>先手</span>":"")+
+      (badges?"<span style='color:#d9a441'>"+badges+"</span>":"")+"</div></div>";
   }).join("");
   var st=statusText();
   document.getElementById("statusMsg").textContent=st[0];
@@ -5412,14 +5577,27 @@ function receiveState(msg){
   if(msg.serverNow)clockOffset=msg.serverNow-Date.now();
   if(msg.rolling)playDiceSound();   // 客人聽到其他人擲骰；自己擲嗰陣會去重
   var board=S?S.board:null;
+  var prevGameId=S?S.gameId:null;
   S=msg.state;
   if(!S.board)S.board=board;
+  normalizeFirstPlayer(S);   // 舊房主狀態冇 firstPlayer 就由 setupOrder 推返，唔好爆
   onlineStarted=true;
+  setupDrawPending=false;
+  /* 新局開局放置未開始：客人自己播一次抽籤動畫，結果同房主權威抽籤一致；
+     中途加入／重連（已經放咗）唔重播，狀態列同分數卡照顯示先手 */
+  if(S.phase==="setup"&&S.setupIdx===0&&S.setupStep==="settlement"&&
+     firstDrawSeenGameId!==S.gameId&&
+     S.players.every(function(pl){
+       return !Object.keys(pl.buildings||{}).length&&!Object.keys(pl.roads||{}).length;
+     }))
+    beginFirstPlayerDraw(null);
+  else if(prevGameId!==S.gameId)
+    clearFirstDraw();
   if(awaitingSetup&&setupAwaitKey()!==awaitingSetup.key)clearSetupRetry();
   if(lobbyOpen){lobbyOpen=false;closeModal();}
   render(!!msg.rolling);
   /* 輪到自己開局放置但冇閃爍位置＝狀態／棋盤唔一致，主動向房主要求完整同步 */
-  if(S.phase==="setup"&&S.current===myIndex&&!awaitingSetup&&Date.now()-lastSyncAt>3000){
+  if(S.phase==="setup"&&S.current===myIndex&&!awaitingSetup&&!firstDrawActive()&&Date.now()-lastSyncAt>3000){
     var spots=validSpots();
     if(!spots.verts.length&&!spots.edges.length){
       toast("同步緊棋盤…");
@@ -5566,7 +5744,7 @@ function showStats(){
 }
 /* ============ 逾時 / AFK（房主或單機權威執行） ============ */
 function afkWaitingHuman(){
-  if(!S||S.over||lobbyOpen)return -1;
+  if(!S||S.over||lobbyOpen||firstDrawActive())return -1;
   if(S.phase==="setup")return cur().human?S.current:-1;
   if(S.phase==="discard")return S.pendingDiscards.length?S.pendingDiscards[0]:-1;
   if(S.phase==="robber"||S.phase==="roll"||S.phase==="action")
@@ -5927,6 +6105,10 @@ function resumeFromPayload(payload){
   intentionalLeave=false;versionBlocked=false;joinRejected=false;reconnectAttempts=0;
   gameToken++;
   S=payload.S;
+  normalizeFirstPlayer(S);   // 續局保留原本先手；舊存檔冇欄位就由 setupOrder 推返
+  clearFirstDraw();
+  setupDrawPending=false;
+  firstDrawSeenGameId=S.gameId;   // 續局唔重播抽籤
   if(!S.board.ports)S.board.ports=[];
   S.players.forEach(function(pl){
     pl.newDev=pl.newDev||{};
@@ -6067,7 +6249,14 @@ function showLobby(err){
     myName=escName(document.getElementById("lobbyName").value)||myName;
     savePrefs();
     lobbyOpen=false;closeModal();
-    toast("同 3 名 AI 對戰");
+    if(setupDrawPending&&S&&S.phase==="setup"&&S.setupIdx===0){
+      setupDrawPending=false;
+      var token=gameToken;
+      beginFirstPlayerDraw(function(){
+        if(token===gameToken)setupAdvance();
+      });
+      render();
+    }else toast("同 3 名 AI 對戰");
   };
 }
 function showHostLobby(err){
@@ -6564,7 +6753,7 @@ function leaveOnline(){
   mode="ai";myIndex=0;onlineStarted=false;roomCode="";lobbyPlayers=[];
   connStatus="";localBuildMode=null;activePrompt=null;
   updateRoomURL();
-  newGame();
+  newGame({deferSetup:true});
   showLobby();
 }
 function updateOnlineBar(){
@@ -6644,7 +6833,7 @@ function toast(msg){
 function showHelp(){
   showModal("<h2>點玩？</h2>"+
     "<p><b>目標：</b>最先取得 "+WIN_SCORE+" 分。村莊 1 分、城市 2 分、最長道路同最大軍隊各 2 分、勝利點卡 1 分。</p>"+
-    "<p><b>開局：</b>每人輪流放 2 座村莊同 2 條道路（蛇形次序），村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。開局放置前，房主／單機可以撳棋盤左上「✂ 重畫島嶼」重新生成地圖，客人會同步收到新地圖；第一座村莊放落之後就唔可以再重畫。</p>"+
+    "<p><b>開局：</b>每局先隨機抽籤一位玩家先放，之後按蛇形次序（順序輪一圈、逆序返嚟）每人放 2 座村莊同 2 條道路，開局後正式回合亦由先手開始擲骰。村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。開局放置前，房主／單機可以撳棋盤左上「✂ 重畫島嶼」重新生成地圖（先手不變，唔重新抽籤），客人會同步收到新地圖；第一座村莊放落之後就唔可以再重畫。</p>"+
     "<p><b>每回合：</b>擲兩粒骰，數字對應嘅地形旁邊有村莊嘅玩家攞 1 張資源，城市攞 2 張。森林=木材、丘陵=磚塊、草原=羊毛、麥田=小麥、山脈=礦石。數字下面嘅點越多，出現機會越大。</p>"+
     "<p><b>擲到 7：</b>手牌超過 7 張嘅人棄掉一半；擲骰者移動強盜封鎖一塊地形，並抽相鄰玩家 1 張資源。</p>"+
     "<p><b>起村莊：</b>村莊要起喺自己道路嘅末端，而且唔可以同其他村莊／城市相鄰。如果「村莊」掣變淡，撳落去會話你知係差資源定差位置；差位置嗰陣會帶你先修一條道路伸出去。</p>"+
@@ -6710,7 +6899,7 @@ try{
 pendingResume=readPendingResume();
 if(!peerReady())ensurePeerLibrary();
 updateAudioButtons();
-newGame({preserveAutosave:true});
+newGame({preserveAutosave:true,deferSetup:true});
 /* 撳邀請連結入嚟（房號同存檔唔同）就唔好俾舊存檔截住；同房號就係重新整理，問續唔續 */
 if(pendingResume&&(!urlRoomCode||pendingResume.roomCode===urlRoomCode))
   showResumePrompt();
