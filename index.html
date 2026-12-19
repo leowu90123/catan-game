@@ -1600,10 +1600,90 @@ var firstDrawTimer = null, firstDrawInterval = null;
 var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v19";   // v19：農曆新年 BGM 改原創《新年祝福》賀年旋律（笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）；連線協議不變，同 v9–v18 可以一齊玩
+var GAME_VERSION = "v20";   // v20：預設風格跟香港日曆自動揀（聖誕／農曆新年／復活節／紙藝），設定可關閉改用手動風格；連線協議不變，同 v9–v19 可以一齊玩
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
+var manualTheme = "paper";  // 用戶手動揀過嘅風格（記住；自動關閉時用呢個）
+var themeAuto = true;       // 跟香港日曆自動揀風格（預設開；手動切換即時生效，唔會即刻彈返，下次開啟先再跟日曆）
 var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格",cny:"農曆新年風格",cyber:"Cyber 風格",easter:"復活節風格"};
+var CALENDAR_THEME_LABEL = {paper:"紙藝風格",festive:"聖誕風格",cny:"農曆新年風格",easter:"復活節風格"};
 var THEME_KEYS = ["paper","classic","festive","cny","cyber","easter"];
+/* 農曆新年期（年廿八至正月十五）年份表 2025–2050：[年廿八月,日,正月十五月,日]。
+   年廿八日子視乎臘月大細（廿九／三十除夕），唔可以淨用初一推算，所以直接記低起訖日；
+   初一日期同香港天文台公曆農曆對照表核對過。表外年份先用 Intl 中國曆做後備估算。 */
+var CNY_PERIODS = {
+  2025:[1,27,2,12],2026:[2,15,3,3],2027:[2,4,2,20],2028:[1,24,2,9],2029:[2,11,2,27],
+  2030:[1,31,2,17],2031:[1,21,2,6],2032:[2,9,2,25],2033:[1,28,2,14],2034:[2,16,3,5],
+  2035:[2,5,2,22],2036:[1,25,2,11],2037:[2,12,3,1],2038:[2,1,2,18],2039:[1,22,2,7],
+  2040:[2,10,2,26],2041:[1,30,2,15],2042:[1,19,2,5],2043:[2,7,2,24],2044:[1,27,2,13],
+  2045:[2,14,3,3],2046:[2,3,2,20],2047:[1,23,2,9],2048:[2,11,2,28],2049:[1,31,2,16],
+  2050:[1,21,2,6]};
+/* 香港日期（Asia/Hong_Kong），唔受玩家裝置時區影響 */
+function hkDateParts(now){
+  now=now||new Date();
+  try{
+    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Hong_Kong",
+      year:"numeric",month:"numeric",day:"numeric"}).formatToParts(now);
+    var o={};
+    parts.forEach(function(p){o[p.type]=parseInt(p.value,10);});
+    if(o.year&&o.month&&o.day)return {y:o.year,m:o.month,d:o.day};
+  }catch(e){}
+  var hk=new Date(now.getTime()+8*3600*1000);   // 後備：香港係 UTC+8，冇夏令時間
+  return {y:hk.getUTCFullYear(),m:hk.getUTCMonth()+1,d:hk.getUTCDate()};
+}
+function dayNumber(y,m,d){return Math.round(Date.UTC(y,m-1,d)/86400000);}
+/* 復活節星期日（西方教會 computus，Anonymous Gregorian algorithm） */
+function easterSunday(y){
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,
+      f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),
+      h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,
+      l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),
+      month=Math.floor((h+l-7*m+114)/31),
+      day=((h+l-7*m+114)%31)+1;
+  return {m:month,d:day};
+}
+function isCNYPeriod(p,now){
+  var t=CNY_PERIODS[p.y];
+  if(t){
+    var dn=dayNumber(p.y,p.m,p.d);
+    return dn>=dayNumber(p.y,t[0],t[1])&&dn<=dayNumber(p.y,t[2],t[3]);
+  }
+  try{   // 年份表以外：Intl 中國曆後備（臘月廿八起至正月十五，閏月唔計）
+    var parts=new Intl.DateTimeFormat("en-u-ca-chinese",{timeZone:"Asia/Hong_Kong",
+      month:"numeric",day:"numeric"}).formatToParts(now||new Date());
+    var lm="",ld=0;
+    parts.forEach(function(x){
+      if(x.type==="month")lm=String(x.value);
+      if(x.type==="day")ld=parseInt(x.value,10);
+    });
+    if(/bis|闰|閏/.test(lm))return false;
+    var month=parseInt(lm,10);
+    return (month===12&&ld>=28)||(month===1&&ld>=1&&ld<=15);
+  }catch(e){return false;}
+}
+/* 跟香港日曆應該用邊種風格：聖誕期／農曆新年期／復活節期／其他日子紙藝 */
+function hkCalendarInfo(now){
+  now=now||new Date();
+  var p=hkDateParts(now);
+  if(p.m===12&&p.d>=1&&p.d<=26)
+    return {theme:"festive",period:"聖誕期（12月1日至12月26日）",y:p.y,m:p.m,d:p.d};
+  if(isCNYPeriod(p,now))
+    return {theme:"cny",period:"農曆新年期（年廿八至正月十五）",y:p.y,m:p.m,d:p.d};
+  var es=easterSunday(p.y),eDn=dayNumber(p.y,es.m,es.d),dn=dayNumber(p.y,p.m,p.d);
+  if(dn>=eDn-2&&dn<=eDn+1)   // 耶穌受難日（復活節前兩日）至復活節星期一
+    return {theme:"easter",period:"復活節期（耶穌受難日至復活節星期一）",y:p.y,m:p.m,d:p.d};
+  return {theme:"paper",period:"平日（非節日期）",y:p.y,m:p.m,d:p.d};
+}
+function themeAutoStatusText(){
+  var info=hkCalendarInfo(),calLabel=CALENDAR_THEME_LABEL[info.theme];
+  if(themeAuto){
+    var s="跟香港日曆自動："+calLabel+" · "+info.period;
+    if(uiTheme!==info.theme)
+      s+="；今次手動揀咗"+THEME_LABEL[uiTheme]+"，下次開啟再跟日曆";
+    return s;
+  }
+  return "自動揀風格已關閉，用記住嘅手動風格："+THEME_LABEL[manualTheme]+
+    "（跟香港日曆會係"+calLabel+"）";
+}
 var PROTOCOL_VERSION = 2;   // 舊版冇協議編號，入房握手會俾房主擋住並提示重新整理
 var PREFS_KEY = "mumu-catan-prefs-v1";
 var AUTOSAVE_KEY = "mumu-catan-autosave-v1";
@@ -1643,20 +1723,26 @@ function loadPrefs(){
   if(typeof p.sfxOn==="boolean")sfxOn=p.sfxOn;
   if(typeof p.bgmVolume==="number"&&isFinite(p.bgmVolume))
     bgmVolume=Math.max(0,Math.min(1,p.bgmVolume));
-  if(THEME_KEYS.indexOf(p.uiTheme)>=0)uiTheme=p.uiTheme;
+  /* 舊版淨係記住 uiTheme，當佢係手動風格；自動預設開，開啟時跟香港日曆揀 */
+  if(THEME_KEYS.indexOf(p.manualTheme)>=0)manualTheme=p.manualTheme;
+  else if(THEME_KEYS.indexOf(p.uiTheme)>=0)manualTheme=p.uiTheme;
+  if(typeof p.themeAuto==="boolean")themeAuto=p.themeAuto;
+  uiTheme=themeAuto?hkCalendarInfo().theme:manualTheme;
   if(p.clientId)myClientId=String(p.clientId);
   ensureClientId();
 }
 function savePrefs(){
   storageSet(PREFS_KEY,{myName:myName,aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,
     afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,bgmVolume:bgmVolume,
-    uiTheme:uiTheme,
+    uiTheme:uiTheme,manualTheme:manualTheme,themeAuto:themeAuto,
     clientId:ensureClientId()});
 }
-/* 切換風格：即時重繪棋盤同 UI，唔影響對局狀態、玩法同連線 */
-function applyTheme(v,announce){
+/* 切換風格：即時重繪棋盤同 UI，BGM 跟住換，唔影響對局狀態、玩法同連線。
+   manual=true 係用戶手動揀，記住做手動風格，今次開啟期間唔會俾自動彈返 */
+function applyTheme(v,announce,manual){
   if(THEME_KEYS.indexOf(v)<0)v="paper";
   uiTheme=v;
+  if(manual)manualTheme=v;
   document.body.setAttribute("data-theme",v);
   savePrefs();
   if(typeof switchBGMTheme==="function")switchBGMTheme(v);
@@ -6327,12 +6413,18 @@ function themeCardsHTML(){
       "' data-theme='"+c[0]+"' aria-pressed='"+(uiTheme===c[0])+"'>"+c[1]+
       "<span class='tname'>"+c[2]+"</span><span class='tdesc'>"+c[3]+"</span></button>";
   }).join("")+"</div>"+
-  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>即時切換並記住選擇，BGM 會跟住風格換；各玩家可以各自揀，唔影響對局同連線。</p>";
+  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動切換即時生效並記住做手動風格，BGM 會跟住風格換；自動開住嘅話下次開啟會再跟香港日曆，想固定用手動風格就關閉上面嘅自動開關。各玩家可以各自揀，唔影響對局同連線。</p>";
 }
 function showSettings(){
   var guestNote=mode==="guest"?"<p style='font-size:13px;color:inherit;opacity:.75'>AI 難度同速度由房主決定。</p>":"";
   showModal("<h2>設定</h2>"+
-    "<label>風格</label>"+themeCardsHTML()+
+    "<label>風格</label>"+
+    "<label>跟香港日曆自動揀風格</label>"+segRowHTML("segThemeAuto",
+      [["on","開（跟日曆）"],["off","關（用手動）"]],themeAuto?"on":"off")+
+    "<p id='themeAutoStatus' style='font-size:13px;color:inherit;opacity:.85;margin:2px 0 4px'>"+
+      themeAutoStatusText()+"</p>"+
+    "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:0 0 2px'>聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格。</p>"+
+    themeCardsHTML()+
     "<label for='setName'>你個名（開房／入房用）</label>"+
     "<input type='text' id='setName' maxlength='10' value='"+escHTML(myName)+"' placeholder='例如：Leo'>"+
     "<label>AI 難度</label>"+segRowHTML("segDiff",
@@ -6371,14 +6463,32 @@ function showSettings(){
       sendLobby();
     }
   };
+  function refreshThemeUI(){
+    document.querySelectorAll("#themeCards .themecard").forEach(function(x){
+      var sel=x.dataset.theme===uiTheme;
+      x.classList.toggle("sel",sel);
+      x.setAttribute("aria-pressed",sel?"true":"false");
+    });
+    var st=document.getElementById("themeAutoStatus");
+    if(st)st.textContent=themeAutoStatusText();
+  }
   document.querySelectorAll("#themeCards .themecard").forEach(function(b){
     b.onclick=function(){
-      document.querySelectorAll("#themeCards .themecard").forEach(function(x){
-        x.classList.toggle("sel",x===b);
-        x.setAttribute("aria-pressed",x===b?"true":"false");
-      });
-      applyTheme(b.dataset.theme,true);
+      applyTheme(b.dataset.theme,true,true);   // 手動揀：即時生效，唔彈返
+      refreshThemeUI();
     };
+  });
+  bindSegRow("segThemeAuto",function(v){
+    themeAuto=v==="on";
+    if(themeAuto){
+      var info=hkCalendarInfo();
+      applyTheme(info.theme,false);
+      toast("跟香港日曆自動："+CALENDAR_THEME_LABEL[info.theme]);
+    }else{
+      applyTheme(manualTheme,false);
+      toast("自動揀風格已關閉，用手動風格："+THEME_LABEL[manualTheme]);
+    }
+    refreshThemeUI();
   });
   bindSegRow("segDiff",function(v){aiDifficulty=v;savePrefs();if(S)S.aiDifficulty=v;
     toast("AI 難度："+({easy:"簡單",normal:"標準",hard:"困難"}[v]));});
@@ -7240,7 +7350,7 @@ function showHelp(){
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
      "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
-     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
+     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。風格預設跟香港日曆自動揀：聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格；⚙ 設定入面可以關閉自動，改用記住嘅手動風格，手動切換即時生效、唔會即刻彈返。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
 }
 document.getElementById("helpBtn").onclick=showHelp;
@@ -7281,6 +7391,12 @@ document.getElementById("sfxBtn").onclick=function(){
 };
 loadPrefs();
 applyTheme(uiTheme,false);
+if(themeAuto){
+  var startupCalInfo=hkCalendarInfo();
+  setTimeout(function(){
+    toast("跟香港日曆自動："+CALENDAR_THEME_LABEL[startupCalInfo.theme]);
+  },700);
+}
 initSky();
 try{
   var qsName=new URLSearchParams(location.search).get("name");
