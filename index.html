@@ -1418,6 +1418,26 @@
     body[data-theme="easter"] .log ul{background:#fffaf5;color:#7a5a6e;border-color:#f0b8d0;outline-color:rgba(87,184,162,.45)}
   }
 
+  /* ============ 裝飾帶／圖釘唔遮內容（骰仔、計時、狀態文字、資源卡） ============
+     根源：膠紙 ::before 高 18px 伸入面板 9px；金色圖釘 ::after 喺 top:7px;right:10px，
+     正正壓住右上角骰仔（底部面板就壓住右上資源卡）。
+     修法：膠紙收窄收矮、只跨住上邊框同 padding 位；圖釘移去右上角外側跨邊，
+     水平唔入內容區；內容 position:relative + z-index 高過裝飾，
+     就算旋轉令膠紙邊角輕觸內容，都係內容喺面，骰仔完整顯示喺面板內。
+     六種風格共用呢套幾何：紙藝／聖誕糖果紋／新年紅金／復活節粉彩只換膠紙紋，
+     經典／Cyber 本來隱藏裝飾（佢哋嘅 display:none 權重較高，唔受呢度影響）。 */
+  .status::before,.panel::before,.toast::before,.sheet::before,
+  .status::after,.panel::after,.sheet::after{z-index:0}
+  .status::before{top:-8px;width:72px;height:13px}  /* 下緣 +5px，只到 padding 位 */
+  .panel::before{top:-8px;left:30px;width:60px;height:13px}
+  .toast::before{top:-7px;width:48px;height:12px}   /* 下緣 +5px，toast 上 padding 11px */
+  .sheet::before{top:2px;width:80px;height:12px}    /* 下緣 14px = 手機 sheet-body 上 padding，唔壓標題 */
+  .status::after,.panel::after{top:-5px;right:-5px} /* 跨右上角邊框；骰仔右邊距 10px、資源卡 7px，唔重疊 */
+  /* 內容永遠喺裝飾之上（.log 係絕對定位抽屜，唔好郁佢） */
+  .status .msg,.status .timerbadge,.status .dice,
+  .panel>.resrow,.panel>.actions,.panel>.devhand,.panel>.row2,.panel>.lastlog,
+  .sheet-body,.sheet-foot{position:relative;z-index:2}
+
 </style>
 </head>
 <body>
@@ -1580,7 +1600,7 @@ var firstDrawTimer = null, firstDrawInterval = null;
 var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v17";   // v17：六種風格各有原創合成 BGM、切換 crossfade、音量可調並記住；連線協議不變，同 v9–v16 可以一齊玩
+var GAME_VERSION = "v18";   // v18：裝飾帶／圖釘唔再遮骰仔同面板內容；聖誕 BGM 改《鈴鐺響叮噹》公有領域旋律合成；連線協議不變，同 v9–v17 可以一齊玩
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
 var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格",cny:"農曆新年風格",cyber:"Cyber 風格",easter:"復活節風格"};
 var THEME_KEYS = ["paper","classic","festive","cny","cyber","easter"];
@@ -1642,7 +1662,7 @@ function applyTheme(v,announce){
   if(typeof switchBGMTheme==="function")switchBGMTheme(v);
   if(typeof applySky==="function")applySky();
   if(S)render();
-  if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"鈴鐺雪橇 BGM",cny:"鑼鼓笛子 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
+  if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"《鈴鐺響叮噹》BGM",cny:"鑼鼓笛子 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
 }
 function saveSession(){
   if(mode==="ai"||!roomCode)return;
@@ -2044,7 +2064,7 @@ function missingText(p,cost){
 function pips(n){return 6-Math.abs(7-n);}
 
 /* ============ 音效：六種風格 BGM + 骰仔聲（WebAudio 即時合成，唔使外部檔案） ============
-   每種風格一首原創循環：紙藝木琴／鋼片琴、經典民謠結他、聖誕鈴鐺雪橇、
+   每種風格一首循環：紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》公有領域旋律（鈴鐺合成）、
    農曆新年五聲音階鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒。
    切換風格嗰陣新舊兩首 crossfade；第一次互動先開始播，符合手機自動播放限制。 */
 var audioCtx=null,bgmGain=null,sfxGain=null,noiseBuffer=null;
@@ -2190,13 +2210,22 @@ var BGM_TRACKS={
             72,0,76,0,79,0,76,0, 74,0,78,0,81,0,78,0,
             79,0,74,0,71,0,74,0, 76,0,79,0,76,0,71,0,
             72,0,76,0,81,0,76,0, 78,0,74,0,69,0,74,0]},
-  festive:{bpm:116,stepsPerBar:8,
-    chords:[[50,54,57,62],[47,50,54,57],[43,47,50,55],[45,49,52,57],
-            [50,54,57,62],[47,50,54,57],[40,52,55,59],[45,49,52,57]],
-    melody:[74,0,78,0,81,0,78,74, 74,0,71,0,74,0,78,0,
-            79,0,74,0,71,0,74,0, 76,0,73,0,76,0,81,0,
-            78,0,81,0,86,81,78,74, 83,0,78,0,74,0,71,0,
-            76,0,79,0,83,79,76,0, 81,0,76,0,73,0,74,0]},
+  /* 聖誕：《鈴鐺響叮噹》Jingle Bells（1857，公有領域）副歌，C 大調即時合成，
+     主旋律鈴鐺聲＋雪橇鈴伴奏＋oom-pah 低音，唔用任何版權錄音。
+     16 小節（每小節 8 步八分音符），切入聖誕風格由副歌頭播起，循環播放。 */
+  festive:{bpm:128,stepsPerBar:8,
+    chords:[[48,60,64,67],[48,60,64,67],[48,60,64,67],[48,60,64,67],
+            [41,53,57,60],[41,53,57,60],[48,60,64,67],[43,55,59,62],
+            [48,60,64,67],[48,60,64,67],[48,60,64,67],[48,60,64,67],
+            [41,53,57,60],[41,53,57,60],[43,55,59,62],[48,60,64,67]],
+    melody:[76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
+            76,0,79,0,72,0,74,0, 76,0,0,0,0,0,0,0,
+            77,0,77,0,77,0,77,0, 77,0,76,0,76,0,76,0,
+            76,0,74,0,74,0,76,0, 74,0,0,0,67,0,0,0,
+            76,0,76,0,76,0,0,0, 76,0,76,0,76,0,0,0,
+            76,0,79,0,72,0,74,0, 76,0,0,0,0,0,0,0,
+            77,0,77,0,77,0,77,0, 77,0,76,0,76,0,76,0,
+            79,0,79,0,77,0,74,0, 72,0,0,0,0,0,0,0]},
   cny:{bpm:104,stepsPerBar:8,
     chords:[[50,54,57,62],[47,50,54,57],[43,47,50,55],[45,52,57,62],
             [50,54,57,62],[47,50,54,57],[40,52,55,59],[45,52,57,62]],
@@ -2244,13 +2273,18 @@ function scheduleBGMStep(track,step,time){
     if(note)bgmPluck(dest,note,time,0.058,"guitar");
     if(beat===2||beat===6)bgmNoise(dest,time,0.05,0.005,"bandpass",1800,0.8);
   }else if(track.theme==="festive"){
-    if(beat===0||beat===4)
-      bgmNote(dest,chord[0],time,0.55,beat===0?0.075:0.055,{type:"triangle",attack:0.008});
+    /* 《鈴鐺響叮噹》：oom-pah 低音（根音→五度）、offbeat 和弦鈴、
+       雪橇鈴跟節奏、主旋律鈴鐺聲加一層柔和延音，長音唔會斷 */
+    if(beat===0)bgmNote(dest,chord[0],time,0.55,0.080,{type:"triangle",attack:0.008});
+    if(beat===4)bgmNote(dest,chord[0]+7,time,0.50,0.060,{type:"triangle",attack:0.008});
     if(beat===2||beat===6)
-      chord.slice(1).forEach(function(m){bgmPluck(dest,m+12,time,0.021,"bell");});
+      chord.slice(1).forEach(function(m){bgmPluck(dest,m+12,time,0.018,"bell");});
     if([0,2,3,4,6,7].indexOf(beat)>=0)
-      bgmSleigh(dest,time,beat%2===0?0.016:0.010);
-    if(note)bgmPluck(dest,note,time,0.068,"bell");
+      bgmSleigh(dest,time,beat===0||beat===4?0.017:0.011);
+    if(note){
+      bgmPluck(dest,note,time,0.072,"bell");
+      bgmNote(dest,note,time,0.60,0.016,{type:"triangle",attack:0.012,sustain:true});
+    }
   }else if(track.theme==="cny"){
     if(beat===0){
       bgmNote(dest,chord[0],time,0.8,0.072,{type:"sine",attack:0.008});
@@ -6190,7 +6224,7 @@ function themeCardsHTML(){
   var cards=[
     ["paper",paper,"紙藝風格","立體層疊<br>木琴鋼片琴"],
     ["classic",classic,"經典風格","平面清爽<br>民謠結他"],
-    ["festive",festive,"節日風格","聖誕雪地<br>鈴鐺雪橇"],
+    ["festive",festive,"節日風格","聖誕雪地<br>鈴鐺響叮噹"],
     ["cny",cny,"農曆新年","紅金燈籠<br>鑼鼓笛子"],
     ["cyber",cyber,"Cyber 風格","霓虹電路<br>合成器琶音"],
     ["easter",easter,"復活節風格","彩蛋兔仔<br>春日八音盒"]];
@@ -7112,7 +7146,7 @@ function showHelp(){
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
      "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
-     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同原創 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕鈴鐺雪橇、農曆新年鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
+     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
 }
 document.getElementById("helpBtn").onclick=showHelp;
