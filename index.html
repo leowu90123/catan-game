@@ -85,6 +85,9 @@
   .audiobtn .slash{display:none}
   .audiobtn.off{opacity:.5}
   .audiobtn.off .slash{display:block}
+  .volrow{display:flex;align-items:center;gap:9px;margin:2px 0 4px;font-size:13px;font-weight:700}
+  .volrow input[type=range]{flex:1;min-width:0;height:32px;accent-color:#d98a1e;cursor:pointer}
+  .volrow output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
   .act small .deckleft{color:#7a6234;font-weight:900;white-space:nowrap}
   .devhand{display:flex;flex-wrap:wrap;gap:6px;align-items:center;max-height:84px;overflow-y:auto;overscroll-behavior:contain}
   .devhand .lbl{font-size:12px;color:#7a6248;font-weight:700}
@@ -1577,7 +1580,7 @@ var firstDrawTimer = null, firstDrawInterval = null;
 var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v16";   // v16：手機底部面板壓縮＋棋盤放大一版過、紀錄抽屜、popup 置中唔俾 tab bar 遮；連線協議不變，同 v9–v15 可以一齊玩
+var GAME_VERSION = "v17";   // v17：六種風格各有原創合成 BGM、切換 crossfade、音量可調並記住；連線協議不變，同 v9–v16 可以一齊玩
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
 var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格",cny:"農曆新年風格",cyber:"Cyber 風格",easter:"復活節風格"};
 var THEME_KEYS = ["paper","classic","festive","cny","cyber","easter"];
@@ -1618,13 +1621,15 @@ function loadPrefs(){
   if(typeof p.vibrateOn==="boolean")vibrateOn=p.vibrateOn;
   if(typeof p.bgmOn==="boolean")bgmOn=p.bgmOn;
   if(typeof p.sfxOn==="boolean")sfxOn=p.sfxOn;
+  if(typeof p.bgmVolume==="number"&&isFinite(p.bgmVolume))
+    bgmVolume=Math.max(0,Math.min(1,p.bgmVolume));
   if(THEME_KEYS.indexOf(p.uiTheme)>=0)uiTheme=p.uiTheme;
   if(p.clientId)myClientId=String(p.clientId);
   ensureClientId();
 }
 function savePrefs(){
   storageSet(PREFS_KEY,{myName:myName,aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,
-    afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,
+    afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,bgmVolume:bgmVolume,
     uiTheme:uiTheme,
     clientId:ensureClientId()});
 }
@@ -1634,9 +1639,10 @@ function applyTheme(v,announce){
   uiTheme=v;
   document.body.setAttribute("data-theme",v);
   savePrefs();
+  if(typeof switchBGMTheme==="function")switchBGMTheme(v);
   if(typeof applySky==="function")applySky();
   if(S)render();
-  if(announce)toast("風格："+THEME_LABEL[v]+({paper:"（連日夜天氣）",classic:"（平面清爽）",festive:"（聖誕雪地彩燈）",cny:"（紅金燈籠梅花）",cyber:"（霓虹電路全息）",easter:"（粉彩彩蛋春花）"}[v]||""));
+  if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"鈴鐺雪橇 BGM",cny:"鑼鼓笛子 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
 }
 function saveSession(){
   if(mode==="ai"||!roomCode)return;
@@ -2037,91 +2043,325 @@ function missingText(p,cost){
 }
 function pips(n){return 6-Math.abs(7-n);}
 
-/* ============ 音效：BGM + 骰仔聲（WebAudio 合成，唔使外部檔案） ============ */
+/* ============ 音效：六種風格 BGM + 骰仔聲（WebAudio 即時合成，唔使外部檔案） ============
+   每種風格一首原創循環：紙藝木琴／鋼片琴、經典民謠結他、聖誕鈴鐺雪橇、
+   農曆新年五聲音階鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒。
+   切換風格嗰陣新舊兩首 crossfade；第一次互動先開始播，符合手機自動播放限制。 */
 var audioCtx=null,bgmGain=null,sfxGain=null,noiseBuffer=null;
-var bgmOn=true,sfxOn=true,bgmTimer=null,bgmStep=0,bgmNextTime=0,lastDiceSoundAt=0;
+var bgmOn=true,sfxOn=true,bgmVolume=0.7,bgmTimer=null,lastDiceSoundAt=0;
+var audioUnlocked=false,bgmTracks=[];
+function clampBGMVolume(v,fallback){
+  v=Number(v);
+  if(!isFinite(v))return fallback;
+  return Math.max(0,Math.min(1,v));
+}
+function bgmMasterLevel(){return 0.78*Math.pow(clampBGMVolume(bgmVolume,0.7),1.25);}
 function ensureAudio(){
   if(!audioCtx){
     var AC=window.AudioContext||window.webkitAudioContext;
     if(!AC)return false;
     audioCtx=new AC();
     var comp=audioCtx.createDynamicsCompressor();
+    comp.threshold.value=-18;comp.knee.value=18;comp.ratio.value=8;
+    comp.attack.value=0.004;comp.release.value=0.22;
     comp.connect(audioCtx.destination);
     var warm=audioCtx.createBiquadFilter();
-    warm.type="lowpass";warm.frequency.value=2600;warm.connect(comp);
-    bgmGain=audioCtx.createGain();bgmGain.gain.value=bgmOn?0.55:0;
+    warm.type="lowpass";warm.frequency.value=6800;warm.Q.value=0.4;warm.connect(comp);
+    bgmGain=audioCtx.createGain();bgmGain.gain.value=0;
     bgmGain.connect(warm);
-    sfxGain=audioCtx.createGain();sfxGain.gain.value=0.9;
+    sfxGain=audioCtx.createGain();sfxGain.gain.value=0.85;
     sfxGain.connect(comp);
     noiseBuffer=audioCtx.createBuffer(1,audioCtx.sampleRate*0.5,audioCtx.sampleRate);
     var data=noiseBuffer.getChannelData(0);
     for(var i=0;i<data.length;i++)data[i]=Math.random()*2-1;
   }
-  if(audioCtx.state==="suspended")audioCtx.resume();
+  if(audioCtx.state==="suspended"){
+    var p=audioCtx.resume();
+    if(p&&p.catch)p.catch(function(){});
+  }
   return true;
 }
 function midiFreq(m){return 440*Math.pow(2,(m-69)/12);}
-function bgmTone(midi,time,dur,vol,type){
-  var osc=audioCtx.createOscillator(),g=audioCtx.createGain();
-  osc.type=type||"triangle";osc.frequency.value=midiFreq(midi);
+/* 基本合成聲：opts 可揀波形、起音、延音、失諧同低通，全部經 track gain 出 master */
+function bgmOsc(dest,freq,time,dur,vol,opts){
+  opts=opts||{};
+  var osc=audioCtx.createOscillator(),g=audioCtx.createGain(),out=g;
+  osc.type=opts.type||"sine";
+  osc.frequency.setValueAtTime(freq,time);
+  if(opts.freqEnd)osc.frequency.exponentialRampToValueAtTime(opts.freqEnd,time+dur);
+  if(opts.detune)osc.detune.value=opts.detune;
+  var attack=Math.min(opts.attack||0.008,dur*0.45);
   g.gain.setValueAtTime(0.0001,time);
-  g.gain.exponentialRampToValueAtTime(vol,time+0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
-  osc.connect(g);g.connect(bgmGain);
-  osc.start(time);osc.stop(time+dur+0.05);
-}
-/* 原創輕快民謠風循環：C–Am–F–G 為主，16 小節 */
-var BGM_CHORDS=[
-  {bass:48,tones:[60,64,67]},{bass:45,tones:[57,60,64]},
-  {bass:53,tones:[57,60,65]},{bass:55,tones:[59,62,67]},
-  {bass:48,tones:[60,64,67]},{bass:45,tones:[57,60,64]},
-  {bass:53,tones:[57,60,65]},{bass:55,tones:[59,62,67]},
-  {bass:48,tones:[60,64,67]},{bass:45,tones:[57,60,64]},
-  {bass:50,tones:[57,62,65]},{bass:55,tones:[59,62,67]},
-  {bass:48,tones:[60,64,67]},{bass:45,tones:[57,60,64]},
-  {bass:53,tones:[57,60,65]},{bass:55,tones:[59,62,67]}];
-var BGM_MELODY=[
-  76,0,79,0,81,0,79,76, 76,0,72,0,69,0,72,0,
-  77,0,76,0,72,0,69,0, 74,0,71,0,74,0,79,0,
-  81,0,79,0,76,0,72,0, 76,0,79,0,81,0,79,76,
-  77,0,81,0,79,0,76,0, 74,0,76,0,74,0,71,0,
-  72,0,76,0,79,0,76,0, 81,0,79,0,76,0,72,0,
-  74,0,77,0,81,0,77,0, 79,0,74,0,71,0,74,0,
-  76,0,79,0,84,0,79,0, 81,0,79,0,76,0,72,0,
-  77,0,76,0,74,0,72,0, 71,0,74,0,79,0,74,0];
-function scheduleBGMStep(step,time){
-  var bar=Math.floor(step/8)%BGM_CHORDS.length,beat=step%8;
-  var chord=BGM_CHORDS[bar];
-  if(beat===0){
-    bgmTone(chord.bass,time,1.5,0.10,"sine");
-    chord.tones.forEach(function(m){bgmTone(m,time,2.4,0.020,"sine");});
+  g.gain.exponentialRampToValueAtTime(Math.max(vol,0.0002),time+attack);
+  if(opts.sustain){
+    var release=Math.min(0.14,dur*0.35);
+    g.gain.setValueAtTime(Math.max(vol,0.0002),Math.max(time+attack,time+dur-release));
   }
-  if(beat===4)bgmTone(chord.bass+7,time,1.1,0.07,"sine");
-  var arp=[0,1,2,1,0,1,2,1][beat];
-  bgmTone(chord.tones[arp]+12,time,0.5,0.032,"triangle");
-  var note=BGM_MELODY[step%BGM_MELODY.length];
-  if(note)bgmTone(note,time,0.85,0.11,"triangle");
+  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
+  if(opts.filter){
+    var f=audioCtx.createBiquadFilter();
+    f.type="lowpass";f.frequency.value=opts.filter;f.Q.value=opts.q||0.5;
+    g.connect(f);out=f;
+  }
+  osc.connect(g);out.connect(dest);
+  osc.start(time);osc.stop(time+dur+0.06);
+  return osc;
+}
+function bgmNote(dest,midi,time,dur,vol,opts){
+  return bgmOsc(dest,midiFreq(midi),time,dur,vol,opts);
+}
+/* 唔同樂器嘅泛音同衰減，令六首 BGM 一聽就分得出 */
+function bgmPluck(dest,midi,time,vol,kind){
+  if(kind==="marimba"){
+    bgmNote(dest,midi,time,0.58,vol,{type:"sine",attack:0.004});
+    bgmNote(dest,midi+12,time,0.34,vol*0.30,{type:"sine",attack:0.003});
+    bgmNote(dest,midi+19,time,0.18,vol*0.09,{type:"triangle",attack:0.002});
+  }else if(kind==="celesta"||kind==="musicbox"){
+    var dur=kind==="musicbox"?1.25:0.95;
+    bgmNote(dest,midi,time,dur,vol,{type:"sine",attack:0.003});
+    bgmNote(dest,midi+12,time,dur*0.72,vol*0.42,{type:"sine",attack:0.002});
+    bgmNote(dest,midi+19,time,dur*0.42,vol*0.13,{type:"sine",attack:0.002});
+  }else if(kind==="bell"){
+    bgmNote(dest,midi,time,0.9,vol,{type:"sine",attack:0.002});
+    bgmNote(dest,midi+12,time,0.62,vol*0.46,{type:"sine",attack:0.002});
+    bgmNote(dest,midi+19,time,0.38,vol*0.20,{type:"sine",attack:0.001});
+    bgmNote(dest,midi+24,time,0.22,vol*0.10,{type:"sine",attack:0.001});
+  }else if(kind==="guitar"){
+    bgmNote(dest,midi,time,0.78,vol,{type:"triangle",attack:0.004,filter:2500});
+    bgmNote(dest,midi+12,time,0.42,vol*0.16,{type:"sine",attack:0.003});
+    bgmNote(dest,midi-12,time,0.55,vol*0.20,{type:"sine",attack:0.004});
+  }else if(kind==="pipa"){
+    bgmNote(dest,midi,time,0.30,vol,{type:"triangle",attack:0.002,filter:3600});
+    bgmNote(dest,midi+12,time,0.18,vol*0.24,{type:"sine",attack:0.001});
+  }else if(kind==="synth"){
+    bgmNote(dest,midi,time,0.24,vol,{type:"square",attack:0.003,filter:3200});
+    bgmNote(dest,midi,time,0.24,vol*0.55,{type:"triangle",attack:0.003,detune:7,filter:4200});
+  }
+}
+function bgmFlute(dest,midi,time,dur,vol){
+  var osc=bgmNote(dest,midi,time,dur,vol,{type:"sine",attack:0.055,sustain:true});
+  bgmNote(dest,midi+12,time,dur,vol*0.10,{type:"sine",attack:0.07,sustain:true});
+  var lfo=audioCtx.createOscillator(),lfoGain=audioCtx.createGain();
+  lfo.type="sine";lfo.frequency.value=5.2;
+  lfoGain.gain.setValueAtTime(0,time);
+  lfoGain.gain.linearRampToValueAtTime(midiFreq(midi)*0.006,time+Math.min(0.22,dur*0.6));
+  lfo.connect(lfoGain);lfoGain.connect(osc.frequency);
+  lfo.start(time);lfo.stop(time+dur+0.06);
+}
+function bgmNoise(dest,time,dur,vol,type,freq,q){
+  var src=audioCtx.createBufferSource();src.buffer=noiseBuffer;
+  src.loop=true;src.playbackRate.value=0.92+Math.random()*0.16;
+  var f=audioCtx.createBiquadFilter();
+  f.type=type||"highpass";f.frequency.value=freq||5000;f.Q.value=q||0.7;
+  var g=audioCtx.createGain();
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.exponentialRampToValueAtTime(vol,time+0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
+  src.connect(f);f.connect(g);g.connect(dest);
+  src.start(time);src.stop(time+dur+0.04);
+}
+function bgmKick(dest,time,vol){
+  bgmOsc(dest,148,time,0.20,vol,{type:"sine",attack:0.003,freqEnd:52});
+}
+function bgmSleigh(dest,time,vol){
+  bgmNoise(dest,time,0.09,vol,"highpass",6800,0.8);
+  bgmOsc(dest,6250,time,0.16,vol*0.55,{type:"sine",attack:0.001});
+  bgmOsc(dest,8450,time+0.018,0.13,vol*0.38,{type:"sine",attack:0.001});
+}
+function bgmGong(dest,time,vol){
+  [196,290,410,576].forEach(function(freq,i){
+    bgmOsc(dest,freq,time,1.7-i*0.22,vol*[1,0.55,0.34,0.18][i],
+      {type:"sine",attack:0.012});
+  });
+}
+/* 和弦格式 [低音, 和弦音1, 和弦音2, 和弦音3]；旋律 0 代表休止 */
+var BGM_TRACKS={
+  paper:{bpm:96,stepsPerBar:8,
+    chords:[[48,60,64,67],[45,57,60,64],[53,57,60,65],[55,59,62,67],
+            [48,60,64,67],[45,57,60,64],[50,57,62,65],[55,59,62,67]],
+    melody:[76,0,79,0,81,79,76,0, 72,0,76,0,81,0,76,0,
+            77,0,81,0,79,77,76,74, 74,0,79,0,83,79,74,0,
+            76,0,72,0,79,0,76,0, 81,0,76,0,72,0,69,0,
+            74,0,77,0,81,77,74,0, 79,0,74,0,71,0,72,0]},
+  classic:{bpm:82,stepsPerBar:8,
+    chords:[[43,55,59,62],[40,52,55,59],[48,52,55,60],[50,54,57,62],
+            [43,55,59,62],[40,52,55,59],[45,57,60,64],[50,54,57,62]],
+    melody:[71,0,74,0,79,0,74,0, 76,0,71,0,67,0,71,0,
+            72,0,76,0,79,0,76,0, 74,0,78,0,81,0,78,0,
+            79,0,74,0,71,0,74,0, 76,0,79,0,76,0,71,0,
+            72,0,76,0,81,0,76,0, 78,0,74,0,69,0,74,0]},
+  festive:{bpm:116,stepsPerBar:8,
+    chords:[[50,54,57,62],[47,50,54,57],[43,47,50,55],[45,49,52,57],
+            [50,54,57,62],[47,50,54,57],[40,52,55,59],[45,49,52,57]],
+    melody:[74,0,78,0,81,0,78,74, 74,0,71,0,74,0,78,0,
+            79,0,74,0,71,0,74,0, 76,0,73,0,76,0,81,0,
+            78,0,81,0,86,81,78,74, 83,0,78,0,74,0,71,0,
+            76,0,79,0,83,79,76,0, 81,0,76,0,73,0,74,0]},
+  cny:{bpm:104,stepsPerBar:8,
+    chords:[[50,54,57,62],[47,50,54,57],[43,47,50,55],[45,52,57,62],
+            [50,54,57,62],[47,50,54,57],[40,52,55,59],[45,52,57,62]],
+    melody:[74,78,81,78,76,0,74,0, 71,74,78,0,81,0,78,76,
+            78,76,74,71,74,0,76,0, 81,0,83,81,78,76,74,0,
+            78,0,81,0,86,0,83,81, 83,81,78,76,74,0,71,0,
+            76,78,81,0,83,0,81,78, 81,78,76,74,71,0,74,0]},
+  cyber:{bpm:112,stepsPerBar:16,
+    chords:[[45,57,60,64],[41,53,57,60],[48,52,55,60],[43,50,55,59],
+            [45,57,60,64],[41,53,57,60],[48,52,55,60],[43,50,55,59]],
+    melody:[69,0,0,72,0,0,76,0,0,0,72,0,0,0,0,0,
+            77,0,0,76,0,0,72,0,0,0,69,0,0,0,0,0,
+            76,0,0,79,0,0,84,0,0,0,79,0,0,0,0,0,
+            83,0,0,79,0,0,74,0,0,0,71,0,0,0,0,0,
+            76,0,0,72,0,0,69,0,0,0,76,0,0,0,0,0,
+            81,0,0,77,0,0,72,0,0,0,69,0,0,0,0,0,
+            79,0,0,76,0,0,72,0,0,0,76,0,0,0,0,0,
+            74,0,0,71,0,0,67,0,0,0,71,0,0,0,0,0]},
+  easter:{bpm:100,stepsPerBar:6,
+    chords:[[53,57,60,65],[50,53,57,62],[46,50,53,58],[48,52,55,60],
+            [53,57,60,65],[50,53,57,62],[43,50,55,58],[48,52,55,60],
+            [53,57,60,65],[50,53,57,62],[46,50,53,58],[48,52,55,60]],
+    melody:[77,0,81,0,84,0, 81,0,77,0,74,0, 74,0,77,0,82,0, 79,0,76,0,72,0,
+            77,0,81,0,84,81, 86,0,81,0,77,0, 79,0,82,0,86,0, 84,0,79,0,76,0,
+            81,0,77,0,72,0, 74,0,77,0,81,0, 82,0,77,0,74,0, 76,0,79,0,77,0]}
+};
+function scheduleBGMStep(track,step,time){
+  var cfg=BGM_TRACKS[track.theme]||BGM_TRACKS.paper;
+  var dest=track.gain,bar=Math.floor(step/cfg.stepsPerBar)%cfg.chords.length;
+  var beat=step%cfg.stepsPerBar,chord=cfg.chords[bar],note=cfg.melody[step%cfg.melody.length];
+  var stepDur=60/cfg.bpm/(cfg.stepsPerBar===16?4:2);
+  if(track.theme==="paper"){
+    if(beat===0){
+      bgmNote(dest,chord[0],time,1.25,0.072,{type:"sine",attack:0.01,sustain:true});
+      chord.slice(1).forEach(function(m){bgmPluck(dest,m+12,time,0.013,"celesta");});
+    }
+    if(beat===4)bgmNote(dest,chord[0]+7,time,0.9,0.042,{type:"sine",attack:0.01});
+    bgmPluck(dest,chord[1+[0,1,2,1,0,1,2,1][beat]]+12,time,0.019,"marimba");
+    if(note)bgmPluck(dest,note,time,0.082,"marimba");
+    if(beat===2||beat===6)bgmNoise(dest,time,0.035,0.006,"highpass",2600,0.7);
+  }else if(track.theme==="classic"){
+    if(beat===0)bgmPluck(dest,chord[0]+12,time,0.062,"guitar");
+    if(beat===4)bgmPluck(dest,chord[0]+19,time,0.045,"guitar");
+    if(beat>0)bgmPluck(dest,chord[1+[0,2,1,0,2,1,0,1][beat]]+12,time,0.031,"guitar");
+    if(note)bgmPluck(dest,note,time,0.058,"guitar");
+    if(beat===2||beat===6)bgmNoise(dest,time,0.05,0.005,"bandpass",1800,0.8);
+  }else if(track.theme==="festive"){
+    if(beat===0||beat===4)
+      bgmNote(dest,chord[0],time,0.55,beat===0?0.075:0.055,{type:"triangle",attack:0.008});
+    if(beat===2||beat===6)
+      chord.slice(1).forEach(function(m){bgmPluck(dest,m+12,time,0.021,"bell");});
+    if([0,2,3,4,6,7].indexOf(beat)>=0)
+      bgmSleigh(dest,time,beat%2===0?0.016:0.010);
+    if(note)bgmPluck(dest,note,time,0.068,"bell");
+  }else if(track.theme==="cny"){
+    if(beat===0){
+      bgmNote(dest,chord[0],time,0.8,0.072,{type:"sine",attack:0.008});
+      bgmKick(dest,time,bar===0||bar===4?0.10:0.065);
+      if(bar===0||bar===4)bgmGong(dest,time,0.042);
+      if(bar===4)bgmNoise(dest,time,0.38,0.013,"highpass",5200,0.7);
+    }
+    if(beat===4)bgmKick(dest,time,0.055);
+    if(beat===2||beat===6){
+      bgmOsc(dest,840,time,0.09,0.026,{type:"triangle",attack:0.002,freqEnd:610});
+      bgmNoise(dest,time,0.045,0.010,"bandpass",2400,1.1);
+    }
+    if(beat%2===1)bgmPluck(dest,chord[1+((beat-1)/2)%3]+12,time,0.021,"pipa");
+    if(note)bgmFlute(dest,note,time,stepDur*1.75,0.060);
+  }else if(track.theme==="cyber"){
+    if(beat===0)
+      chord.slice(1).forEach(function(m){
+        bgmNote(dest,m,time,stepDur*15,0.011,{type:"triangle",attack:0.08,sustain:true,filter:2400});
+      });
+    bgmPluck(dest,chord[1+[0,1,2,1][beat%4]]+12,time,beat%4===0?0.027:0.020,"synth");
+    if(beat%2===0)
+      bgmNote(dest,chord[0],time,0.20,0.046,{type:"sawtooth",attack:0.004,filter:900});
+    if(beat%4===0)bgmKick(dest,time,0.105);
+    if(beat===4||beat===12)bgmNoise(dest,time,0.13,0.030,"bandpass",1850,0.8);
+    if(beat%2===1)bgmNoise(dest,time,0.032,0.011,"highpass",7600,0.7);
+    if(note){
+      bgmNote(dest,note,time,0.34,0.034,{type:"sawtooth",attack:0.008,sustain:true,filter:2800});
+      bgmNote(dest,note,time,0.34,0.018,{type:"square",attack:0.008,sustain:true,detune:-8,filter:3600});
+    }
+  }else if(track.theme==="easter"){
+    if(beat===0)bgmNote(dest,chord[0],time,0.85,0.055,{type:"sine",attack:0.01,sustain:true});
+    if(beat===2||beat===4)
+      chord.slice(1).forEach(function(m){bgmPluck(dest,m+12,time,0.016,"celesta");});
+    if(beat===5)bgmPluck(dest,chord[3]+24,time,0.010,"musicbox");
+    if(note)bgmPluck(dest,note,time,0.058,"musicbox");
+  }
+}
+function createBGMTrack(theme,startTime){
+  var gain=audioCtx.createGain();
+  gain.gain.setValueAtTime(0.0001,startTime);
+  gain.gain.setTargetAtTime(1,startTime,0.38);
+  gain.connect(bgmGain);
+  var track={theme:theme,gain:gain,step:0,nextTime:startTime,active:true,removeAt:0};
+  bgmTracks.push(track);
+  return track;
+}
+function fadeOutBGMTrack(track,now){
+  if(!track.active)return;
+  track.active=false;track.removeAt=now+1.9;
+  track.gain.gain.cancelScheduledValues(now);
+  track.gain.gain.setTargetAtTime(0,now,0.38);
 }
 function scheduleBGM(){
   if(!audioCtx)return;
-  var eighth=60/92/2;
-  while(bgmNextTime<audioCtx.currentTime+0.7){
-    scheduleBGMStep(bgmStep,bgmNextTime);
-    bgmNextTime+=eighth;
-    bgmStep=(bgmStep+1)%BGM_MELODY.length;
-  }
+  var now=audioCtx.currentTime;
+  bgmTracks=bgmTracks.filter(function(track){
+    if(!track.active&&now>track.removeAt){
+      try{track.gain.disconnect();}catch(e){}
+      return false;
+    }
+    return true;
+  });
+  bgmTracks.forEach(function(track){
+    if(!track.active)return;
+    var cfg=BGM_TRACKS[track.theme]||BGM_TRACKS.paper;
+    var stepDur=60/cfg.bpm/(cfg.stepsPerBar===16?4:2);
+    if(track.nextTime<now-0.25)track.nextTime=now+0.04;
+    while(track.nextTime<now+0.45){
+      scheduleBGMStep(track,track.step,track.nextTime);
+      track.nextTime+=stepDur;
+      track.step=(track.step+1)%cfg.melody.length;
+    }
+  });
+}
+function applyBGMVolume(){
+  if(!audioCtx||!bgmGain)return;
+  bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  bgmGain.gain.setTargetAtTime(bgmOn?bgmMasterLevel():0,audioCtx.currentTime,0.09);
 }
 function startBGM(){
-  if(!bgmOn||!ensureAudio()||bgmTimer)return;
-  bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
-  bgmGain.gain.setTargetAtTime(0.55,audioCtx.currentTime,0.25);
-  bgmNextTime=Math.max(audioCtx.currentTime+0.08,bgmNextTime);
-  bgmTimer=setInterval(scheduleBGM,200);
+  if(!bgmOn||!audioUnlocked||!ensureAudio())return false;
+  var now=audioCtx.currentTime;
+  bgmGain.gain.cancelScheduledValues(now);
+  bgmGain.gain.setTargetAtTime(bgmMasterLevel(),now,0.25);
+  var current=null;
+  bgmTracks.forEach(function(track){if(track.active)current=track;});
+  if(!bgmTimer||!current||current.theme!==uiTheme){
+    bgmTracks.forEach(function(track){fadeOutBGMTrack(track,now);});
+    createBGMTrack(BGM_TRACKS[uiTheme]?uiTheme:"paper",now+0.05);
+  }
+  if(!bgmTimer)bgmTimer=setInterval(scheduleBGM,100);
   scheduleBGM();
+  return true;
 }
 function stopBGM(){
   if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}
-  if(audioCtx&&bgmGain)bgmGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.12);
+  if(audioCtx&&bgmGain){
+    bgmGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    bgmGain.gain.setTargetAtTime(0,audioCtx.currentTime,0.12);
+  }
+}
+/* 切換風格即時 crossfade 換歌；未互動／音樂關閉嗰陣只記住風格，下次開播用啱嗰首 */
+function switchBGMTheme(theme){
+  if(!bgmOn||!audioUnlocked||!audioCtx||!bgmTimer)return;
+  var current=null;
+  bgmTracks.forEach(function(track){if(track.active)current=track;});
+  if(current&&current.theme===theme)return;
+  var now=audioCtx.currentTime;
+  bgmTracks.forEach(function(track){fadeOutBGMTrack(track,now);});
+  createBGMTrack(BGM_TRACKS[theme]?theme:"paper",now+0.04);
+  scheduleBGM();
 }
 function playDiceSound(){
   if(!sfxOn||!ensureAudio())return;
@@ -2171,11 +2411,17 @@ function updateAudioButtons(){
   if(b){b.classList.toggle("off",!bgmOn);b.setAttribute("aria-pressed",bgmOn?"true":"false");}
   if(x){x.classList.toggle("off",!sfxOn);x.setAttribute("aria-pressed",sfxOn?"true":"false");}
 }
-document.addEventListener("pointerdown",function(){ensureAudio();startBGM();},{passive:true});
-document.addEventListener("keydown",function(){ensureAudio();startBGM();});
+document.addEventListener("pointerdown",function(e){
+  /* 撳音樂開關嗰下交返俾 click 處理，唔好開咗一聲先熄 */
+  if(e.target&&e.target.closest&&e.target.closest("#bgmBtn,#segBgm"))return;
+  audioUnlocked=true;ensureAudio();startBGM();
+},{passive:true});
+document.addEventListener("keydown",function(){
+  audioUnlocked=true;ensureAudio();startBGM();
+});
 document.addEventListener("visibilitychange",function(){
   if(document.hidden)stopBGM();
-  else if(bgmOn)startBGM();
+  else if(bgmOn&&audioUnlocked)startBGM();
 });
 
 /* ============ 棋盤幾何 ============ */
@@ -5942,18 +6188,18 @@ function themeCardsHTML(){
     "<ellipse cx='93' cy='12' rx='5' ry='3.4' transform='rotate(30 93 12)' fill='#f49ac1'/>"+
     "<ellipse cx='89.5' cy='15' rx='1.6' ry='4' fill='#4a3550'/></svg>";
   var cards=[
-    ["paper",paper,"紙藝風格","立體層疊<br>連日夜天氣"],
-    ["classic",classic,"經典風格","平面清爽"],
-    ["festive",festive,"節日風格","聖誕雪地<br>彩燈禮物"],
-    ["cny",cny,"農曆新年","紅金燈籠<br>梅花祥雲"],
-    ["cyber",cyber,"Cyber 風格","霓虹電路<br>全息數字牌"],
-    ["easter",easter,"復活節風格","彩蛋兔仔<br>春花彩虹"]];
+    ["paper",paper,"紙藝風格","立體層疊<br>木琴鋼片琴"],
+    ["classic",classic,"經典風格","平面清爽<br>民謠結他"],
+    ["festive",festive,"節日風格","聖誕雪地<br>鈴鐺雪橇"],
+    ["cny",cny,"農曆新年","紅金燈籠<br>鑼鼓笛子"],
+    ["cyber",cyber,"Cyber 風格","霓虹電路<br>合成器琶音"],
+    ["easter",easter,"復活節風格","彩蛋兔仔<br>春日八音盒"]];
   return "<div class='themecards' id='themeCards'>"+cards.map(function(c){
     return "<button type='button' class='themecard"+(uiTheme===c[0]?" sel":"")+
       "' data-theme='"+c[0]+"' aria-pressed='"+(uiTheme===c[0])+"'>"+c[1]+
       "<span class='tname'>"+c[2]+"</span><span class='tdesc'>"+c[3]+"</span></button>";
   }).join("")+"</div>"+
-  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>即時切換並記住選擇；各玩家可以各自揀風格，唔影響對局同連線。</p>";
+  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>即時切換並記住選擇，BGM 會跟住風格換；各玩家可以各自揀，唔影響對局同連線。</p>";
 }
 function showSettings(){
   var guestNote=mode==="guest"?"<p style='font-size:13px;color:inherit;opacity:.75'>AI 難度同速度由房主決定。</p>":"";
@@ -5973,6 +6219,13 @@ function showSettings(){
     "<label>背景音樂 / 音效</label>"+segRowHTML("segBgm",
       [["on","音樂開"],["off","音樂關"]],bgmOn?"on":"off")+
     segRowHTML("segSfx",[["on","音效開"],["off","音效關"]],sfxOn?"on":"off")+
+    "<label for='setBgmVol'>背景音樂音量</label>"+
+    "<div class='volrow'><span aria-hidden='true'>細</span>"+
+    "<input type='range' id='setBgmVol' min='0' max='100' step='1' value='"+
+      Math.round(bgmVolume*100)+"' aria-label='背景音樂音量'>"+
+    "<span aria-hidden='true'>大</span>"+
+    "<output id='setBgmVolVal' for='setBgmVol'>"+Math.round(bgmVolume*100)+"%</output></div>"+
+    "<p style='font-size:13px;color:inherit;opacity:.75'>每種風格有唔同 BGM，切換風格即時換歌；音樂開關同音量會記喺呢部機。</p>"+
     "<div class='btns'><button class='btn-alt' id='setStats'>對局統計</button>"+
     "<button class='btn-alt' id='setSave'>存檔／續局</button></div>"+
     "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>"+
@@ -6009,8 +6262,14 @@ function showSettings(){
   bindSegRow("segVib",function(v){vibrateOn=v==="on";savePrefs();if(vibrateOn)playAlertSound();});
   bindSegRow("segBgm",function(v){
     bgmOn=v==="on";savePrefs();updateAudioButtons();
-    if(bgmOn){ensureAudio();startBGM();}else stopBGM();
+    if(bgmOn){audioUnlocked=true;ensureAudio();startBGM();}else stopBGM();
   });
+  document.getElementById("setBgmVol").oninput=function(e){
+    bgmVolume=clampBGMVolume(Number(e.target.value)/100,bgmVolume);
+    document.getElementById("setBgmVolVal").textContent=Math.round(bgmVolume*100)+"%";
+    savePrefs();
+    if(bgmOn){audioUnlocked=true;ensureAudio();startBGM();applyBGMVolume();}
+  };
   bindSegRow("segSfx",function(v){sfxOn=v==="on";savePrefs();updateAudioButtons();});
   document.getElementById("setStats").onclick=showStats;
   document.getElementById("setSave").onclick=showSaveModal;
@@ -6022,7 +6281,7 @@ function buildSavePayload(){
     myIndex:myIndex,myName:myName,clientId:ensureClientId(),
     onlineStarted:onlineStarted,lobbyPlayers:lobbyPlayers,
     prefs:{aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,afkEnabled:afkEnabled,
-      vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn},
+      vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,bgmVolume:bgmVolume},
     S:S};
 }
 function encodeSave(){
@@ -6097,7 +6356,10 @@ function resumeFromPayload(payload){
     vibrateOn=payload.prefs.vibrateOn!==false;
     bgmOn=payload.prefs.bgmOn!==false;
     sfxOn=payload.prefs.sfxOn!==false;
+    bgmVolume=clampBGMVolume(payload.prefs.bgmVolume,bgmVolume);
     updateAudioButtons();
+    if(bgmOn){if(audioUnlocked){ensureAudio();startBGM();applyBGMVolume();}}
+    else stopBGM();
   }
   myName=escName(payload.myName)||myName;
   if(payload.clientId)myClientId=payload.clientId;
@@ -6848,9 +7110,9 @@ function showHelp(){
     "<tr><td>城市</td><td>"+costText(COSTS.city)+"（2 小麥+3 礦石，升級村莊）</td></tr>"+
     "<tr><td>發展卡</td><td>"+costText(COSTS.dev)+"（羊毛+小麥+礦石）</td></tr></table>"+
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
-    "<p><b>風格：</b>⚙ 設定入面可以即時切換五種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）。各玩家可以各自揀，唔影響對局同連線。</p>"+
+     "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
-    "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效。</p>"+
+     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同原創 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕鈴鐺雪橇、農曆新年鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
 }
 document.getElementById("helpBtn").onclick=showHelp;
@@ -6881,7 +7143,7 @@ document.getElementById("newBtn").onclick=function(){
 document.getElementById("tradeBtn").onclick=openTrade;
 document.getElementById("bgmBtn").onclick=function(){
   bgmOn=!bgmOn;savePrefs();updateAudioButtons();
-  if(bgmOn){ensureAudio();startBGM();toast("背景音樂開");}
+  if(bgmOn){audioUnlocked=true;ensureAudio();startBGM();toast("背景音樂開");}
   else{stopBGM();toast("背景音樂關");}
 };
 document.getElementById("sfxBtn").onclick=function(){
