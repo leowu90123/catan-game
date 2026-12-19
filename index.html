@@ -1062,7 +1062,7 @@
   .sheet-body:last-child{padding-bottom:16px}
   .sheet-foot{flex:none;padding:10px 14px 12px}
   .sheet-foot .btns{margin-top:0}
-  .toast{z-index:110} /* dialog 最高；toast 唔阻撳但唔蓋 dialog */
+  .toast{z-index:130} /* toast 浮喺 dialog 之上（pointer-events:none 唔阻撳），設定入面切風格都即刻見到曲名 */
   .tradefly{z-index:40}
   body.modal-open{overflow:hidden}
   @media (max-width:959px){
@@ -1600,7 +1600,7 @@ var firstDrawTimer = null, firstDrawInterval = null;
 var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v18";   // v18：裝飾帶／圖釘唔再遮骰仔同面板內容；聖誕 BGM 改《鈴鐺響叮噹》公有領域旋律合成；連線協議不變，同 v9–v17 可以一齊玩
+var GAME_VERSION = "v19";   // v19：農曆新年 BGM 改原創《新年祝福》賀年旋律（笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）；連線協議不變，同 v9–v18 可以一齊玩
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
 var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格",cny:"農曆新年風格",cyber:"Cyber 風格",easter:"復活節風格"};
 var THEME_KEYS = ["paper","classic","festive","cny","cyber","easter"];
@@ -1662,7 +1662,7 @@ function applyTheme(v,announce){
   if(typeof switchBGMTheme==="function")switchBGMTheme(v);
   if(typeof applySky==="function")applySky();
   if(S)render();
-  if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"《鈴鐺響叮噹》BGM",cny:"鑼鼓笛子 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
+  if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"《鈴鐺響叮噹》BGM",cny:"新年祝福 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
 }
 function saveSession(){
   if(mode==="ai"||!roomCode)return;
@@ -2065,7 +2065,8 @@ function pips(n){return 6-Math.abs(7-n);}
 
 /* ============ 音效：六種風格 BGM + 骰仔聲（WebAudio 即時合成，唔使外部檔案） ============
    每種風格一首循環：紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》公有領域旋律（鈴鐺合成）、
-   農曆新年五聲音階鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒。
+   農曆新年原創《新年祝福》賀年旋律（笛子／嗩吶主旋律、鑼鼓鈸節奏、鞭炮點綴）、
+   Cyber 合成器琶音、復活節春日八音盒。
    切換風格嗰陣新舊兩首 crossfade；第一次互動先開始播，符合手機自動播放限制。 */
 var audioCtx=null,bgmGain=null,sfxGain=null,noiseBuffer=null;
 var bgmOn=true,sfxOn=true,bgmVolume=0.7,bgmTimer=null,lastDiceSoundAt=0;
@@ -2194,6 +2195,61 @@ function bgmGong(dest,time,vol){
       {type:"sine",attack:0.012});
   });
 }
+/* 嗩吶感主旋律：鋸齒波經帶通＋低通塑形，起音輕輕滑入、尾段加顫音，
+   音量壓低避免刺耳；同笛子疊奏就係賀年歌嗰種熱鬧高亢感 */
+function bgmSuona(dest,midi,time,dur,vol){
+  var freq=midiFreq(midi);
+  var osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+  var bp=audioCtx.createBiquadFilter(),lp=audioCtx.createBiquadFilter();
+  osc.type="sawtooth";
+  osc.frequency.setValueAtTime(freq*0.982,time);
+  osc.frequency.exponentialRampToValueAtTime(freq,time+Math.min(0.07,dur*0.3));
+  bp.type="bandpass";bp.frequency.value=Math.min(2600,freq*2.2);bp.Q.value=0.65;
+  lp.type="lowpass";lp.frequency.value=3400;lp.Q.value=0.4;
+  var attack=Math.min(0.035,dur*0.25),release=Math.min(0.09,dur*0.3);
+  g.gain.setValueAtTime(0.0001,time);
+  g.gain.exponentialRampToValueAtTime(Math.max(vol,0.0002),time+attack);
+  g.gain.setValueAtTime(Math.max(vol,0.0002),Math.max(time+attack,time+dur-release));
+  g.gain.exponentialRampToValueAtTime(0.0001,time+dur);
+  var lfo=audioCtx.createOscillator(),lfoGain=audioCtx.createGain();
+  lfo.type="sine";lfo.frequency.value=5.6;
+  lfoGain.gain.setValueAtTime(0,time);
+  lfoGain.gain.linearRampToValueAtTime(freq*0.008,time+Math.min(0.3,dur*0.7));
+  lfo.connect(lfoGain);lfoGain.connect(osc.frequency);
+  osc.connect(bp);bp.connect(lp);lp.connect(g);g.connect(dest);
+  osc.start(time);osc.stop(time+dur+0.06);
+  lfo.start(time);lfo.stop(time+dur+0.06);
+  bgmNote(dest,midi+12,time,dur,vol*0.16,{type:"triangle",attack:0.03,sustain:true,filter:4200});
+}
+/* 笛子感：主音＋笛膜嗡聲（高八度弱泛音）＋少少氣聲 */
+function bgmDizi(dest,midi,time,dur,vol){
+  bgmFlute(dest,midi,time,dur,vol);
+  bgmNote(dest,midi+19,time,dur*0.92,vol*0.07,{type:"triangle",attack:0.045,sustain:true});
+  bgmNoise(dest,time+0.01,Math.min(dur,0.32),vol*0.10,"bandpass",midiFreq(midi)*3,1.4);
+}
+/* 鈸：大鈸長鳴（crash）／小鈸短促（chick），金屬泛音＋高通噪聲 */
+function bgmCymbal(dest,time,vol,long){
+  bgmNoise(dest,time,long?0.85:0.16,vol,"highpass",5200,0.6);
+  [5230,7140,9370].forEach(function(freq,i){
+    bgmOsc(dest,freq,time,(long?0.7:0.14)-i*0.03,vol*[0.5,0.34,0.2][i],
+      {type:"sine",attack:0.001});
+  });
+}
+/* 堂鼓／板鼓：有音高嘅鼓皮聲，敲出賀年鑼鼓嘅花點 */
+function bgmTanggu(dest,time,vol,high){
+  bgmOsc(dest,high?392:294,time,0.16,vol,{type:"sine",attack:0.002,freqEnd:high?196:147});
+  bgmNoise(dest,time,0.05,vol*0.35,"bandpass",high?1500:1050,1.0);
+}
+/* 鞭炮點綴：一串細碎爆聲由密到疏，只喺樂句開頭／結尾輕輕出現，唔搶旋律 */
+function bgmFirecrackers(dest,time,vol,count,span){
+  for(var i=0;i<count;i++){
+    var at=time+span*Math.pow(i/count,1.35)+Math.random()*0.035;
+    var v=vol*(0.55+Math.random()*0.75)*(1-i/(count*1.6));
+    bgmNoise(dest,at,0.035+Math.random()*0.03,v,"highpass",3400,0.7);
+    if(i%5===0)bgmOsc(dest,210+Math.random()*90,at,0.07,v*0.5,
+      {type:"triangle",attack:0.001,freqEnd:110});
+  }
+}
 /* 和弦格式 [低音, 和弦音1, 和弦音2, 和弦音3]；旋律 0 代表休止 */
 var BGM_TRACKS={
   paper:{bpm:96,stepsPerBar:8,
@@ -2226,13 +2282,22 @@ var BGM_TRACKS={
             76,0,79,0,72,0,74,0, 76,0,0,0,0,0,0,0,
             77,0,77,0,77,0,77,0, 77,0,76,0,76,0,76,0,
             79,0,79,0,77,0,74,0, 72,0,0,0,0,0,0,0]},
-  cny:{bpm:104,stepsPerBar:8,
-    chords:[[50,54,57,62],[47,50,54,57],[43,47,50,55],[45,52,57,62],
-            [50,54,57,62],[47,50,54,57],[40,52,55,59],[45,52,57,62]],
-    melody:[74,78,81,78,76,0,74,0, 71,74,78,0,81,0,78,76,
-            78,76,74,71,74,0,76,0, 81,0,83,81,78,76,74,0,
-            78,0,81,0,86,0,83,81, 83,81,78,76,74,0,71,0,
-            76,78,81,0,83,0,81,78, 81,78,76,74,71,0,74,0]},
+  /* 農曆新年：《新年祝福》原創賀年旋律，D 大調五聲音階、16 小節起承轉合，
+     唔複製任何受版權保護嘅賀年歌旋律或錄音編曲；笛子／嗩吶主旋律＋
+     鑼鼓鈸節奏＋鞭炮點綴，全部即時合成。0 代表延音／休止，長音會唱足。 */
+  cny:{bpm:118,stepsPerBar:8,
+    chords:[[50,54,57,62],[50,54,57,62],[43,47,50,55],[45,52,57,61],
+            [50,54,57,62],[43,47,50,55],[45,52,57,61],[50,54,57,62],
+            [43,47,50,55],[50,54,57,62],[43,47,50,55],[45,52,57,61],
+            [50,54,57,62],[43,47,50,55],[45,52,57,61],[50,54,57,62]],
+    melody:[69,0,74,76,78,0,76,74, 76,78,81,0,78,76,74,0,
+            69,0,74,76,78,81,83,81, 78,76,74,0,69,0,0,0,
+            81,0,83,81,78,0,76,78, 81,83,86,0,83,81,78,0,
+            76,78,81,78,76,74,76,0, 74,0,0,0,74,76,78,0,
+            86,0,83,81,83,0,81,78, 81,0,78,76,78,0,0,0,
+            86,0,83,81,83,0,86,83, 78,76,74,0,76,0,0,0,
+            81,83,86,83,81,78,81,0, 83,81,78,76,74,76,78,0,
+            81,0,83,0,86,0,83,81, 78,76,74,0,74,0,0,0]},
   cyber:{bpm:112,stepsPerBar:16,
     chords:[[45,57,60,64],[41,53,57,60],[48,52,55,60],[43,50,55,59],
             [45,57,60,64],[41,53,57,60],[48,52,55,60],[43,50,55,59]],
@@ -2286,19 +2351,48 @@ function scheduleBGMStep(track,step,time){
       bgmNote(dest,note,time,0.60,0.016,{type:"triangle",attack:0.012,sustain:true});
     }
   }else if(track.theme==="cny"){
+    /* 《新年祝福》：鑼鼓鈸打賀年節奏，琵琶／揚琴式撥弦伴奏，
+       笛子唱主句、嗩吶喺副歌同結尾加入；鞭炮只喺開頭、副歌同收尾點綴 */
+    var phraseStart=(bar%4===0),chorus=(bar>=8);
     if(beat===0){
-      bgmNote(dest,chord[0],time,0.8,0.072,{type:"sine",attack:0.008});
-      bgmKick(dest,time,bar===0||bar===4?0.10:0.065);
-      if(bar===0||bar===4)bgmGong(dest,time,0.042);
-      if(bar===4)bgmNoise(dest,time,0.38,0.013,"highpass",5200,0.7);
+      bgmNote(dest,chord[0],time,0.85,0.070,{type:"sine",attack:0.008});
+      bgmKick(dest,time,phraseStart?0.105:0.072);
+      /* 笙感長和弦墊底，令賀年味厚身啲 */
+      chord.slice(1).forEach(function(m){
+        bgmNote(dest,m+12,time,stepDur*7.5,0.009,
+          {type:"triangle",attack:0.09,sustain:true,filter:2200});
+      });
+      if(phraseStart)bgmGong(dest,time,bar===0?0.040:0.030);
+      if(bar===0||bar===8)bgmFirecrackers(dest,time+0.02,0.013,16,0.85);
+      if(bar===15)bgmFirecrackers(dest,time+stepDur*2,0.011,12,0.7);
     }
-    if(beat===4)bgmKick(dest,time,0.055);
-    if(beat===2||beat===6){
-      bgmOsc(dest,840,time,0.09,0.026,{type:"triangle",attack:0.002,freqEnd:610});
-      bgmNoise(dest,time,0.045,0.010,"bandpass",2400,1.1);
+    if(beat===4){
+      bgmNote(dest,chord[0]+7,time,0.6,0.046,{type:"sine",attack:0.008});
+      bgmKick(dest,time,0.060);
     }
-    if(beat%2===1)bgmPluck(dest,chord[1+((beat-1)/2)%3]+12,time,0.021,"pipa");
-    if(note)bgmFlute(dest,note,time,stepDur*1.75,0.060);
+    /* 鈸：二、四拍小鈸短促，樂句尾大鈸長鳴 */
+    if(beat===2||beat===6)bgmCymbal(dest,time,chorus?0.014:0.011,false);
+    if(beat===6&&bar%4===3)bgmCymbal(dest,time,0.016,true);
+    /* 堂鼓花點：切分敲擊推住旋律行，結尾小節加鼓花收束 */
+    if(beat===3)bgmTanggu(dest,time,0.040,true);
+    if(beat===7)bgmTanggu(dest,time,0.034,false);
+    if(bar===15&&(beat===5||beat===7))bgmTanggu(dest,time+stepDur/2,0.030,true);
+    if(beat===6&&phraseStart)bgmGong(dest,time,0.016);
+    /* 撥弦伴奏：五聲音階琶音，副歌加密 */
+    if(beat%2===1)bgmPluck(dest,chord[1+((beat-1)/2)%3]+12,time,0.020,"pipa");
+    if(chorus&&beat%2===0&&beat>0)
+      bgmPluck(dest,chord[1+(beat/2)%3]+24,time,0.009,"pipa");
+    if(note){
+      /* 長音唱足到下一個音，唔會斷截；上限四步避免拖太長 */
+      var hold=1;
+      while(hold<4&&!cfg.melody[(step+hold)%cfg.melody.length])hold++;
+      var dur=stepDur*(hold+0.72);
+      bgmDizi(dest,note,time,dur,chorus?0.046:0.052);
+      if(bar>=4)bgmSuona(dest,note,time,dur,chorus?0.026:0.017);
+      /* 句尾加個輕輕嘅笛子裝飾音，賀年歌嗰種靈活感 */
+      if(hold>=3&&bar%4===3&&bar<15)
+        bgmDizi(dest,note+2,time+stepDur*2.5,stepDur*0.9,0.020);
+    }
   }else if(track.theme==="cyber"){
     if(beat===0)
       chord.slice(1).forEach(function(m){
@@ -6225,7 +6319,7 @@ function themeCardsHTML(){
     ["paper",paper,"紙藝風格","立體層疊<br>木琴鋼片琴"],
     ["classic",classic,"經典風格","平面清爽<br>民謠結他"],
     ["festive",festive,"節日風格","聖誕雪地<br>鈴鐺響叮噹"],
-    ["cny",cny,"農曆新年","紅金燈籠<br>鑼鼓笛子"],
+    ["cny",cny,"農曆新年","紅金燈籠<br>新年祝福"],
     ["cyber",cyber,"Cyber 風格","霓虹電路<br>合成器琶音"],
     ["easter",easter,"復活節風格","彩蛋兔仔<br>春日八音盒"]];
   return "<div class='themecards' id='themeCards'>"+cards.map(function(c){
@@ -7146,7 +7240,7 @@ function showHelp(){
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
      "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
-     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年鑼鼓笛子、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
+     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
 }
 document.getElementById("helpBtn").onclick=showHelp;
