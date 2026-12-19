@@ -2,7 +2,8 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 停用瀏覽器雙按／捏合放大成頁（影響落子）；棋盤內雙擊／雙指縮放由遊戲自己處理 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:,">
 <title>卡坦手機遊戲原型</title>
@@ -11,8 +12,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="window.__peerScriptFailed=true"></script>
 <style>
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;overscroll-behavior-y:none}
+  /* touch-action:manipulation 停用雙按放大（保留捲動）；棋盤 .boardwrap 另設 none、
+     彈窗 .sheet-body 另設 pan-y，兩者權重較高，唔受呢度影響 */
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  html,body{margin:0;padding:0;overscroll-behavior-y:none;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{
     font-family:"Noto Sans TC",system-ui,sans-serif;color:#f4ecd9;
     background:
@@ -166,10 +169,12 @@
   @keyframes floatgain{0%{opacity:0;transform:translateY(6px)}18%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
   @media (prefers-reduced-motion:reduce){.floatgain{animation:none}.prodhl{animation:none;opacity:.4}}
   .pendingring{animation:pulse 1s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+  /* 輸入控件字體至少 16px，iOS 聚焦嗰陣先唔會自動放大成頁 */
+  .sheet input,.sheet select,.sheet textarea{font-size:16px}
   .sheet select{width:100%;background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.3);border-radius:11px;
-    color:#fff;font-size:15px;padding:10px 12px;font-family:inherit}
+    color:#fff;padding:10px 12px;font-family:inherit}
   .sheet textarea{width:100%;background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.3);border-radius:11px;
-    color:#fff;font-size:12px;padding:10px;font-family:monospace;resize:vertical}
+    color:#fff;padding:10px;font-family:monospace;resize:vertical}
   .sheet textarea:focus{outline:2px solid #f2c14e;border-color:transparent}
   .segrow{display:flex;gap:6px;margin:6px 0}
   .segrow button{flex:1;border-radius:11px;border:2px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);
@@ -347,6 +352,16 @@
 
 <script>
 "use strict";
+/* ============ 停用瀏覽器雙按／捏合放大成頁 ============
+   棋盤內雙擊放大／還原、雙指捏合、拖動同 ＋／－／⟲ 按鈕係遊戲自己嘅縮放，
+   由 initBoardGestures 用 pointer 事件處理，唔受呢度影響：
+   - dblclick 只 preventDefault（唔 stopPropagation），棋盤嗰個 handler 照行；
+   - iOS Safari 嘅 gesturestart/gesturechange 係頁面捏合放大，攔截佢，
+     棋盤捏合行 pointer 事件＋touch-action:none，照常運作。 */
+document.addEventListener("dblclick",function(e){e.preventDefault();});
+["gesturestart","gesturechange","gestureend"].forEach(function(type){
+  document.addEventListener(type,function(e){e.preventDefault();},{passive:false});
+});
 /* ============ 基本資料 ============ */
 var RES = {
   wood:{name:"木材",color:"#2e7d46",tile:"森林"},
@@ -427,7 +442,7 @@ var afkSignature = "", afkDeadlineAt = 0, afkResetFlag = false;
 var urlRoomCode = "", lastQuickAt = {};
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v9";
+var GAME_VERSION = "v10";   // v10：停用瀏覽器雙按放大；連線協議不變，同 v9 可以一齊玩
 var PROTOCOL_VERSION = 2;   // 舊版冇協議編號，入房握手會俾房主擋住並提示重新整理
 var PREFS_KEY = "mumu-catan-prefs-v1";
 var AUTOSAVE_KEY = "mumu-catan-autosave-v1";
