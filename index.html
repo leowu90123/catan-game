@@ -309,7 +309,7 @@
     .overlay{align-items:center}.sheet{border-radius:20px;border-bottom:1.5px solid rgba(242,193,78,.4);max-height:calc(100dvh - 40px)}
   }
 
-  /* ============ Paper craft 紙藝風格（覆蓋層，只改視覺） ============
+  /* ============ 紙藝風格（覆蓋層，只改視覺） ============
      暖奶油紙底＋紙紋、紙卡面板連和紙膠紙同虛線縫邊、剪紙棋盤。
      呢層只改顏色／背景／邊框／陰影／輕微旋轉，唔改版面尺寸，
      所以手機一版過同桌面雙欄排版維持不變。 */
@@ -1199,7 +1199,7 @@ var urlRoomCode = "", lastQuickAt = {};
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
 var GAME_VERSION = "v16";   // v16：手機底部面板壓縮＋棋盤放大一版過、紀錄抽屜、popup 置中唔俾 tab bar 遮；連線協議不變，同 v9–v15 可以一齊玩
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 v10 | festive 節日；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
-var THEME_LABEL = {paper:"Paper Craft 紙藝",classic:"經典風格",festive:"節日風格"};
+var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格"};
 var PROTOCOL_VERSION = 2;   // 舊版冇協議編號，入房握手會俾房主擋住並提示重新整理
 var PREFS_KEY = "mumu-catan-prefs-v1";
 var AUTOSAVE_KEY = "mumu-catan-autosave-v1";
@@ -4884,7 +4884,7 @@ function themeCardsHTML(){
     "<circle cx='27' cy='24' r='1.8' fill='#d64541'/><circle cx='33' cy='28' r='1.8' fill='#f2c14e'/><circle cx='30' cy='12' r='2.2' fill='#f2c14e'/>"+
     "<rect x='57' y='25' width='12' height='10' rx='1.5' fill='#c0392b'/><path d='M63 25 V35 M57 30 H69' stroke='#f2c14e' stroke-width='2.4'/></svg>";
   var cards=[
-    ["paper",paper,"Paper Craft","紙藝立體層疊<br>連日夜天氣"],
+    ["paper",paper,"紙藝風格","立體層疊<br>連日夜天氣"],
     ["classic",classic,"經典風格","平面清爽"],
     ["festive",festive,"節日風格","聖誕雪地<br>彩燈禮物"]];
   return "<div class='themecards' id='themeCards'>"+cards.map(function(c){
@@ -5776,7 +5776,7 @@ function showHelp(){
     "<tr><td>城市</td><td>"+costText(COSTS.city)+"（2 小麥+3 礦石，升級村莊）</td></tr>"+
     "<tr><td>發展卡</td><td>"+costText(COSTS.dev)+"（羊毛+小麥+礦石）</td></tr></table>"+
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
-    "<p><b>風格：</b>⚙ 設定入面可以即時切換三種風格並記住選擇——Paper Craft 紙藝（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪，村莊小屋掛燈飾）。各玩家可以各自揀，唔影響對局同連線。</p>"+
+    "<p><b>風格：</b>⚙ 設定入面可以即時切換三種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪，村莊小屋掛燈飾）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
     "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
