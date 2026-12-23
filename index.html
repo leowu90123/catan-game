@@ -371,7 +371,7 @@
   .modecard .mic{flex:none;width:30px;height:30px;border-radius:10px;display:flex;
     align-items:center;justify-content:center;background:rgba(120,90,50,.14);color:#7a5a28}
   .modecard.sel .mic{background:rgba(201,147,39,.3);color:#8a5f10}
-  .modecard .mic svg{width:20px;height:20px}
+  .modecard .mic svg{width:20px;height:20px;display:block}
   .modecard .mbody{min-width:0}
   .modecard b{display:block;font-size:14px;white-space:nowrap}
   .modecard .mtag{display:block;font-size:11px;opacity:.78;white-space:nowrap;
@@ -1743,7 +1743,7 @@
   .helpwin .helpic{width:52px;height:52px;background:rgba(255,255,255,.55);color:#a86a12}
   .helpwin b{font-size:21px;font-weight:900;line-height:1.25;display:block}
   .helpwin span.sub{font-size:13.5px;font-weight:700;opacity:.85;line-height:1.4;display:block}
-  .helpic{flex:none;width:48px;height:48px;border-radius:50%;
+  .helpic{flex:none;width:48px;height:48px;border-radius:50%;line-height:0;
     display:flex;align-items:center;justify-content:center;
     background:rgba(160,120,60,.14)}
   .helpic svg{width:29px;height:29px;display:block}
@@ -1754,7 +1754,8 @@
   .helpstep .helpic{width:44px;height:44px;margin:0 auto 5px}
   .helpstep .helpic svg{width:26px;height:26px}
   .helpstep b{display:block;font-size:14.5px;font-weight:900;line-height:1.3}
-  .helpstep span{display:block;font-size:11px;font-weight:700;opacity:.75;line-height:1.35;margin-top:2px}
+  /* 唔好用 .helpstep span：會蓋過 .helpic 嘅 display:flex，圖示跌去圓圈左上角 */
+  .helpstep>span:not(.helpic){display:block;font-size:11px;font-weight:700;opacity:.75;line-height:1.35;margin-top:2px}
   .helparrow{flex:none;align-self:center;font-size:15px;font-weight:900;opacity:.55;padding:0 1px}
   .helpcards{display:flex;flex-direction:column;gap:9px;margin:0 0 12px}
   .helpcard{display:flex;align-items:center;gap:13px;border-radius:16px;
