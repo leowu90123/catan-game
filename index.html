@@ -361,30 +361,32 @@
   .commodities{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
   /* 模式揀選：細卡格仔，兩欄一版見晒五個模式，唔使碌 */
   .modecards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
-  .modecard{position:relative;display:flex;gap:8px;align-items:center;text-align:left;min-width:0;overflow:hidden;
+  .modecard{position:relative;display:flex;gap:6px;align-items:center;text-align:left;min-width:0;overflow:hidden;
     border-radius:13px;border:2px solid rgba(150,115,60,.35);
-    background:rgba(255,255,255,.45);color:inherit;padding:8px 26px 8px 8px;
+    background:rgba(255,255,255,.45);color:inherit;padding:8px 40px 8px 8px;
     line-height:1.3;cursor:pointer;min-height:58px}
   .modecard.wide{grid-column:1/3}
   .modecard.sel{border-color:#c99327;background:linear-gradient(180deg,#ffedb5,#ffe39a);
     box-shadow:0 0 0 2px rgba(217,164,65,.55),0 3px 8px rgba(160,110,30,.25)}
-  .modecard .mic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;
+  .modecard .mic{flex:none;width:30px;height:30px;border-radius:10px;display:flex;
     align-items:center;justify-content:center;background:rgba(120,90,50,.14);color:#7a5a28}
   .modecard.sel .mic{background:rgba(201,147,39,.3);color:#8a5f10}
-  .modecard .mic svg{width:22px;height:22px}
+  .modecard .mic svg{width:20px;height:20px}
   .modecard .mbody{min-width:0}
-  .modecard b{display:block;font-size:14.5px;white-space:nowrap}
-  .modecard .mtag{display:block;font-size:11.5px;opacity:.78;white-space:nowrap;
+  .modecard b{display:block;font-size:14px;white-space:nowrap}
+  .modecard .mtag{display:block;font-size:11px;opacity:.78;white-space:nowrap;
     overflow:hidden;text-overflow:ellipsis}
   .modecard .mbadges{display:flex;gap:4px;margin-top:3px}
-  .modecard .mbadge{font-size:10.5px;font-weight:900;padding:1px 6px;border-radius:999px;
+  .modecard .mbadge{font-size:10px;font-weight:900;padding:1px 5px;border-radius:999px;
     background:rgba(120,90,50,.16);white-space:nowrap}
   .modecard.sel .mbadge{background:rgba(201,147,39,.35)}
-  .modecard .mcheck{display:none;position:absolute;right:6px;bottom:6px;width:19px;height:19px;
+  /* ✓ 固定左上角，唔好放右下遮住「★分數／人數」徽章 */
+  .modecard .mcheck{display:none;position:absolute;left:4px;top:4px;z-index:2;width:19px;height:19px;
     border-radius:50%;background:#c99327;color:#fff;font-size:12px;font-weight:900;
+    border:2px solid #fffdf6;box-shadow:0 1px 4px rgba(90,60,10,.35);
     align-items:center;justify-content:center;line-height:1}
   .modecard.sel .mcheck{display:flex}
-  .modecard .mhelp{position:absolute;right:5px;top:5px;width:22px;height:22px;min-height:22px;aspect-ratio:1;flex:none;border:none;
+  .modecard .mhelp{position:absolute;right:8px;top:5px;width:22px;height:22px;min-height:22px;aspect-ratio:1;flex:none;border:none;
     border-radius:50%;background:rgba(120,90,50,.18);color:inherit;font-size:12.5px;
     font-weight:900;line-height:1;padding:0;cursor:pointer}
   .modecard:focus-visible{outline:2.5px dashed #d9a441;outline-offset:2px}
@@ -1592,6 +1594,428 @@
   body[data-theme="cyber"] .sky-stars{opacity:.55}
   .paper-waves{opacity:.3}
 
+  /* ============ v25：分頁／按鈕對比（六風格選中・未選中・停用） ============
+     根源：「建設」分頁選中係黃底，但字色 color:inherit 跟主題走——
+     經典／Cyber 深色主題繼承淺字，變黃底白字睇唔到。模式卡選中同理。
+     修法：每個分頁／卡／掣嘅底色同字色成對寫死，唔再靠繼承估；
+     淺底必配深字、深底必配淺字。停用唔再靠低透明度沖淡到睇唔到，
+     改用睇得清嘅灰調底＋足夠深／淺嘅字。 */
+
+  /* ---- 面板分頁（建設／船隻航線／騎士・升級） ---- */
+  .paneltabs button{background:#f1e2c0;color:#4a3826;
+    box-shadow:inset 0 0 0 1.5px rgba(160,120,60,.55)}
+  .paneltabs button.sel{background:linear-gradient(180deg,#ffe9a8,#f7d774);color:#3d2c12;
+    box-shadow:0 2px 0 #b57f24,inset 0 0 0 1.5px rgba(160,110,30,.6)}
+  body[data-theme="classic"] .paneltabs button{background:rgba(255,255,255,.10);color:#f3ead2;
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+  body[data-theme="classic"] .paneltabs button.sel{
+    background:linear-gradient(180deg,#ffe9a8,#f7d774);color:#3d2c12;
+    box-shadow:0 2px 0 #b57f24,inset 0 0 0 1.5px rgba(160,110,30,.6)}
+  body[data-theme="cyber"] .paneltabs button{background:rgba(34,211,238,.10);color:#d9f6ff;
+    box-shadow:inset 0 0 0 1.5px rgba(34,211,238,.5)}
+  body[data-theme="cyber"] .paneltabs button.sel{
+    background:linear-gradient(180deg,#67e8f9,#22d3ee);color:#06202e;
+    box-shadow:0 0 14px rgba(34,211,238,.55),inset 0 0 0 1.5px rgba(6,32,46,.35)}
+  body[data-theme="festive"] .paneltabs button{background:#f3e3bd;color:#43301e;
+    box-shadow:inset 0 0 0 1.5px rgba(176,48,36,.45)}
+  body[data-theme="festive"] .paneltabs button.sel{
+    background:linear-gradient(180deg,#ffe9a8,#f7d774);color:#43301e;
+    box-shadow:0 2px 0 #b57f24,inset 0 0 0 1.5px rgba(176,48,36,.55)}
+  body[data-theme="cny"] .paneltabs button{background:#f7e3b8;color:#4a2410;
+    box-shadow:inset 0 0 0 1.5px rgba(192,39,45,.45)}
+  body[data-theme="cny"] .paneltabs button.sel{
+    background:linear-gradient(180deg,#ffe9a8,#f7d774);color:#4a2410;
+    box-shadow:0 2px 0 #b57f24,inset 0 0 0 1.5px rgba(192,39,45,.55)}
+  body[data-theme="easter"] .paneltabs button{background:#fdeef4;color:#4a3550;
+    box-shadow:inset 0 0 0 1.5px rgba(231,84,140,.5)}
+  body[data-theme="easter"] .paneltabs button.sel{
+    background:linear-gradient(180deg,#ffd6e8,#f9a8c9);color:#4a1f38;
+    box-shadow:0 2px 0 #d97ba6,inset 0 0 0 1.5px rgba(180,60,110,.55)}
+
+  /* ---- 模式卡（未選中／選中） ---- */
+  .modecard{background:#fffdf6;color:#4a3826}
+  .modecard.sel{background:linear-gradient(180deg,#ffedb5,#ffe39a);color:#3d2c12}
+  .modecard .mtag{opacity:.85}
+  body[data-theme="classic"] .modecard{background:rgba(255,255,255,.08);color:#f3ead2;
+    border-color:rgba(255,255,255,.28)}
+  body[data-theme="classic"] .modecard .mic{background:rgba(242,193,78,.18);color:#f2c14e}
+  body[data-theme="classic"] .modecard .mbadge{background:rgba(255,255,255,.16);color:#f3ead2}
+  body[data-theme="classic"] .modecard.sel{
+    background:linear-gradient(180deg,#ffedb5,#ffe39a);color:#3d2c12;border-color:#c99327}
+  body[data-theme="classic"] .modecard.sel .mic{background:rgba(201,147,39,.3);color:#8a5f10}
+  body[data-theme="classic"] .modecard.sel .mbadge{background:rgba(201,147,39,.35);color:#3d2c12}
+  body[data-theme="cyber"] .modecard{background:rgba(10,22,44,.9);color:#d9f6ff;
+    border-color:rgba(34,211,238,.4)}
+  body[data-theme="cyber"] .modecard .mic{background:rgba(34,211,238,.14);color:#22d3ee}
+  body[data-theme="cyber"] .modecard .mbadge{background:rgba(34,211,238,.16);color:#d9f6ff}
+  body[data-theme="cyber"] .modecard.sel{
+    background:linear-gradient(180deg,#a5f3fc,#67e8f9);color:#06202e;border-color:#22d3ee}
+  body[data-theme="cyber"] .modecard.sel .mic{background:rgba(6,32,46,.14);color:#0e4a5e}
+  body[data-theme="cyber"] .modecard.sel .mbadge{background:rgba(6,32,46,.16);color:#06202e}
+  body[data-theme="cyber"] .modecard.sel .mcheck{background:#0e7490;color:#fff}
+  body[data-theme="festive"] .modecard{background:#fff8ea;color:#43301e}
+  body[data-theme="festive"] .modecard.sel{background:linear-gradient(180deg,#ffedb5,#ffe39a);color:#43301e}
+  body[data-theme="cny"] .modecard{background:#fff6df;color:#4a2410}
+  body[data-theme="cny"] .modecard.sel{background:linear-gradient(180deg,#ffedb5,#ffe39a);color:#4a2410}
+  body[data-theme="easter"] .modecard{background:#fffaf5;color:#4a3550}
+  body[data-theme="easter"] .modecard.sel{background:linear-gradient(180deg,#ffe3ee,#ffd6e8);color:#4a1f38}
+
+  /* ---- 風格卡選中剔號（經典深底要淺金） ---- */
+  body[data-theme="classic"] .themecard.sel .tname::after{color:#f2c14e}
+
+  /* ---- 選項掣（segrow／target／pick）字色寫死 ---- */
+  .segrow button,.target{color:#4a3826}
+  .segrow button.sel,.target.sel{color:#3d2c12}
+  .target .n{color:#6b543a}
+  body[data-theme="classic"] .segrow button,body[data-theme="classic"] .target{color:#f3ead2}
+  body[data-theme="classic"] .segrow button.sel,body[data-theme="classic"] .target.sel{color:#ffe9a8}
+  body[data-theme="classic"] .target .n{color:#b9cdd4}
+  body[data-theme="cyber"] .segrow button,body[data-theme="cyber"] .target{color:#d9f6ff}
+  body[data-theme="cyber"] .segrow button.sel,body[data-theme="cyber"] .target.sel{color:#a5f3fc}
+  body[data-theme="cyber"] .target .n{color:#8fb8cc}
+  body[data-theme="festive"] .segrow button,body[data-theme="festive"] .target{color:#43301e}
+  body[data-theme="festive"] .segrow button.sel,body[data-theme="festive"] .target.sel{color:#43301e}
+  body[data-theme="cny"] .segrow button,body[data-theme="cny"] .target{color:#4a2410}
+  body[data-theme="cny"] .segrow button.sel,body[data-theme="cny"] .target.sel{color:#4a2410}
+  body[data-theme="easter"] .segrow button,body[data-theme="easter"] .target{color:#4a3550}
+  body[data-theme="easter"] .segrow button.sel,body[data-theme="easter"] .target.sel{color:#4a1f38}
+  /* pick 底色係淺色資源 tint（inline），六風格一律深字 */
+  .pick{color:#3d2c12}
+  .pick .n{color:#6b543a}
+  .pick.sel{color:#3d2c12}
+
+  /* ---- 建設／擴充掣 active 細字 ---- */
+  .act.active{color:#3d2c12}
+  .act.active small,.act.active small .deckleft{color:#6b4d1a}
+  body[data-theme="cyber"] .act.active{color:#f5d0fe}
+  body[data-theme="cyber"] .act.active small{color:#c4b5fd}
+  body[data-theme="easter"] .act.active{color:#4a1f38}
+  body[data-theme="easter"] .act.active small{color:#8a3a5e}
+  .expbtn{color:#173d33}
+  .expbtn.active{color:#3d2c12}
+  .expbtn small{opacity:.85}
+
+  /* ---- 確認列 ---- */
+  .confirmbar .cyes{color:#fff}
+
+  /* ---- 對局紀錄標籤（紙藝淺底深字） ---- */
+  .log summary{color:#8a5a12}
+
+  /* ---- 停用狀態：唔靠沖淡，灰調底＋睇得清嘅字 ---- */
+  button:disabled{opacity:.68}
+  .act.cant,.expbtn.cant{opacity:.72}
+  .stepbtn:disabled{opacity:.6}
+  .audiobtn.off{opacity:.7}
+  .devcard.newcard{opacity:.75}
+  .seatrow.empty{opacity:.72}
+  .btn-go:disabled{background:#d8c9a8;color:#5d4a2a;box-shadow:none;opacity:1}
+  .btn-alt:disabled{background:#e8dcc0;color:#6b543a;opacity:1}
+  body[data-theme="classic"] .btn-go:disabled{background:#5a6b72;color:#e8f0f2}
+  body[data-theme="classic"] .btn-alt:disabled{background:rgba(255,255,255,.08);color:#b9cdd4}
+  body[data-theme="cyber"] .btn-go:disabled{background:#334155;color:#cbd5e1}
+  body[data-theme="cyber"] .btn-alt:disabled{background:rgba(34,211,238,.06);color:#8fb8cc}
+  body[data-theme="festive"] .btn-go:disabled{background:#cdbb96;color:#4a3a1e}
+  body[data-theme="festive"] .btn-alt:disabled{background:#efe0bd;color:#6b543a}
+  body[data-theme="cny"] .btn-go:disabled{background:#cdbb96;color:#4a3a1e}
+  body[data-theme="cny"] .btn-alt:disabled{background:#f3e0b4;color:#6b4a2a}
+  body[data-theme="easter"] .btn-go:disabled{background:#d8c4cc;color:#5e4252}
+  body[data-theme="easter"] .btn-alt:disabled{background:#f6e3ec;color:#7a5a6a}
+  /* 主掣停用字加深（淺底唔好淺字） */
+  .primary:disabled{color:#5d4a2a;opacity:1}
+  body[data-theme="classic"] .primary:disabled{color:#e8f0f2}
+  body[data-theme="cyber"] .primary:disabled{color:#cbd5e1}
+  body[data-theme="festive"] .primary:disabled,body[data-theme="cny"] .primary:disabled{color:#4a3a1e}
+  body[data-theme="easter"] .primary:disabled{color:#5e4252}
+  /* 重畫掣停用 */
+  .redrawbtn:disabled{opacity:.92;color:#6b543a}
+  body[data-theme="classic"] .redrawbtn:disabled{color:#3d2c12}
+  body[data-theme="cyber"] .redrawbtn:disabled{color:#7fb3c8;border-color:rgba(120,180,200,.55)}
+  body[data-theme="easter"] .redrawbtn:disabled{color:#9a7284;border-color:#e3b8cc}
+
+  /* ============ v26：說明圖像化（大圖示＋短句，詳細收埋） ============
+     說明／模式規則以前成版段落字，睇唔明白。而家一版睇晒重點：
+     「先到 X 分贏」橫額 → 步驟圖 → 3 張圖示重點卡；
+     長文收埋喺「詳細規則」摺疊區，撳先展開。字大、行距鬆。 */
+  .helpwin{display:flex;align-items:center;gap:12px;border-radius:16px;
+    padding:12px 14px;margin:4px 0 12px;
+    background:linear-gradient(180deg,#ffe9a8,#f7d774);color:#3d2c12;
+    border:1.5px solid #c99327;box-shadow:0 3px 0 #d9b36a}
+  .helpwin .helpic{width:52px;height:52px;background:rgba(255,255,255,.55);color:#a86a12}
+  .helpwin b{font-size:21px;font-weight:900;line-height:1.25;display:block}
+  .helpwin span.sub{font-size:13.5px;font-weight:700;opacity:.85;line-height:1.4;display:block}
+  .helpic{flex:none;width:48px;height:48px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(160,120,60,.14)}
+  .helpic svg{width:29px;height:29px;display:block}
+  .helpsteps{display:flex;align-items:stretch;gap:2px;margin:0 0 12px}
+  .helpstep{flex:1;min-width:0;text-align:center;border-radius:14px;
+    padding:10px 2px 9px;background:#fffdf6;color:#4a3826;
+    border:1.5px solid #e6d5ae;box-shadow:0 2px 0 #e0cda4}
+  .helpstep .helpic{width:44px;height:44px;margin:0 auto 5px}
+  .helpstep .helpic svg{width:26px;height:26px}
+  .helpstep b{display:block;font-size:14.5px;font-weight:900;line-height:1.3}
+  .helpstep span{display:block;font-size:11px;font-weight:700;opacity:.75;line-height:1.35;margin-top:2px}
+  .helparrow{flex:none;align-self:center;font-size:15px;font-weight:900;opacity:.55;padding:0 1px}
+  .helpcards{display:flex;flex-direction:column;gap:9px;margin:0 0 12px}
+  .helpcard{display:flex;align-items:center;gap:13px;border-radius:16px;
+    padding:11px 14px;background:#fffdf6;color:#4a3826;
+    border:1.5px solid #e6d5ae;box-shadow:0 2px 0 #e0cda4}
+  .helpcard b{display:block;font-size:17px;font-weight:900;line-height:1.35}
+  .helpcard span.line{display:block;font-size:14.5px;line-height:1.55;opacity:.88}
+  .helpcosts{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:0 0 12px}
+  .helpcost{text-align:center;border-radius:14px;padding:9px 2px 8px;
+    background:#fdf3d7;color:#4a3826;border:1.5px dashed rgba(180,140,80,.6)}
+  .helpcost b{display:block;font-size:14px;font-weight:900;line-height:1.3;margin-bottom:4px}
+  .helpcost .costitem{margin-right:3px}
+  .helpdetail{margin:2px 0 4px}
+  .helpdetail summary{list-style:none;cursor:pointer;text-align:center;
+    font-size:15.5px;font-weight:900;padding:12px;border-radius:14px;
+    background:#f1e2c0;color:#4a3826;border:1.5px solid rgba(160,120,60,.55);
+    box-shadow:0 2px 0 #d9b36a;min-height:48px}
+  .helpdetail summary::-webkit-details-marker{display:none}
+  .helpdetail summary::after{content:" ▾"}
+  .helpdetail[open] summary::after{content:" ▴"}
+  .helpdetail-body{padding:6px 2px 2px}
+  .helpdetail-body p{font-size:14.5px;line-height:1.75;margin:10px 0}
+  /* 深色主題：卡轉深底淺字，橫額保持淺金深字 */
+  body[data-theme="classic"] .helpstep,body[data-theme="classic"] .helpcard{
+    background:rgba(255,255,255,.08);color:#f3ead2;border-color:rgba(255,255,255,.22);box-shadow:none}
+  body[data-theme="classic"] .helpcost{background:rgba(242,193,78,.14);color:#f3ead2;border-color:rgba(242,193,78,.5)}
+  body[data-theme="classic"] .helpdetail summary{background:rgba(255,255,255,.10);color:#f3ead2;
+    border-color:rgba(255,255,255,.35);box-shadow:none}
+  body[data-theme="cyber"] .helpwin{background:linear-gradient(180deg,#a5f3fc,#67e8f9);
+    color:#06202e;border-color:#22d3ee;box-shadow:0 0 16px rgba(34,211,238,.45)}
+  body[data-theme="cyber"] .helpwin .helpic{background:rgba(255,255,255,.5);color:#0e7490}
+  body[data-theme="cyber"] .helpstep,body[data-theme="cyber"] .helpcard{
+    background:rgba(10,22,44,.9);color:#d9f6ff;border-color:rgba(34,211,238,.4);box-shadow:none}
+  body[data-theme="cyber"] .helpcost{background:rgba(34,211,238,.10);color:#d9f6ff;border-color:rgba(34,211,238,.5)}
+  body[data-theme="cyber"] .helpdetail summary{background:rgba(34,211,238,.10);color:#d9f6ff;
+    border-color:rgba(34,211,238,.5);box-shadow:none}
+  body[data-theme="festive"] .helpstep,body[data-theme="festive"] .helpcard{background:#fff8ea;color:#43301e}
+  body[data-theme="festive"] .helpdetail summary{background:#f3e3bd;color:#43301e}
+  body[data-theme="cny"] .helpstep,body[data-theme="cny"] .helpcard{background:#fff6df;color:#4a2410}
+  body[data-theme="cny"] .helpdetail summary{background:#f7e3b8;color:#4a2410}
+  body[data-theme="easter"] .helpwin{background:linear-gradient(180deg,#ffd6e8,#f9a8c9);
+    color:#4a1f38;border-color:#e7548c;box-shadow:0 3px 0 #e8a8c4}
+  body[data-theme="easter"] .helpwin .helpic{background:rgba(255,255,255,.55);color:#b02a5e}
+  body[data-theme="easter"] .helpstep,body[data-theme="easter"] .helpcard{background:#fffaf5;color:#4a3550;border-color:#f0b8d0}
+  body[data-theme="easter"] .helpcost{background:#fff0f6;color:#4a3550;border-color:rgba(231,84,140,.5)}
+  body[data-theme="easter"] .helpdetail summary{background:#fdeef4;color:#4a3550;border-color:rgba(231,84,140,.5)}
+
+  /* ============ v27：短片教學（棋盤縮圖動畫，似短片播放） ============
+     每個模式一段 15–30 秒動畫示範：自動播放、進度條、播放／暫停、
+     上下步；圖示加一句字幕，唔使睇長文。舞台固定海島配色，
+     六種風格都清楚；掣用固定高對比色，唔跟主題變淡。 */
+  .modecard .mtut{position:absolute;right:7px;top:32px;width:24px;height:24px;min-height:24px;
+    aspect-ratio:1;flex:none;border:none;border-radius:50%;padding:0;cursor:pointer;
+    background:linear-gradient(180deg,#e05240,#c73e1d);color:#fff;font-size:11px;
+    font-weight:900;line-height:1;box-shadow:0 2px 0 rgba(120,40,20,.55)}
+  .tutbtn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    border:none;border-radius:14px;padding:13px 12px;margin:0 0 12px;cursor:pointer;
+    background:linear-gradient(180deg,#e05240,#c73e1d);color:#fff;
+    font-size:16.5px;font-weight:900;box-shadow:0 3px 0 #9c3122;min-height:50px}
+  .tutbtn .tplay{flex:none;width:26px;height:26px;border-radius:50%;
+    background:rgba(255,255,255,.92);color:#c73e1d;display:flex;align-items:center;
+    justify-content:center;font-size:12px;line-height:1}
+  .tutbtn small{font-size:12px;font-weight:700;opacity:.9}
+  .tutchips{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}
+  .tutchip{flex:1 1 30%;border-radius:12px;padding:10px 4px;cursor:pointer;min-height:46px;
+    background:#fffdf6;color:#4a3826;border:1.5px solid #e6d5ae;box-shadow:0 2px 0 #e0cda4;
+    font-size:14px;font-weight:900;line-height:1.3}
+  .tutchip .tplay{color:#c73e1d;margin-right:3px}
+  body[data-theme="classic"] .tutchip{background:rgba(255,255,255,.08);color:#f3ead2;
+    border-color:rgba(255,255,255,.3);box-shadow:none}
+  body[data-theme="classic"] .tutchip .tplay{color:#ffb59d}
+  body[data-theme="cyber"] .tutchip{background:rgba(10,22,44,.9);color:#d9f6ff;
+    border-color:rgba(34,211,238,.45);box-shadow:none}
+  body[data-theme="cyber"] .tutchip .tplay{color:#67e8f9}
+  body[data-theme="easter"] .tutchip{background:#fffaf5;color:#4a3550;border-color:#f0b8d0}
+  .tuthead{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+  .tuthead .helpic{width:44px;height:44px;color:#c73e1d}
+  .tuthead h2{margin:0;flex:1;min-width:0}
+  .tuthead .tutcount{flex:none;font-size:13px;font-weight:900;opacity:.75}
+  .tutstage{position:relative;border-radius:18px;overflow:hidden;cursor:pointer;
+    border:2px solid rgba(150,115,60,.45);box-shadow:0 3px 0 rgba(160,120,60,.35);
+    background:linear-gradient(180deg,#bfe6f5,#7ec8e3)}
+  .tutstage svg{display:block;width:100%;height:auto}
+  .tutpaused{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+    background:rgba(10,30,45,.32)}
+  .tutpaused.show{display:flex}
+  .tutpaused span{width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.94);
+    color:#c73e1d;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 0 0 2px rgba(199,62,29,.18)}
+  .tutpaused span svg{width:30px;height:30px;margin-left:5px}
+  .tutcap{min-height:74px;text-align:center;padding:12px 6px 2px}
+  .tutcap b{display:block;font-size:20px;font-weight:900;line-height:1.35}
+  .tutcap span{display:block;font-size:15.5px;line-height:1.55;opacity:.9;margin-top:3px}
+  .tutprog{display:flex;gap:5px;margin:8px 0 12px}
+  .tutseg{flex:1;height:6px;border-radius:99px;background:rgba(150,115,60,.28);overflow:hidden}
+  .tutseg i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#e05240,#c73e1d)}
+  body[data-theme="classic"] .tutseg,body[data-theme="cyber"] .tutseg{background:rgba(255,255,255,.25)}
+  .tutctl{display:flex;align-items:center;gap:10px}
+  .tutctl button{border:none;cursor:pointer;font-weight:900;
+    -webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
+  .tutctl button:focus-visible{outline:3px solid #c99327;outline-offset:2px}
+  .tutnav{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    border-radius:13px;padding:10px 4px;font-size:15px;min-height:50px;
+    background:#fffdf6;color:#4a3826;border:1.5px solid #e6d5ae!important;box-shadow:0 3px 0 #e0cda4}
+  .tutnav .tic{flex:none;width:30px;height:30px;border-radius:50%;color:#fff;
+    background:linear-gradient(180deg,#e05240,#c73e1d);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 2px 0 rgba(156,49,34,.65),inset 0 1px 0 rgba(255,255,255,.4),
+      inset 0 0 0 1.5px rgba(255,255,255,.25)}
+  .tutnav .tic svg{width:16px;height:16px;display:block}
+  .tutnav:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #e0cda4}
+  .tutnav:disabled{opacity:.4;box-shadow:none}
+  .tutnav:disabled .tic{filter:grayscale(.55)}
+  body[data-theme="classic"] .tutnav{background:rgba(255,255,255,.1);color:#f3ead2;
+    border-color:rgba(255,255,255,.35)!important;box-shadow:none}
+  body[data-theme="cyber"] .tutnav{background:rgba(10,22,44,.9);color:#d9f6ff;
+    border-color:rgba(34,211,238,.45)!important;box-shadow:none}
+  body[data-theme="easter"] .tutnav{background:#fffaf5;color:#4a3550;border-color:#f0b8d0!important}
+  .tutplay{flex:none;width:62px;height:62px;border-radius:50%;padding:0;
+    display:flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 32%,#ec6a52,#d8452a 58%,#c73e1d);
+    color:#fff;box-shadow:0 4px 0 #9c3122,inset 0 2px 3px rgba(255,255,255,.45),
+      inset 0 0 0 2px rgba(255,255,255,.3)}
+  .tutplay svg{width:28px;height:28px;display:block;
+    filter:drop-shadow(0 1.5px 1px rgba(120,30,10,.45))}
+  .tutplay:active{transform:translateY(2px);
+    box-shadow:0 2px 0 #9c3122,inset 0 2px 3px rgba(255,255,255,.45),
+      inset 0 0 0 2px rgba(255,255,255,.3)}
+  /* 首次玩新模式提示卡：唔阻住棋盤，撳唔使就消失 */
+  .tutprompt{position:fixed;left:50%;transform:translateX(-50%) translateY(16px);
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(92vw,430px);z-index:55;display:none;align-items:center;gap:10px;
+    background:#fffdf6;color:#3d2c12;border:2px solid #c99327;border-radius:16px;
+    padding:11px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);opacity:0;transition:.25s}
+  .tutprompt.show{display:flex;opacity:1;transform:translateX(-50%) translateY(0)}
+  .tutprompt .tpic{flex:none;width:40px;height:40px;border-radius:50%;
+    background:linear-gradient(180deg,#e05240,#c73e1d);color:#fff;display:flex;
+    align-items:center;justify-content:center;font-size:16px;padding-left:3px}
+  .tutprompt .tpbody{flex:1;min-width:0}
+  .tutprompt b{display:block;font-size:15px;font-weight:900;line-height:1.35}
+  .tutprompt span{display:block;font-size:12.5px;font-weight:700;opacity:.8;line-height:1.4}
+  .tutprompt button{flex:none;border:none;border-radius:11px;padding:10px 12px;
+    font-size:14px;font-weight:900;cursor:pointer;min-height:44px}
+  .tutprompt .tpgo{background:linear-gradient(180deg,#e05240,#c73e1d);color:#fff;
+    box-shadow:0 3px 0 #9c3122}
+  .tutprompt .tpno{background:transparent;color:#7a6248;padding:10px 4px}
+  /* 舞台動畫：元素基本狀態係可見，動畫由隱藏入場；
+     減少動態時全部停，畫面停喺完成狀態 */
+  .tutstage .tp-pop{animation:tutPop .55s cubic-bezier(.2,1.6,.4,1) both;
+    transform-box:fill-box;transform-origin:center}
+  .tutstage .tp-drop{animation:tutDrop .6s cubic-bezier(.3,1.4,.4,1) both}
+  .tutstage .tp-rise{animation:tutRise .6s ease-out both}
+  .tutstage .tp-sail{animation:tutSail 2.4s ease-in-out both}
+  .tutstage .tp-sail-l{animation:tutSailL 2.4s ease-in-out both}
+  .tutstage .tp-bob{animation:tutBob 1.6s ease-in-out infinite}
+  .tutstage .tp-pulse{animation:tutPulse 1.5s ease-out infinite;
+    transform-box:fill-box;transform-origin:center}
+  .tutstage .tp-roll{animation:tutRoll .8s cubic-bezier(.2,1.4,.4,1) both;
+    transform-box:fill-box;transform-origin:center}
+  .tutstage .tp-draw{stroke-dasharray:6 5;animation:tutDraw 1.6s linear both}
+  .tutstage .tp-swap-r{animation:tutSwapR 1.8s ease-in-out both}
+  .tutstage .tp-swap-l{animation:tutSwapL 1.8s ease-in-out both}
+  .tutstage .tp-flip{animation:tutFlip .9s ease-in-out both;
+    transform-box:fill-box;transform-origin:center}
+  .tutstage .tp-glow{animation:tutGlow 1.4s ease-in-out infinite;
+    transform-box:fill-box;transform-origin:center}
+  .tutstage .d1{animation-delay:.35s}.tutstage .d2{animation-delay:.7s}
+  .tutstage .d3{animation-delay:1.05s}.tutstage .d4{animation-delay:1.4s}
+  .tutstage .d5{animation-delay:1.75s}.tutstage .d6{animation-delay:2.1s}
+  @keyframes tutPop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
+  @keyframes tutDrop{from{opacity:0;transform:translateY(-46px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes tutRise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes tutSail{from{transform:translateX(-72px)}to{transform:translateX(0)}}
+  @keyframes tutSailL{from{transform:translateX(72px)}to{transform:translateX(0)}}
+  @keyframes tutBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  @keyframes tutPulse{0%{opacity:.85;transform:scale(.55)}100%{opacity:0;transform:scale(1.5)}}
+  @keyframes tutRoll{0%{opacity:0;transform:rotate(-160deg) scale(.4)}
+    60%{opacity:1;transform:rotate(24deg) scale(1.12)}100%{opacity:1;transform:rotate(0) scale(1)}}
+  @keyframes tutDraw{from{stroke-dashoffset:90}to{stroke-dashoffset:0}}
+  @keyframes tutSwapR{0%{transform:translateX(0)}55%,100%{transform:translateX(118px)}}
+  @keyframes tutSwapL{0%{transform:translateX(0)}55%,100%{transform:translateX(-118px)}}
+  @keyframes tutFlip{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+  @keyframes tutGlow{0%,100%{transform:scale(1)}50%{transform:scale(1.13)}}
+  @media (prefers-reduced-motion:reduce){
+    .tutstage *{animation:none!important}
+    .tutprompt{transition:none}
+  }
+
+  /* ============ v28：播放掣＋說明入邊啲掣跟主題色 ============
+     以前教學播放掣（模式卡 ▶、睇教學短片、上一步／下一步圖示、
+     暫停大圓、提示卡）固定紅色，說明入邊嘅「？」同「詳細規則」
+     固定金色；轉咗復活節粉紅／Cyber 紫紅等風格就唔夾。
+     而家六種風格各定一套 --accent（同該風格主掣 .primary／.btn-go
+     同一組漸變色），上面啲掣全部用變數，轉風格即刻跟住轉。
+     淺底配深字（--accent-ink 襯 --accent-soft）、深底配白字，
+     六種風格都保持對比。 */
+  body{--accent-hi:#d8563f;--accent:#c2432f;--accent-dark:#9c3122;
+    --accent-ink:#a83a29;--accent-soft:#fbe9e2;--accent-line:#dd9a86}
+  body[data-theme="classic"]{--accent-hi:#cf4b3a;--accent:#c73e1d;--accent-dark:#8c2a12;
+    --accent-ink:#a83a29;--accent-soft:#fdeee9;--accent-line:#e07a5f}
+  body[data-theme="festive"]{--accent-hi:#d64541;--accent:#b03024;--accent-dark:#7e2015;
+    --accent-ink:#a52a1c;--accent-soft:#fdeae6;--accent-line:#d98a7d}
+  body[data-theme="cny"]{--accent-hi:#d64541;--accent:#a81f24;--accent-dark:#6d0d14;
+    --accent-ink:#a81f24;--accent-soft:#fde8e0;--accent-line:#cf8a3a}
+  body[data-theme="cyber"]{--accent-hi:#d946ef;--accent:#9333ea;--accent-dark:#5b21b6;
+    --accent-ink:#7e22ce;--accent-soft:#f3e8ff;--accent-line:#d946ef}
+  body[data-theme="easter"]{--accent-hi:#f06292;--accent:#d6336c;--accent-dark:#9c2450;
+    --accent-ink:#b02a5e;--accent-soft:#ffe3ee;--accent-line:#e7548c}
+  /* 模式卡：▶ 播放掣＋「？」說明掣 */
+  .modecard .mtut{background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+    box-shadow:0 2px 0 var(--accent-dark)}
+  .modecard .mhelp{background:var(--accent-soft);color:var(--accent-ink);
+    border:1.5px solid var(--accent-line)}
+  /* 棋盤上方「模式規則」掣 */
+  .modebar button{background:var(--accent-soft);color:var(--accent-ink);
+    border:1.5px solid var(--accent-line);box-shadow:0 2px 0 var(--accent-line)}
+  /* 說明／模式規則入邊：睇教學短片大掣＋各模式教學 chips */
+  .tutbtn{background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+    box-shadow:0 3px 0 var(--accent-dark)}
+  .tutbtn .tplay{color:var(--accent-ink)}
+  .tutchip,body[data-theme] .tutchip{border-color:var(--accent-line)}
+  body[data-theme="festive"] .tutchip{background:#fff8ea;color:#43301e}
+  body[data-theme="cny"] .tutchip{background:#fff6df;color:#4a2410}
+  .tutchip .tplay{display:inline-flex;align-items:center;justify-content:center;
+    width:20px;height:20px;border-radius:50%;vertical-align:-4px;
+    background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+    color:#fff;font-size:10px;line-height:1;padding-left:2px;margin-right:5px;
+    box-shadow:0 1.5px 0 var(--accent-dark)}
+  body[data-theme] .tutchip .tplay{color:#fff}
+  /* 說明入邊「詳細規則」摺疊掣＋官方參考連結 */
+  .helpdetail summary,body[data-theme] .helpdetail summary{
+    background:var(--accent-soft);color:var(--accent-ink);
+    border:1.5px solid var(--accent-line);box-shadow:0 2px 0 var(--accent-line)}
+  .helpdetail-body a{color:var(--accent-ink);font-weight:700}
+  body[data-theme="classic"] .helpdetail-body a,
+  body[data-theme="cyber"] .helpdetail-body a{color:var(--accent-line)}
+  /* 教學播放器：標題圖示、暫停遮罩、進度條、上一步／下一步、播放／暫停大圓 */
+  .tuthead .helpic{background:var(--accent-soft);color:var(--accent-ink)}
+  .tutpaused span{color:var(--accent-ink);
+    box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 0 0 2px var(--accent-line)}
+  .tutseg i{background:linear-gradient(90deg,var(--accent-hi),var(--accent))}
+  .tutctl button:focus-visible{outline:3px solid var(--accent-line)}
+  body .tutctl .tutnav{border-color:var(--accent-line)!important}
+  body[data-theme="festive"] .tutnav{background:#fff8ea;color:#43301e}
+  body[data-theme="cny"] .tutnav{background:#fff6df;color:#4a2410}
+  .tutnav .tic{background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+    box-shadow:0 2px 0 var(--accent-dark),inset 0 1px 0 rgba(255,255,255,.4),
+      inset 0 0 0 1.5px rgba(255,255,255,.25)}
+  .tutplay{background:radial-gradient(circle at 50% 32%,var(--accent-hi),var(--accent) 72%);
+    box-shadow:0 4px 0 var(--accent-dark),inset 0 2px 3px rgba(255,255,255,.45),
+      inset 0 0 0 2px rgba(255,255,255,.3)}
+  .tutplay:active{box-shadow:0 2px 0 var(--accent-dark),
+    inset 0 2px 3px rgba(255,255,255,.45),inset 0 0 0 2px rgba(255,255,255,.3)}
+  /* 首次玩新模式提示卡 */
+  .tutprompt{border-color:var(--accent-line)}
+  .tutprompt .tpic{background:linear-gradient(180deg,var(--accent-hi),var(--accent))}
+  .tutprompt .tpgo{background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+    box-shadow:0 3px 0 var(--accent-dark)}
+  .tutprompt .tpno{color:var(--accent-ink)}
+
 </style>
 </head>
 <body>
@@ -1759,6 +2183,8 @@ var MODE_ICONS = {
   explore:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z'/><circle cx='12' cy='12' r='.6' fill='currentColor'/></svg>"
 };
 var selectedGameMode = "base";
+var tutSeen = {};            // 睇過邊個模式嘅教學短片（記喺 prefs，首次玩新模式先提示）
+var tutPromptGameId = null, tutPromptPending = false;
 function modeOf(state){state=state||S;return (state&&GAME_MODES[state.mode])?state.mode:"base";}
 function isSeaMode(state){var m=modeOf(state||S);return m==="seafarers"||m==="explore";}
 function isCK(state){return modeOf(state||S)==="ck";}
@@ -1925,6 +2351,7 @@ function loadPrefs(){
   if(typeof p.themeAuto==="boolean")themeAuto=p.themeAuto;
   uiTheme=themeAuto?hkCalendarInfo().theme:manualTheme;
   if(GAME_MODES[p.gameMode])selectedGameMode=p.gameMode;
+  if(p.tutSeen&&typeof p.tutSeen==="object")tutSeen=p.tutSeen;
   if(p.clientId)myClientId=String(p.clientId);
   ensureClientId();
 }
@@ -1932,7 +2359,7 @@ function savePrefs(){
   storageSet(PREFS_KEY,{myName:myName,aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,
     afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,bgmVolume:bgmVolume,
     uiTheme:uiTheme,manualTheme:manualTheme,themeAuto:themeAuto,gameMode:selectedGameMode,
-    clientId:ensureClientId()});
+    tutSeen:tutSeen,clientId:ensureClientId()});
 }
 /* 切換風格：即時重繪棋盤同 UI，BGM 跟住換，唔影響對局狀態、玩法同連線。
    manual=true 係用戶手動揀，記住做手動風格，今次開啟期間唔會俾自動彈返 */
@@ -5719,7 +6146,7 @@ function openDiscard(){
       html+="<button class='pick"+(sel[k]?" sel":"")+"' data-k='"+k+"' style='background:"+RES_TINT[k]+"' "+(p.res[k]===0?"disabled":"")+"><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+RES[k].name+"<span class='n'>有 "+p.res[k]+" · 棄 "+sel[k]+"</span></button>";
     });
     html+="</div><div class='btns'><button class='btn-alt' id='discReset'>重揀</button>"+
-      "<button class='btn-go' id='discOk' "+(chosen!==need?"disabled style='opacity:.45'":"")+">確認棄牌</button></div>";
+      "<button class='btn-go' id='discOk' "+(chosen!==need?"disabled":"")+">確認棄牌</button></div>";
     showModal(html);
     document.querySelectorAll(".pick[data-k]").forEach(function(b){
       b.onclick=function(){
@@ -5828,7 +6255,7 @@ function openTrade(preset){
         if(i===myIndex)return;
         var tag=pl.human?(pl.online?"朋友 · 在線":"朋友 · 離線"):"AI";
         targets+="<button class='target"+(target===i?" sel":"")+"' data-target='"+i+"' "+
-          (pl.human&&!pl.online?"disabled style='opacity:.45'":"")+">"+
+          (pl.human&&!pl.online?"disabled":"")+">"+
           "<span class='dot' style='display:inline-block;background:"+pl.color+";vertical-align:-1px;margin-right:3px'></span>"+
           escHTML(pl.name)+"<span class='n'>"+tag+" · 手牌 "+totalRes(pl)+"</span></button>";
       });
@@ -5846,8 +6273,8 @@ function openTrade(preset){
       (S.isPairedTurn?"<br><b>配對回合：只可向銀行／港口交易。</b>":"")+"</p>"+
       (isCounter?"":quickMsgRowHTML(target))+
       "<div class='btns'><button class='btn-alt' id='trCancel'>取消</button>"+
-      (isCounter?"":"<button class='btn-alt' id='trBank' "+(canBank?"":"disabled style='opacity:.45'")+">銀行兌換</button>")+
-      "<button class='btn-go' id='trPlayer' "+(canOffer?"":"disabled style='opacity:.45'")+">"+
+      (isCounter?"":"<button class='btn-alt' id='trBank' "+(canBank?"":"disabled")+">銀行兌換</button>")+
+      "<button class='btn-go' id='trPlayer' "+(canOffer?"":"disabled")+">"+
       (isCounter?"發出還價":"發出提議")+"</button></div>");
     ["give","get"].forEach(function(attr){
       var bundle=attr==="give"?give:get;
@@ -7522,9 +7949,12 @@ function renderExpansionPanel(){
     else{
       bar.className="modebar show";
       bar.innerHTML="<span>"+GAME_MODES[m].label+" · 先到 "+winScore()+" 分</span><span class='sp'></span>"+
+        "<button id='modeTutBtn' aria-label='睇"+GAME_MODES[m].label+"教學短片'>▶ 教學</button>"+
         "<button id='modeHelpBtn'>模式規則</button>";
       var hb=document.getElementById("modeHelpBtn");
       if(hb)hb.onclick=showModeHelp;
+      var tb=document.getElementById("modeTutBtn");
+      if(tb)tb.onclick=function(){showTutorial(m);};
     }
   }
   if(!panel)return;
@@ -7585,7 +8015,7 @@ function humanPlayProgress(idx){
     if(S.phase!=="roll"){toast("鍊金術士要擲骰前打出");return;}
     var sums=[2,3,4,5,6,7,8,9,10,11,12];
     showModal("<h2>鍊金術士：揀生產骰總和</h2><p>紅骰會用第一粒骰，影響進度卡抽牌。</p><div class='pickrow' style='grid-template-columns:repeat(4,1fr)'>"+
-      sums.map(function(sum){return "<button class='pick' data-sum='"+sum+"' style='background:#4a3b78'>"+sum+"</button>";}).join("")+
+      sums.map(function(sum){return "<button class='pick' data-sum='"+sum+"' style='background:#4a3b78;color:#fff'>"+sum+"</button>";}).join("")+
       "</div><div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button></div>");
     document.querySelectorAll("[data-sum]").forEach(function(b){
       b.onclick=function(){
@@ -7642,6 +8072,7 @@ function render(rolling){
     if(isOnline())toast("輪到你喇！");
   }
   prevTurnKey=turnKey;
+  maybeTutPrompt();   // 首次玩呢個模式：提示睇教學短片（唔阻棋盤）
   if(S.current===myIndex&&S.freeRoads>0&&(S.phase==="roll"||S.phase==="action"))
     localBuildMode="freeRoad";
   if(localBuildMode==="freeRoad"&&(S.freeRoads<=0||S.current!==myIndex))
@@ -8006,7 +8437,7 @@ function showTradePrompt(tr){
     quickMsgRowHTML(tr.from)+
     "<div class='btns'><button class='btn-alt' id='trReject'>拒絕</button>"+
     "<button class='btn-alt' id='trCounter'>還價</button>"+
-    "<button class='btn-go' id='trAccept' "+(canAccept?"":"disabled style='opacity:.45'")+">接受交易</button></div>");
+    "<button class='btn-go' id='trAccept' "+(canAccept?"":"disabled")+">接受交易</button></div>");
   bindQuickMsgs(tr.from,null);
   document.getElementById("trReject").onclick=function(){
     activePrompt=null;closeModal();
@@ -8171,9 +8602,10 @@ function afkTick(){
   if(S.over||lobbyOpen){afkSignature="";afkDeadlineAt=0;
     if(S.deadlineAt){S.deadlineAt=0;if(mode==="host")broadcastState();}
     return;}
-  if(mode==="ai"&&document.getElementById("overlay").classList.contains("open")&&
+  if(mode==="ai"&&(document.getElementById("overlay").classList.contains("open")||
+     document.getElementById("tutOverlay")||document.getElementById("modeHelpOverlay"))&&
      activePrompt!=="discard"){
-    afkSignature="";return;   // 單機睇緊說明／設定嗰陣暫停計時
+    afkSignature="";return;   // 單機睇緊說明／設定／教學短片嗰陣暫停計時
   }
   var pid=afkWaitingHuman();
   if(pid<0){
@@ -8287,11 +8719,11 @@ function themeCardsHTML(){
       "' data-theme='"+c[0]+"' aria-pressed='"+(uiTheme===c[0])+"'>"+c[1]+
       "<span class='tname'>"+c[2]+"</span><span class='tdesc'>"+c[3]+"</span></button>";
   }).join("")+"</div>"+
-  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動切換即時生效並記住做手動風格，BGM 會跟住風格換；自動開住嘅話下次開啟會再跟香港日曆，想固定用手動風格就關閉上面嘅自動開關。各玩家可以各自揀，唔影響對局同連線。</p>";
+  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動揀即時生效，會記住。各人揀自己嘅，唔影響對局。</p>";
 }
 function modeCardsHTML(){
   var keys=Object.keys(GAME_MODES);
-  return "<label class='modelabel'>揀模式<span class='note'>下一局生效 · 撳「？」睇規則</span></label>"+
+  return "<label class='modelabel'>揀模式<span class='note'>下一局生效 · 撳 ▶ 睇教學短片</span></label>"+
     "<div class='modecards' id='modeCards' role='radiogroup' aria-label='遊戲模式'>"+
     keys.map(function(key,i){
       var m=GAME_MODES[key],sel=selectedGameMode===key;
@@ -8304,6 +8736,8 @@ function modeCardsHTML(){
         "<span class='mbadge'>"+m.players+" 人</span></span></span>"+
         "<button type='button' class='mhelp' data-modehelp='"+key+
         "' aria-label='"+m.label+"詳細規則'>？</button>"+
+        "<button type='button' class='mtut' data-tut='"+key+
+        "' aria-label='睇"+m.label+"教學短片' title='睇教學短片'>▶</button>"+
         "<span class='mcheck' aria-hidden='true'>✓</span></div>";
     }).join("")+"</div>";
 }
@@ -8327,9 +8761,90 @@ function bindModeCards(after){
       e.stopPropagation();
       showModeHelp(b.dataset.modehelp);
     };
+    b.onkeydown=function(e){e.stopPropagation();};
   });
+  bindTutButtons(document.getElementById("modeCards"));
+}
+
+/* 說明圖像化：大圖示＋短句卡，長文收埋入「詳細規則」 */
+var HELP_ICONS={
+  trophy:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M7 4h10v5a5 5 0 0 1-10 0Z'/><path d='M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4'/><path d='M12 14v3M8.5 20h7M10 17h4l.7 3H9.3Z'/></svg>",
+  dice:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9'><rect x='3.5' y='3.5' width='17' height='17' rx='4'/><circle cx='8.2' cy='8.2' r='1.5' fill='currentColor' stroke='none'/><circle cx='15.8' cy='8.2' r='1.5' fill='currentColor' stroke='none'/><circle cx='12' cy='12' r='1.5' fill='currentColor' stroke='none'/><circle cx='8.2' cy='15.8' r='1.5' fill='currentColor' stroke='none'/><circle cx='15.8' cy='15.8' r='1.5' fill='currentColor' stroke='none'/></svg>",
+  res:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 21v-8'/><path d='M12 13C12 9 9 6.5 4.5 6.5c0 4.5 2.5 6.5 7.5 6.5Z'/><path d='M12 10c0-3.6 2.6-5.8 7-5.8 0 4-2.2 5.8-7 5.8Z'/></svg>",
+  build:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M4 11 12 4l8 7'/><path d='M6.5 9.5V20h11V9.5'/><path d='M10 20v-5h4v5'/></svg>",
+  star:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linejoin='round'><path d='m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9Z'/></svg>",
+  robber:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><path d='M3 10c3-2 6-3 9-3s6 1 9 3c-1 3-4 4.5-9 4.5S4 13 3 10Z'/><circle cx='8.5' cy='10.8' r='1.3' fill='currentColor' stroke='none'/><circle cx='15.5' cy='10.8' r='1.3' fill='currentColor' stroke='none'/><path d='M8 19.5c1.5 1 6.5 1 8 0'/></svg>",
+  trade:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M4 8h13M14 4.5 17.5 8 14 11.5'/><path d='M20 16H7M10 12.5 6.5 16l3.5 3.5'/></svg>",
+  card:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><rect x='5' y='3.5' width='14' height='17' rx='2.5'/><path d='m12 8 1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.2-2.4 1.2.5-2.6-1.9-1.8 2.6-.4Z'/></svg>",
+  road:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><path d='M5 20 9.5 4M19 20 14.5 4'/><path d='M12 17.5v-2.2M12 12.8V10.6M12 8.1V5.9'/></svg>",
+  ship:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v11'/><path d='M12 4l5.5 6.5H12Z'/><path d='M12 7 7.5 11.5H12Z'/><path d='M4 16.5h16l-2.2 3.5H6.2Z'/></svg>",
+  flag:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M5 21V4'/><path d='M5 4.5c4-2 7 2 12 0v8c-5 2-8-2-12 0'/></svg>",
+  coin:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><circle cx='12' cy='12' r='8.5'/><path d='M12 7v10M15 9.2c-.7-1-4.9-1.2-4.9.9 0 2.6 5.8 1.4 5.8 3.9 0 2.2-4.4 2-5.4.8'/></svg>",
+  knight:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 2.5V12c0 4.5-3 7.4-7 9-4-1.6-7-4.5-7-9V5.5Z'/><path d='M12 7.5v7M8.8 10.8h6.4'/></svg>",
+  city:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M5 21V9l4-3v15M9 21V4l6 3v14M15 21V11l4 2.5V21'/><path d='M3 21h18'/></svg>",
+  warn:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 4 21 20H3Z'/><path d='M12 10v4.5'/><circle cx='12' cy='17.2' r='.8' fill='currentColor' stroke='none'/></svg>",
+  people:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><circle cx='8' cy='8.5' r='3'/><circle cx='16.5' cy='8.5' r='3'/><path d='M2.8 20c.6-3 2.6-4.5 5.2-4.5s4.6 1.5 5.2 4.5M13.4 16.2c.9-.5 2-.7 3.1-.7 2.6 0 4.6 1.5 5.2 4.5'/></svg>",
+  anchor:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='5.5' r='2.3'/><path d='M12 7.8V21M5 13H2.8a9.2 9.2 0 0 0 18.4 0H19M5 13l-1.8-2M5 13l2.4-1M19 13l1.8-2M19 13l-2.4-1'/></svg>",
+  compass:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z'/></svg>",
+  fish:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12c3-4 7-6 10.5-6 3 0 5.5 2.2 7.5 6-2 3.8-4.5 6-7.5 6C10 18 6 16 3 12Z'/><circle cx='16.5' cy='10.5' r='1' fill='currentColor' stroke='none'/><path d='M6 9.5C7.5 11 7.5 13 6 14.5'/></svg>"
+};
+function helpCard(icon,color,title,line){
+  return "<div class='helpcard'><span class='helpic' style='color:"+color+"' aria-hidden='true'>"+
+    HELP_ICONS[icon]+"</span><span><b>"+title+"</b><span class='line'>"+line+"</span></span></div>";
+}
+function helpWinHTML(win,sub){
+  return "<div class='helpwin'><span class='helpic' aria-hidden='true'>"+HELP_ICONS.trophy+
+    "</span><span><b>先到 "+win+" 分贏</b><span class='sub'>"+sub+"</span></span></div>";
+}
+function helpStepsHTML(win){
+  var steps=[["dice","#b5761f","擲骰","每回合擲兩粒"],
+    ["res","#2e7d4f","收資源","數字啱就攞"],
+    ["build","#c2432f","建設","起路・起村"],
+    ["star","#a86a12","先到 "+win+" 分","最快嗰個贏"]];
+  return "<div class='helpsteps'>"+steps.map(function(s,i){
+    return (i?"<span class='helparrow' aria-hidden='true'>→</span>":"")+
+      "<div class='helpstep'><span class='helpic' style='color:"+s[1]+"' aria-hidden='true'>"+
+      HELP_ICONS[s[0]]+"</span><b>"+s[2]+"</b><span>"+s[3]+"</span></div>";
+  }).join("")+"</div>";
+}
+function helpIntroHTML(){
+  var win=winScore();
+  return helpWinHTML(win,"而家模式："+GAME_MODES[modeOf()].label)+helpStepsHTML(win)+
+    "<div class='helpcards'>"+
+    helpCard("build","#c2432f","村莊 1 分 · 城市 2 分","起得越多，分數越高")+
+    helpCard("robber","#5b4680","擲到 7：強盜出嚟","手牌超過 7 張，要棄一半")+
+    helpCard("trade","#1d6f7a","唔夠資源就交易","同玩家換，或者向銀行換")+
+    "</div>"+
+    "<div class='helpcosts'>"+
+    "<div class='helpcost'><b>道路</b>"+costText(COSTS.road)+"</div>"+
+    "<div class='helpcost'><b>村莊</b>"+costText(COSTS.settlement)+"</div>"+
+    "<div class='helpcost'><b>城市</b>"+costText(COSTS.city)+"</div>"+
+    "<div class='helpcost'><b>發展卡</b>"+costText(COSTS.dev)+"</div></div>";
+}
+function helpModeCardsHTML(m){
+  var cards={
+    base:[["build","#c2432f","建設攞分","起路、起村莊、升級城市"],
+      ["card","#5b4680","買發展卡","騎士趕走強盜，仲有獎勵卡"],
+      ["road","#2e7d4f","兩大獎勵各 +2 分","最長道路 · 最大軍隊"]],
+    seafarers:[["ship","#1d6f7a","起船出海","木材＋羊毛，連成航線"],
+      ["flag","#c2432f","登外島 +1 分","每個外島首次起村莊有獎分"],
+      ["robber","#5b4680","小心海盜","封住船路，仲會抽你牌"]],
+    ck:[["knight","#5b4680","騎士守城","招募騎士，擋住蠻族"],
+      ["city","#b5761f","升級城市","用商品升三科，搶大都會 +2 分"],
+      ["warn","#c2432f","蠻族會入侵","守唔住，城市會被拆"]],
+    six:[["people","#1d6f7a","6 人同一島","30 格大島，一齊爭地"],
+      ["trade","#c2432f","配對回合","每輪多一位玩家建設"],
+      ["anchor","#2e7d4f","港口多啲","11 個港口，換資源平啲"]],
+    explore:[["compass","#1d6f7a","探索未知外島","船去到先揭開，攞探索資源"],
+      ["fish","#2e7d4f","做任務 +1 分","魚群任務 · 香料任務"],
+      ["coin","#b5761f","冇收入有金幣","2 枚金幣換 1 張資源"]]
+  }[m]||[];
+  return helpWinHTML(GAME_MODES[m].win,GAME_MODES[m].label+" · "+GAME_MODES[m].players+" 位玩家")+
+    "<div class='helpcards'>"+cards.map(function(c){
+      return helpCard(c[0],c[1],c[2],c[3]);}).join("")+"</div>";
 }
 function showModeHelp(key){
+
   var m=GAME_MODES[key]?key:modeOf();
   var body="";
   if(m==="seafarers"||m==="explore"){
@@ -8359,12 +8874,14 @@ function showModeHelp(key){
   ov.className="overlay open";ov.id="modeHelpOverlay";ov.style.zIndex="320";
   ov.innerHTML="<div class='sheet' role='dialog' aria-modal='true' aria-label='"+GAME_MODES[m].label+"規則'>"+
     "<div class='sheet-body'><h2>"+GAME_MODES[m].label+"規則</h2>"+
+    helpModeCardsHTML(m)+tutBtnHTML(m)+
+    "<details class='helpdetail'><summary>詳細規則</summary><div class='helpdetail-body'>"+
     "<p style='font-size:13px;opacity:.8'>"+GAME_MODES[m].desc+"</p>"+body+
     "<p style='font-size:12.5px;color:inherit;opacity:.75'>參考真實《卡坦》公開規則同擴充概念，手機版場景同進度卡牌組有取捨；未包括商人與蠻族五個完整場景、探險家與海盜完整運輸／海盜巢穴系統，亦唔可以混合擴充。"+
     (m==="base"?"基礎模式同舊版朋友照常連線；擴充模式要全員更新到 "+GAME_VERSION+"。":"")+"</p>"+
     "<p style='font-size:12.5px'>官方參考：<a href='https://www.catan.com/seafarers' target='_blank' rel='noopener'>Seafarers</a> · "+
     "<a href='https://www.catan.com/cities-knights' target='_blank' rel='noopener'>Cities &amp; Knights</a> · "+
-    "<a href='https://www.catan.com/catan-fans/news/catan-universe-5-6-player-extension-new-rule-now-available' target='_blank' rel='noopener'>5–6人配對規則</a></p></div>"+
+    "<a href='https://www.catan.com/catan-fans/news/catan-universe-5-6-player-extension-new-rule-now-available' target='_blank' rel='noopener'>5–6人配對規則</a></p></div></details></div>"+
     "<div class='sheet-foot'><div class='btns'><button class='btn-go' id='modeHelpClose'>明晒</button></div></div></div>";
   document.body.appendChild(ov);
   document.body.classList.add("modal-open");
@@ -8375,7 +8892,537 @@ function showModeHelp(key){
   }
   ov.querySelector("#modeHelpClose").onclick=closeHelp;
   ov.onclick=function(e){if(e.target===ov)closeHelp();};
+  bindTutButtons(ov);
 }
+
+
+/* ============ v27：短片教學（棋盤縮圖動畫示範） ============
+   每個模式一段自動播放嘅動畫：棋盤縮圖上面演示關鍵規則，
+   圖示加一句字幕。播放器有進度條、播放／暫停、上下步、重播；
+   大廳模式卡、說明頁、模式規則頁都有「睇教學」入口，
+   首次玩新模式會喺棋盤下方提示（唔阻住放置）。 */
+var TUT_STEP_MS = 4300;   // 每步約 4.3 秒，五步一段約 21 秒
+var TUT_FILL = {forest:"#3e9b4f",hill:"#c96f4a",pasture:"#8fce62",field:"#f2c14e",
+  mountain:"#8d9db6",desert:"#e8d8a8",sea:"#57b6d9",gold:"#f7b731",unknown:"#33506e"};
+function tutHexPts(cx,cy,R){
+  var p=[],i,a;
+  for(i=0;i<6;i++){a=Math.PI/180*(60*i-90);
+    p.push((cx+R*Math.cos(a)).toFixed(1)+","+(cy+R*Math.sin(a)).toFixed(1));}
+  return p.join(" ");
+}
+function tutGlyph(cx,cy,type){
+  var w="rgba(255,255,255,.85)";
+  if(type==="forest")return "<path d='M"+(cx-9)+" "+(cy+2)+" l6-13 6 13Z M"+(cx+1)+" "+(cy+2)+" l6-13 6 13Z' fill='#1e6b34'/>";
+  if(type==="field")return "<path d='M"+(cx-8)+" "+(cy+3)+" v-12 M"+cx+" "+(cy+3)+" v-14 M"+(cx+8)+" "+(cy+3)+" v-12' stroke='#a86a12' stroke-width='2.6' stroke-linecap='round'/><circle cx='"+(cx-8)+"' cy='"+(cy-11)+"' r='3' fill='#c99327'/><circle cx='"+cx+"' cy='"+(cy-13)+"' r='3' fill='#c99327'/><circle cx='"+(cx+8)+"' cy='"+(cy-11)+"' r='3' fill='#c99327'/>";
+  if(type==="pasture")return "<ellipse cx='"+cx+"' cy='"+(cy-3)+"' rx='11' ry='7.5' fill='#ffffff'/><circle cx='"+(cx+10)+"' cy='"+(cy-6)+"' r='4' fill='#5b4a3a'/>";
+  if(type==="hill")return "<rect x='"+(cx-11)+"' y='"+(cy-9)+"' width='22' height='7' rx='1.5' fill='#9c4a2d'/><rect x='"+(cx-11)+"' y='"+(cy-1)+"' width='22' height='7' rx='1.5' fill='#b85a38'/>";
+  if(type==="mountain")return "<path d='M"+(cx-13)+" "+(cy+3)+" L"+cx+" "+(cy-15)+" L"+(cx+13)+" "+(cy+3)+"Z' fill='#5f718c'/><path d='M"+(cx-4.5)+" "+(cy-9.5)+" L"+cx+" "+(cy-15)+" L"+(cx+4.5)+" "+(cy-9.5)+" l-2.2 2.4-2.3-2-2.3 2Z' fill='#ffffff'/>";
+  if(type==="desert")return "<path d='M"+cx+" "+(cy+4)+" v-14 M"+cx+" "+(cy-6)+" h-6 v-5 M"+cx+" "+(cy-9)+" h6 v-5' stroke='#2e7d4f' stroke-width='3.4' fill='none' stroke-linecap='round'/>";
+  if(type==="sea")return "<path d='M"+(cx-13)+" "+(cy-4)+" q6.5-6 13 0 t13 0 M"+(cx-13)+" "+(cy+5)+" q6.5-6 13 0 t13 0' stroke='"+w+"' stroke-width='2.6' fill='none' stroke-linecap='round'/>";
+  if(type==="gold")return "<text x='"+cx+"' y='"+(cy-1)+"' text-anchor='middle' font-size='17' font-weight='900' fill='#8a5a00'>金</text>";
+  if(type==="unknown")return "<text x='"+cx+"' y='"+(cy+2)+"' text-anchor='middle' font-size='24' font-weight='900' fill='#ffffff'>？</text>";
+  return "";
+}
+function tutHex(cx,cy,R,type,num,cls){
+  var s="<g"+(cls?" class='"+cls+"'":"")+"><polygon points='"+tutHexPts(cx,cy,R)+
+    "' fill='"+TUT_FILL[type]+"' stroke='#fff8ea' stroke-width='2.4' stroke-linejoin='round'/>"+
+    tutGlyph(cx,cy-4,type);
+  if(num)s+="<circle cx='"+cx+"' cy='"+(cy+R*0.52)+"' r='11' fill='#fffdf6' stroke='#c9a86a' stroke-width='1.6'/>"+
+    "<text x='"+cx+"' y='"+(cy+R*0.52+4.5)+"' text-anchor='middle' font-size='13' font-weight='900' fill='"+
+    ((num===6||num===8)?"#c73e1d":"#4a3826")+"'>"+num+"</text>";
+  return s+"</g>";
+}
+/* tiles: [dx,dy,type,num]，dx/dy 以格距為單位 */
+function tutIsland(cx,cy,R,tiles){
+  var sx=R*1.732,sy=R*1.5;
+  return tiles.map(function(t){
+    return tutHex(cx+t[0]*sx,cy+t[1]*sy,R,t[2],t[3]);
+  }).join("");
+}
+var TUT_BASE_TILES=[[-0.5,-1,"mountain",10],[0.5,-1,"hill",5],[-1,0,"field",11],
+  [0,0,"forest",6],[1,0,"pasture",9],[-0.5,1,"pasture",8],[0.5,1,"field",4]];
+function tutSeaTiles(){
+  return [[-0.5,-1,"forest",8],[0.5,-1,"field",5],[-1,0,"pasture",9],[0,0,"hill",6],
+    [-0.5,1,"mountain",10],[0.5,1,"field",4],
+    [1.5,-1,"sea",0],[1,0,"sea",0],[1.5,1,"sea",0],
+    [2.5,-1,"forest",4],[3,0,"gold",8],[2.5,1,"pasture",11]];
+}
+function tutBG(){
+  return "<rect width='340' height='210' fill='#8fd0e8'/>"+
+    "<path d='M0 196 q21-12 42 0 t42 0 t42 0 t42 0 t42 0 t42 0 t42 0 t42 0' stroke='rgba(255,255,255,.55)' stroke-width='3' fill='none'/>"+
+    "<path d='M0 18 q21-12 42 0 t42 0 t42 0 t42 0 t42 0 t42 0 t42 0 t42 0' stroke='rgba(255,255,255,.4)' stroke-width='3' fill='none'/>"+
+    "<circle cx='316' cy='30' r='15' fill='#ffe9a8'/><circle cx='316' cy='30' r='20' fill='none' stroke='rgba(255,233,168,.6)' stroke-width='4'/>";
+}
+function tutVillage(x,y,color,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M-13 2 L0-13 L13 2 L9 2 L9 12 L-9 12 L-9 2Z' fill='"+color+
+    "' stroke='#ffffff' stroke-width='2.4' stroke-linejoin='round'/>"+
+    "<rect x='-3.2' y='4' width='6.4' height='8' rx='1' fill='#ffffff'/></g></g>";
+}
+function tutCity(x,y,color,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M-15 12 L-15-2 L-6-10 L3-2 L3-14 L12-20 L12 12Z' fill='"+color+
+    "' stroke='#ffffff' stroke-width='2.4' stroke-linejoin='round'/>"+
+    "<rect x='-10' y='2' width='5' height='6' fill='#ffe9a8'/><rect x='5' y='-8' width='4.6' height='5.6' fill='#ffe9a8'/>"+
+    "<rect x='-3' y='5' width='6' height='7' fill='#ffffff'/></g></g>";
+}
+function tutRoad(x1,y1,x2,y2,color,cls){
+  return "<g class='"+(cls||"tp-pop")+"'><line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+
+    "' stroke='#ffffff' stroke-width='10' stroke-linecap='round'/>"+
+    "<line x1='"+x1+"' y1='"+y1+"' x2='"+x2+"' y2='"+y2+"' stroke='"+color+
+    "' stroke-width='6.4' stroke-linecap='round'/></g>";
+}
+function tutShip(x,y,color,cls,s,dark){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-bob")+"'>"+
+    "<path d='M-17 6 L17 6 L11 15 L-11 15Z' fill='"+(dark?"#2b2b33":color)+
+    "' stroke='#ffffff' stroke-width='2.2' stroke-linejoin='round'/>"+
+    "<path d='M0 6 V-17' stroke='#6b4a2a' stroke-width='2.6'/>"+
+    "<path d='M1.5-16 L13-3 L1.5-3Z' fill='"+(dark?"#3d3d47":"#ffffff")+"' stroke='#c9a86a' stroke-width='1.4'/>"+
+    "<path d='M-1.5-12 L-10-3 L-1.5-3Z' fill='"+(dark?"#3d3d47":"#ffe9a8")+"' stroke='#c9a86a' stroke-width='1.4'/>"+
+    (dark?"<circle cx='6' cy='-8' r='2.6' fill='#ffffff'/>":"")+"</g></g>";
+}
+function tutKnight(x,y,color,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M0-17 L13-12 V2 C13 11 7 16 0 19 C-7 16-13 11-13 2 V-12Z' fill='"+color+
+    "' stroke='#ffffff' stroke-width='2.4' stroke-linejoin='round'/>"+
+    "<path d='M0-9 V11 M-7-2 H7' stroke='#ffffff' stroke-width='3.4' stroke-linecap='round'/>"+
+    "<path d='M0-17 q7-6 13-4 q-5 5-13 4Z' fill='#e05240'/></g></g>";
+}
+function tutRobber(x,y,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-drop")+"'>"+
+    "<path d='M-11 16 L-7-2 H7 L11 16Z' fill='#2b2b33' stroke='#ffffff' stroke-width='2.2' stroke-linejoin='round'/>"+
+    "<circle cx='0' cy='-9' r='8.5' fill='#2b2b33' stroke='#ffffff' stroke-width='2.2'/>"+
+    "<rect x='-8.5' y='-12.5' width='17' height='6' rx='3' fill='#e05240'/>"+
+    "<circle cx='-3.4' cy='-9.5' r='1.5' fill='#ffffff'/><circle cx='3.4' cy='-9.5' r='1.5' fill='#ffffff'/></g></g>";
+}
+function tutDice(x,y,n,cls,s){
+  s=s||1;
+  var pips={1:[[0,0]],2:[[-6,-6],[6,6]],3:[[-6,-6],[0,0],[6,6]],
+    4:[[-6,-6],[6,-6],[-6,6],[6,6]],5:[[-6,-6],[6,-6],[0,0],[-6,6],[6,6]],
+    6:[[-6,-7],[6,-7],[-6,0],[6,0],[-6,7],[6,7]]}[n]||[];
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-roll")+"'>"+
+    "<rect x='-15' y='-15' width='30' height='30' rx='7' fill='#fffdf6' stroke='#c9a86a' stroke-width='2'/>"+
+    pips.map(function(p){return "<circle cx='"+p[0]+"' cy='"+p[1]+"' r='3.1' fill='#33302a'/>";}).join("")+
+    "</g></g>";
+}
+function tutChip(x,y,label,fill,cls){
+  var w=label.length*15+18;
+  return "<g transform='translate("+x+" "+y+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<rect x='"+(-w/2)+"' y='-13' width='"+w+"' height='26' rx='13' fill='"+fill+
+    "' stroke='#ffffff' stroke-width='2.2'/>"+
+    "<text y='5' text-anchor='middle' font-size='13.5' font-weight='900' fill='#ffffff'>"+label+"</text></g></g>";
+}
+function tutStar(x,y,r,cls,fill){
+  var p=[],i,a,rr;
+  for(i=0;i<10;i++){a=Math.PI/180*(36*i-90);rr=i%2?r*0.45:r;
+    p.push((x+rr*Math.cos(a)).toFixed(1)+","+(y+rr*Math.sin(a)).toFixed(1));}
+  return "<polygon class='"+(cls||"tp-pop")+"' points='"+p.join(" ")+"' fill='"+(fill||"#f7b731")+
+    "' stroke='#ffffff' stroke-width='1.8' stroke-linejoin='round'/>";
+}
+function tutFlag(x,y,color,cls){
+  return "<g transform='translate("+x+" "+y+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M0 14 V-16' stroke='#6b4a2a' stroke-width='3' stroke-linecap='round'/>"+
+    "<path d='M0-16 L17-11 L0-5Z' fill='"+color+"' stroke='#ffffff' stroke-width='1.8' stroke-linejoin='round'/></g></g>";
+}
+function tutAvatar(x,y,color,label,cls){
+  return "<g transform='translate("+x+" "+y+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<circle r='17' fill='"+color+"' stroke='#ffffff' stroke-width='2.6'/>"+
+    "<circle cy='-4.5' r='5.4' fill='#ffffff'/><path d='M-8.5 11 a9.5 8 0 0 1 17 0Z' fill='#ffffff'/>"+
+    (label?"<text y='30' text-anchor='middle' font-size='12.5' font-weight='900' fill='#274b5e'>"+label+"</text>":"")+
+    "</g></g>";
+}
+function tutRing(x,y,r,color){
+  return "<circle class='tp-pulse' cx='"+x+"' cy='"+y+"' r='"+r+"' fill='none' stroke='"+
+    (color||"#e05240")+"' stroke-width='3.4'/>";
+}
+function tutArrow(x1,y1,x2,y2,color,cls,bend){
+  var mx=(x1+x2)/2,my=(y1+y2)/2+(bend||0);
+  var ang=Math.atan2(y2-my,x2-mx)*180/Math.PI;
+  return "<g class='"+(cls||"")+"'><path class='tp-draw' d='M"+x1+" "+y1+" Q"+mx+" "+my+" "+x2+" "+y2+
+    "' fill='none' stroke='"+color+"' stroke-width='3.6' stroke-linecap='round'/>"+
+    "<polygon points='0,-6 11,0 0,6' transform='translate("+x2+" "+y2+") rotate("+ang+")' fill='"+color+"'/></g>";
+}
+function tutX(x,y,s,cls){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M-9-9 L9 9 M9-9 L-9 9' stroke='#c73e1d' stroke-width='5' stroke-linecap='round'/></g></g>";
+}
+function tutCheck(x,y,s,cls){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M-11 0 L-3 8 L12-9' fill='none' stroke='#2e9e5b' stroke-width='5.4' stroke-linecap='round' stroke-linejoin='round'/></g></g>";
+}
+function tutTrophy(x,y,s,cls){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<path d='M-13-16 H13 V-6 a13 12 0 0 1-26 0Z' fill='#f7b731' stroke='#ffffff' stroke-width='2.2' stroke-linejoin='round'/>"+
+    "<path d='M-13-13 H-20 a7 7 0 0 0 8 9 M13-13 H20 a7 7 0 0 1-8 9' fill='none' stroke='#f7b731' stroke-width='3.6'/>"+
+    "<path d='M0 6 V13 M-8 19 H8 M-5 13 H5 L6.5 19 H-6.5Z' fill='#e09a1f' stroke='#ffffff' stroke-width='1.6' stroke-linejoin='round'/></g></g>";
+}
+function tutCoin(x,y,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-pop")+"'>"+
+    "<circle r='13' fill='#f7b731' stroke='#ffffff' stroke-width='2.4'/>"+
+    "<circle r='9' fill='none' stroke='#c99327' stroke-width='1.8'/>"+
+    "<text y='5' text-anchor='middle' font-size='13' font-weight='900' fill='#8a5a00'>金</text></g></g>";
+}
+function tutFish(x,y,cls,s){
+  s=s||1;
+  return "<g transform='translate("+x+" "+y+") scale("+s+")'><g class='"+(cls||"tp-bob")+"'>"+
+    "<path d='M-16 0 C-8-9 4-11 12-4 L19-10 V10 L12 4 C4 11-8 9-16 0Z' fill='#2e9ec4' stroke='#ffffff' stroke-width='2.2' stroke-linejoin='round'/>"+
+    "<circle cx='-8' cy='-2' r='2' fill='#ffffff'/></g></g>";
+}
+function tutText(x,y,str,size,fill,cls){
+  return "<text class='"+(cls||"tp-pop")+"' x='"+x+"' y='"+y+"' text-anchor='middle' font-size='"+
+    size+"' font-weight='900' fill='"+fill+"'>"+str+"</text>";
+}
+
+/* 每段五步、每步一句字幕；scene 係棋盤縮圖 SVG 內容 */
+var TUTORIALS = {
+  base:[
+    {t:"擲骰收資源",c:"擲到 6，村莊旁邊嘅 6 號森林就俾你 1 張木材。",
+     s:function(){return tutBG()+tutIsland(170,108,34,TUT_BASE_TILES)+
+       tutVillage(199,91,"#d90429","tp-pop")+tutDice(52,54,3)+tutDice(288,54,3,"tp-roll d1")+
+       tutRing(170,126,15)+tutChip(264,100,"木材 +1","#2e9e5b","tp-pop d3");}},
+    {t:"放村莊同道路",c:"村莊起喺交叉點，道路連住伸出去；村莊唔可以相鄰。",
+     s:function(){return tutBG()+tutIsland(170,108,34,TUT_BASE_TILES)+
+       tutRing(141,91,17)+tutVillage(141,91,"#d90429","tp-drop d1")+
+       tutRoad(141,91,111,74,"#d90429","tp-pop d2")+tutRoad(111,74,82,91,"#d90429","tp-pop d3")+
+       tutVillage(82,91,"#d90429","tp-drop d4",0.9);}},
+    {t:"唔夠就交易",c:"同玩家換資源，或者向銀行 4 換 1（有港口仲平）。",
+     s:function(){return tutBG()+tutAvatar(66,72,"#d90429","你")+tutAvatar(274,72,"#0057d9","阿藍","tp-pop d1")+
+       tutArrow(112,112,222,112,"#2e9e5b","tp-pop d2",-16)+
+       tutChip(112,134,"木材 ×2","#2e9e5b","tp-swap-r d2")+
+       tutChip(228,168,"磚塊 ×1","#c96f4a","tp-swap-l d3")+
+       tutChip(170,196,"銀行 4 換 1","#1d6f7a","tp-pop d4");}},
+    {t:"擲到 7：強盜",c:"強盜封住一塊地、抽人一張牌；手牌多過 7 張要棄一半。",
+     s:function(){return tutBG()+tutIsland(170,108,34,TUT_BASE_TILES)+
+       tutVillage(199,91,"#d90429","tp-pop")+tutDice(52,54,3)+tutDice(288,54,4,"tp-roll d1")+
+       tutChip(170,32,"擲到 7","#5b4680","tp-pop d2")+tutRobber(170,98,"tp-drop d3",1.15)+
+       tutX(170,128,0.9,"tp-pop d4")+tutChip(258,146,"抽走木材","#5b4680","tp-pop d5");}},
+    {t:"先到 10 分贏",c:"村莊 1 分、城市 2 分，仲有最長道路同最大軍隊獎勵。",
+     s:function(){return tutBG()+tutIsland(138,108,34,TUT_BASE_TILES)+
+       tutCity(167,91,"#d90429","tp-glow")+tutTrophy(274,84,1.5,"tp-pop d2")+
+       tutChip(274,142,"★ 10 分","#c99327","tp-pop d3")+
+       tutStar(228,52,11,"tp-pop d3")+tutStar(314,130,9,"tp-pop d4")+tutStar(240,168,8,"tp-pop d5");}}
+  ],
+  seafarers:[
+    {t:"起船出海",c:"船隻用木材＋羊毛，沿住海岸起。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutVillage(130,92,"#d90429","tp-pop")+tutRing(162,92,20,"#1d6f7a")+
+       tutShip(162,88,"#d90429","tp-pop d2")+tutChip(66,194,"木材","#2e9e5b","tp-pop d3")+
+       tutChip(140,194,"羊毛","#7ab648","tp-pop d3");}},
+    {t:"連成航線",c:"一隻接一隻連住，駛去外島。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutVillage(130,92,"#d90429","tp-pop")+
+       tutArrow(142,90,216,72,"#1d6f7a","tp-pop d1",-20)+
+       tutShip(168,86,"#d90429","tp-bob d1",0.92)+tutShip(198,78,"#d90429","tp-bob d2",0.92)+
+       tutFlag(241,42,"#d90429","tp-pop d4");}},
+    {t:"登陸外島 +1 分",c:"每個外島首次起村莊，額外攞 1 分。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutShip(198,82,"#d90429","tp-bob",0.92)+tutVillage(213,76,"#d90429","tp-drop d1")+
+       tutFlag(241,40,"#d90429","tp-pop d2")+tutStar(282,48,14,"tp-pop d3")+
+       tutChip(286,100,"+1 分","#c99327","tp-pop d3");}},
+    {t:"小心海盜",c:"海盜封住船線，仲會抽鄰近玩家一張牌。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutShip(168,86,"#d90429","tp-bob",0.92)+tutShip(216,126,"#2b2b33","tp-sail-l d1",1.15,true)+
+       tutX(188,100,1,"tp-pop d3")+tutChip(272,166,"抽走羊毛","#5b4680","tp-pop d4");}},
+    {t:"金礦任揀 · 先到 12 分",c:"擲中金礦，任揀資源；先到 12 分贏。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutRing(268,126,16,"#c99327")+tutChip(66,194,"木材","#2e9e5b","tp-pop d2")+
+       tutChip(140,194,"磚塊","#c96f4a","tp-pop d3")+tutChip(214,194,"羊毛","#7ab648","tp-pop d4")+
+       tutChip(288,34,"★ 12 分","#c99327","tp-pop d5");}}
+  ],
+  ck:[
+    {t:"招募騎士",c:"用羊毛＋礦石招募騎士，守護你嘅城市。",
+     s:function(){return tutBG()+tutIsland(145,108,34,TUT_BASE_TILES)+
+       tutCity(174,91,"#d90429","tp-pop")+tutKnight(238,112,"#5b4680","tp-drop d2",1.2)+
+       tutChip(198,192,"羊毛","#7ab648","tp-pop d3")+tutChip(272,192,"礦石","#5f718c","tp-pop d3");}},
+    {t:"啟動騎士",c:"俾 1 張小麥啟動，騎士先有戰鬥力守城。",
+     s:function(){return tutBG()+tutIsland(145,108,34,TUT_BASE_TILES)+
+       tutCity(174,91,"#d90429","tp-pop")+tutKnight(238,112,"#5b4680","tp-glow d2",1.25)+
+       tutChip(140,192,"小麥 ×1","#c99327","tp-pop d1")+
+       tutArrow(182,184,222,140,"#c99327","tp-pop d1",10)+
+       tutCheck(238,62,1.1,"tp-pop d4");}},
+    {t:"蠻族逼近",c:"事件骰擲到船，蠻族船前進一步；7 步就入侵！",
+     s:function(){var dots="",i;for(i=0;i<7;i++)
+         dots+="<circle class='tp-pop d"+Math.min(i,6)+"' cx='"+(178+i*22)+"' cy='32' r='7' fill='"+
+           (i<5?"#e05240":"#ffffff")+"' stroke='#c73e1d' stroke-width='2'/>";
+       return tutBG()+tutIsland(125,112,32,TUT_BASE_TILES)+
+       tutCity(152,96,"#d90429","tp-pop")+dots+
+       tutShip(282,84,"#2b2b33","tp-sail-l d1",1.3,true)+
+       tutText(282,140,"入侵！",19,"#c73e1d","tp-pop d5");}},
+    {t:"守城",c:"活躍騎士總戰力夠就守得住；唔夠，城市會被拆。",
+     s:function(){return tutBG()+tutIsland(125,112,32,TUT_BASE_TILES)+
+       tutCity(152,96,"#d90429","tp-pop")+tutCheck(152,58,1,"tp-pop d4")+
+       tutKnight(220,84,"#5b4680","tp-pop d1",1.1)+tutKnight(220,140,"#0057d9","tp-pop d2",1.1)+
+       tutShip(296,110,"#2b2b33","tp-bob",1.2,true)+
+       tutStar(256,110,12,"tp-pop d3","#ffe9a8");}},
+    {t:"升級城市 · 先到 13 分",c:"用紙張、布料、錢幣升級，搶大都會 +2 分。",
+     s:function(){return tutBG()+tutIsland(138,108,34,TUT_BASE_TILES)+
+       tutCity(167,91,"#d90429","tp-glow")+
+       "<g transform='translate(167 52)'><g class='tp-pop d2'><path d='M-14 8 L-17-8 L-6 0 L0-12 L6 0 L17-8 L14 8Z' fill='#f7b731' stroke='#ffffff' stroke-width='2' stroke-linejoin='round'/></g></g>"+
+       tutChip(66,194,"紙張","#2e9ec4","tp-pop d3")+tutChip(140,194,"布料","#e7548c","tp-pop d3")+
+       tutChip(214,194,"錢幣","#c99327","tp-pop d4")+tutChip(290,36,"★ 13 分","#c99327","tp-pop d5");}}
+  ],
+  six:[
+    {t:"6 人同一大島",c:"30 格大島，6 位玩家一齊爭地建設。",
+     s:function(){var cols=["#d90429","#0057d9","#ff7a00","#7b2cbf","#00875a","#8a4b1f"];
+       var pos=[[52,52],[288,52],[40,120],[300,120],[88,182],[252,182]],out=tutBG()+
+         tutIsland(170,108,30,TUT_BASE_TILES);
+       pos.forEach(function(p,i){out+=tutAvatar(p[0],p[1],cols[i],i===0?"你":"","tp-pop d"+i);});
+       return out;}},
+    {t:"第一位玩家回合",c:"照常擲骰、交易、建設，同平時一樣。",
+     s:function(){return tutBG()+tutIsland(170,108,30,TUT_BASE_TILES)+
+       tutAvatar(52,52,"#d90429","你")+tutRing(52,52,24)+tutDice(112,42,4,"tp-roll d1",0.9)+
+       tutVillage(196,93,"#d90429","tp-drop d3")+
+       tutAvatar(300,120,"#7b2cbf","","tp-pop d2");}},
+    {t:"配對玩家建設",c:"之後配對玩家都可以建設，唔使等成圈。",
+     s:function(){return tutBG()+tutIsland(170,108,30,TUT_BASE_TILES)+
+       tutAvatar(52,52,"#d90429","你")+tutVillage(196,93,"#d90429","tp-pop")+
+       tutArrow(84,40,264,84,"#7b2cbf","tp-pop d1",-34)+
+       tutAvatar(300,120,"#7b2cbf","","tp-pop d2")+tutRing(300,120,24,"#7b2cbf")+
+       tutText(300,160,"配對玩家",13,"#4a2a6e","tp-pop d2")+
+       tutVillage(144,93,"#7b2cbf","tp-drop d4");}},
+    {t:"配對回合限制",c:"配對玩家唔可以同玩家交易，只可向銀行換。",
+     s:function(){return tutBG()+tutIsland(170,108,30,TUT_BASE_TILES)+
+       tutAvatar(52,52,"#d90429","你")+tutAvatar(288,52,"#0057d9","","tp-pop d1")+
+       tutArrow(84,44,252,44,"#8a94a6","tp-pop d2",-14)+tutX(170,30,1.1,"tp-pop d3")+
+       tutChip(146,194,"銀行 4 換 1","#1d6f7a","tp-pop d4")+tutCheck(228,194,1,"tp-pop d5");}},
+    {t:"先到 10 分贏",c:"宣勝要等到自己做第一位玩家嗰陣。",
+     s:function(){return tutBG()+tutIsland(170,116,30,TUT_BASE_TILES)+
+       tutTrophy(170,44,1.35,"tp-pop d1")+tutChip(170,196,"★ 10 分","#c99327","tp-pop d3")+
+       tutStar(104,44,10,"tp-pop d3")+tutStar(236,44,10,"tp-pop d4");}}
+  ],
+  explore:[
+    {t:"探索未知外島",c:"駛船去「？」外島，睇吓嗰度有咩。",
+     s:function(){var tiles=tutSeaTiles().slice(0,9).concat(
+         [[2.5,-1,"unknown",0],[3,0,"unknown",0],[2.5,1,"unknown",0]]);
+       return tutBG()+tutIsland(102,108,32,tiles)+
+       tutVillage(130,92,"#d90429","tp-pop")+tutShip(186,88,"#d90429","tp-sail d1")+
+       tutRing(241,60,24,"#33506e");}},
+    {t:"揭開外島",c:"去到先揭開地形，仲即刻攞到探索資源。",
+     s:function(){var tiles=tutSeaTiles().slice(0,9).concat(
+         [[3,0,"unknown",0],[2.5,1,"unknown",0]]);
+       return tutBG()+tutIsland(102,108,32,tiles)+
+       tutHex(241,60,32,"forest",4,"tp-flip d1")+tutShip(198,86,"#d90429","tp-bob",0.92)+
+       tutChip(282,120,"木材 +1","#2e9e5b","tp-pop d3")+
+       tutStar(241,24,10,"tp-pop d4");}},
+    {t:"做任務 +1 分",c:"儲夠魚群或者香料完成任務，各攞 1 分。",
+     s:function(){return tutBG()+
+       "<rect x='34' y='42' width='118' height='118' rx='16' fill='#fffdf6' stroke='#c9a86a' stroke-width='2'/>"+
+       "<rect x='188' y='42' width='118' height='118' rx='16' fill='#fffdf6' stroke='#c9a86a' stroke-width='2'/>"+
+       tutFish(93,86,"tp-bob d1",1.5)+
+       "<g transform='translate(247 86)'><g class='tp-pop d2'><path d='M0-24 C12-10 16 2 10 14 a13 13 0 0 1-20 0 C-16 2-10-8 0-24Z' fill='#e05240' stroke='#ffffff' stroke-width='2.2'/><path d='M0-8 C6 0 7 6 4 12 a7 7 0 0 1-8 0 C-7 6-5 0 0-8Z' fill='#f7b731'/></g></g>"+
+       tutChip(93,136,"魚群任務","#1d6f7a","tp-pop d2")+tutChip(247,136,"香料任務","#c2432f","tp-pop d3")+
+       tutChip(93,186,"+1 分","#c99327","tp-pop d4")+tutChip(247,186,"+1 分","#c99327","tp-pop d5");}},
+    {t:"冇收入有金幣",c:"擲骰完全冇收入就攞金幣，2 枚換 1 張資源。",
+     s:function(){return tutBG()+tutIsland(118,104,32,TUT_BASE_TILES)+
+       tutVillage(146,88,"#d90429","tp-pop")+tutDice(246,52,2,"tp-roll d1",0.9)+
+       tutDice(294,52,3,"tp-roll d1",0.9)+tutText(270,96,"= 5",17,"#274b5e","tp-pop d2")+
+       tutCoin(84,190,"tp-pop d3")+tutCoin(118,190,"tp-pop d3")+
+       tutArrow(140,190,196,190,"#c99327","tp-pop d4",0)+
+       tutChip(248,190,"資源 ×1","#2e9e5b","tp-pop d5");}},
+    {t:"先到 14 分贏",c:"探索、做任務、建設，儲夠 14 分就贏。",
+     s:function(){return tutBG()+tutIsland(102,108,32,tutSeaTiles())+
+       tutVillage(213,76,"#d90429","tp-drop d1")+tutFlag(241,40,"#d90429","tp-pop d2")+
+       tutTrophy(300,150,1.15,"tp-pop d3")+tutChip(96,194,"★ 14 分","#c99327","tp-pop d4")+
+       tutStar(282,52,11,"tp-pop d4");}}
+  ]
+};
+/* 教學控制圖示：圓角向量圖，唔用系統 emoji（iOS 會變藍色方塊） */
+var TUT_IC={
+  prev:"<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"+
+    "<rect x='3.6' y='5' width='3.4' height='14' rx='1.7'/>"+
+    "<path d='M20.4 6.1v11.8c0 1.25-1.35 2-2.4 1.35L10 13.35a1.6 1.6 0 0 1 0-2.7l8-5.9c1.05-.65 2.4.1 2.4 1.35Z'/></svg>",
+  next:"<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"+
+    "<rect x='17' y='5' width='3.4' height='14' rx='1.7'/>"+
+    "<path d='M3.6 6.1v11.8c0 1.25 1.35 2 2.4 1.35l8-5.9a1.6 1.6 0 0 0 0-2.7l-8-5.9C4.95 4.1 3.6 4.85 3.6 6.1Z'/></svg>",
+  pause:"<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"+
+    "<rect x='5.8' y='4.6' width='4.6' height='14.8' rx='2.3'/>"+
+    "<rect x='13.6' y='4.6' width='4.6' height='14.8' rx='2.3'/></svg>",
+  play:"<svg viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>"+
+    "<path d='M7.6 5.1v13.8c0 1.3 1.4 2.05 2.5 1.4l10.2-6.9a1.65 1.65 0 0 0 0-2.8L10.1 3.7C9 3.05 7.6 3.8 7.6 5.1Z'/></svg>",
+  replay:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.5' "+
+    "stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>"+
+    "<path d='M3.2 8.6A9 9 0 1 1 2.6 14'/><path d='M2.8 3.8v5h5'/></svg>"
+};
+function tutBtnHTML(key){
+  return "<button type='button' class='tutbtn' data-tut='"+key+
+    "' aria-label='播放"+GAME_MODES[key].label+"教學短片，約 20 秒'>"+
+    "<span class='tplay'>▶</span>睇教學短片<small>約 20 秒 · 圖示示範</small></button>";
+}
+function bindTutButtons(root){
+  if(!root)return;
+  root.querySelectorAll("[data-tut]").forEach(function(b){
+    if(b.dataset.tutBound)return;
+    b.dataset.tutBound="1";
+    b.onclick=function(e){e.stopPropagation();showTutorial(b.dataset.tut);};
+    b.onkeydown=function(e){e.stopPropagation();};
+  });
+}
+var tutState=null;
+function showTutorial(key){
+  var steps=TUTORIALS[key]?key:"base";
+  key=steps;steps=TUTORIALS[key];
+  tutSeen[key]=true;savePrefs();
+  hideTutPrompt();
+  var old=document.getElementById("tutOverlay");
+  if(old)old.remove();
+  if(tutState&&tutState.timer)clearInterval(tutState.timer);
+  var ov=document.createElement("div");
+  ov.className="overlay open";ov.id="tutOverlay";ov.style.zIndex="340";
+  ov.innerHTML="<div class='sheet' role='dialog' aria-modal='true' aria-label='"+
+    GAME_MODES[key].label+"教學短片'><div class='sheet-body'>"+
+    "<div class='tuthead'><span class='helpic' aria-hidden='true'>"+MODE_ICONS[key]+"</span>"+
+    "<h2>"+GAME_MODES[key].label+"教學</h2><span class='tutcount' id='tutCount'></span></div>"+
+    "<div class='tutstage' id='tutStage' role='button' tabindex='0' aria-label='教學舞台，撳一下播放或暫停'>"+
+    "<svg viewBox='0 0 340 210' id='tutSvg' aria-hidden='true'></svg>"+
+    "<div class='tutpaused' id='tutPaused'><span>"+TUT_IC.play+"</span></div></div>"+
+    "<div class='tutcap' aria-live='polite'><b id='tutTitle'></b><span id='tutCaption'></span></div>"+
+    "<div class='tutprog' id='tutProg'>"+steps.map(function(){
+      return "<span class='tutseg'><i></i></span>";}).join("")+"</div>"+
+    "<div class='tutctl'><button type='button' class='tutnav' id='tutPrev' aria-label='上一步'>"+
+    "<span class='tic' aria-hidden='true'>"+TUT_IC.prev+"</span>上一步</button>"+
+    "<button type='button' class='tutplay' id='tutPlay' aria-label='暫停'>"+TUT_IC.pause+"</button>"+
+    "<button type='button' class='tutnav' id='tutNext' aria-label='下一步'>下一步"+
+    "<span class='tic' aria-hidden='true'>"+TUT_IC.next+"</span></button></div></div>"+
+    "<div class='sheet-foot'><div class='btns'>"+
+    "<button class='btn-go' id='tutClose'>明晒，開始玩</button></div></div></div>";
+  document.body.appendChild(ov);
+  document.body.classList.add("modal-open");
+  var st=tutState={key:key,steps:steps,idx:0,elapsed:0,ended:false,
+    playing:!reducedMotion(),last:Date.now(),timer:null,ov:ov};
+  var svg=ov.querySelector("#tutSvg"),stage=ov.querySelector("#tutStage");
+  function renderStep(){
+    var step=steps[st.idx];
+    svg.innerHTML=step.s();
+    ov.querySelector("#tutTitle").textContent=step.t;
+    ov.querySelector("#tutCaption").textContent=step.c;
+    ov.querySelector("#tutCount").textContent=(st.idx+1)+" / "+steps.length;
+    ov.querySelector("#tutPrev").disabled=st.idx===0;
+    ov.querySelector("#tutNext").disabled=st.idx===steps.length-1&&st.ended;
+    updateProg();updatePlay();
+  }
+  function updateProg(){
+    var segs=ov.querySelectorAll(".tutseg i");
+    segs.forEach(function(el,i){
+      el.style.width=i<st.idx||st.ended?"100%":
+        i===st.idx?Math.min(100,st.elapsed/TUT_STEP_MS*100)+"%":"0";
+    });
+  }
+  function updatePlay(){
+    var b=ov.querySelector("#tutPlay");
+    b.innerHTML=st.ended?TUT_IC.replay:st.playing?TUT_IC.pause:TUT_IC.play;
+    b.setAttribute("aria-label",st.ended?"重播":st.playing?"暫停":"播放");
+    ov.querySelector("#tutPaused").classList.toggle("show",!st.playing&&!st.ended);
+  }
+  function go(idx){
+    st.idx=Math.max(0,Math.min(steps.length-1,idx));
+    st.elapsed=0;st.ended=false;st.last=Date.now();
+    renderStep();
+  }
+  function toggle(){
+    if(st.ended){st.playing=true;go(0);return;}
+    st.playing=!st.playing;st.last=Date.now();updatePlay();
+  }
+  function close(){
+    if(st.timer)clearInterval(st.timer);
+    if(tutState===st)tutState=null;
+    document.removeEventListener("keydown",onKey);
+    ov.remove();
+    if(!document.getElementById("overlay").classList.contains("open")&&
+       !document.getElementById("modeHelpOverlay"))
+      document.body.classList.remove("modal-open");
+  }
+  function onKey(e){
+    if(e.key==="Escape")close();
+    else if(e.key==="ArrowRight")go(st.idx+1);
+    else if(e.key==="ArrowLeft")go(st.idx-1);
+    else if(e.key===" "&&document.activeElement===stage){e.preventDefault();toggle();}
+  }
+  document.addEventListener("keydown",onKey);
+  ov.querySelector("#tutClose").onclick=close;
+  ov.querySelector("#tutPlay").onclick=toggle;
+  ov.querySelector("#tutPrev").onclick=function(){go(st.idx-1);};
+  ov.querySelector("#tutNext").onclick=function(){
+    if(st.idx<steps.length-1)go(st.idx+1);
+  };
+  ov.onclick=function(e){if(e.target===ov)close();};
+  var touchX=null,swiped=false;
+  stage.addEventListener("touchstart",function(e){
+    touchX=e.touches[0].clientX;swiped=false;
+  },{passive:true});
+  stage.addEventListener("touchend",function(e){
+    if(touchX===null)return;
+    var dx=e.changedTouches[0].clientX-touchX;touchX=null;
+    if(Math.abs(dx)>42){swiped=true;go(st.idx+(dx<0?1:-1));}
+  },{passive:true});
+  stage.onclick=function(){if(swiped){swiped=false;return;}toggle();};
+  stage.onkeydown=function(e){
+    if(e.key==="Enter"){e.preventDefault();toggle();}
+  };
+  st.timer=setInterval(function(){
+    var now=Date.now(),dt=now-st.last;st.last=now;
+    if(!st.playing||st.ended)return;
+    st.elapsed+=dt;
+    if(st.elapsed>=TUT_STEP_MS){
+      if(st.idx<steps.length-1){go(st.idx+1);return;}
+      st.ended=true;st.playing=false;st.elapsed=TUT_STEP_MS;
+      renderStep();return;
+    }
+    updateProg();
+  },60);
+  renderStep();
+}
+/* 首次玩新模式提示：棋盤下方細卡，唔阻放置；撳「唔使」記住唔再提 */
+var tutPromptTimer=null;
+function hideTutPrompt(){
+  var el=document.getElementById("tutPrompt");
+  if(el)el.classList.remove("show");
+  if(tutPromptTimer){clearTimeout(tutPromptTimer);tutPromptTimer=null;}
+}
+function maybeTutPrompt(){
+  if(!S||S.over||S.phase!=="setup")return;
+  if(tutPromptGameId===S.gameId||tutPromptPending)return;
+  var m=modeOf();
+  if(tutSeen[m])return;
+  if(document.getElementById("overlay").classList.contains("open")||
+     document.getElementById("tutOverlay")||document.getElementById("modeHelpOverlay"))return;
+  tutPromptPending=true;
+  var gid=S.gameId;
+  setTimeout(function(){
+    tutPromptPending=false;
+    if(!S||S.gameId!==gid||S.over||tutSeen[m])return;
+    if(document.getElementById("overlay").classList.contains("open")||
+       document.getElementById("tutOverlay"))return;
+    tutPromptGameId=gid;
+    var el=document.getElementById("tutPrompt");
+    if(!el){
+      el=document.createElement("div");
+      el.id="tutPrompt";el.className="tutprompt";el.setAttribute("role","status");
+      document.body.appendChild(el);
+    }
+    el.innerHTML="<span class='tpic' aria-hidden='true'>▶</span>"+
+      "<span class='tpbody'><b>第一次玩「"+GAME_MODES[m].short+"」？</b>"+
+      "<span>20 秒圖示教學，唔使睇長文。</span></span>"+
+      "<button type='button' class='tpgo' id='tutPromptGo'>睇教學</button>"+
+      "<button type='button' class='tpno' id='tutPromptNo'>唔使</button>";
+    el.classList.add("show");
+    el.querySelector("#tutPromptGo").onclick=function(){showTutorial(m);};
+    el.querySelector("#tutPromptNo").onclick=function(){
+      tutSeen[m]=true;savePrefs();hideTutPrompt();
+    };
+    if(tutPromptTimer)clearTimeout(tutPromptTimer);
+    tutPromptTimer=setTimeout(hideTutPrompt,14000);
+  },1400);
+}
+
 
 function showSettings(){
   var guestNote=mode==="guest"?"<p style='font-size:13px;color:inherit;opacity:.75'>AI 難度同速度由房主決定。</p>":"";
@@ -8385,7 +9432,7 @@ function showSettings(){
       [["on","開（跟日曆）"],["off","關（用手動）"]],themeAuto?"on":"off")+
     "<p id='themeAutoStatus' style='font-size:13px;color:inherit;opacity:.85;margin:2px 0 4px'>"+
       themeAutoStatusText()+"</p>"+
-    "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:0 0 2px'>聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格。</p>"+
+    "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:0 0 2px'>聖誕／新年／復活節自動換節日風格，其他日子紙藝。</p>"+
     themeCardsHTML()+
     "<label for='setName'>你個名（開房／入房用）</label>"+
     "<input type='text' id='setName' maxlength='10' value='"+escHTML(myName)+"' placeholder='例如：Leo'>"+
@@ -8395,7 +9442,7 @@ function showSettings(){
       [["slow","慢"],["normal","標準"],["fast","快"]],aiSpeed)+guestNote+
     "<label>逾時自動行動（AFK）</label>"+segRowHTML("segAfk",
       [["on","開"],["off","關"]],afkEnabled?"on":"off")+
-    "<p style='font-size:13px;color:inherit;opacity:.75'>開咗之後，放置／棄牌／移強盜／擲骰限時 60 秒、行動階段 120 秒（單機雙倍），逾時系統自動行動，唔會卡死成局。交易提議 30 秒自動取消。</p>"+
+    "<p style='font-size:13px;color:inherit;opacity:.75'>逾時會自動行動，唔會卡死成局。</p>"+
     "<label>震動提示</label>"+segRowHTML("segVib",
       [["on","開"],["off","關"]],vibrateOn?"on":"off")+
     "<label>背景音樂 / 音效</label>"+segRowHTML("segBgm",
@@ -8407,7 +9454,7 @@ function showSettings(){
       Math.round(bgmVolume*100)+"' aria-label='背景音樂音量'>"+
     "<span aria-hidden='true'>大</span>"+
     "<output id='setBgmVolVal' for='setBgmVol'>"+Math.round(bgmVolume*100)+"%</output></div>"+
-    "<p style='font-size:13px;color:inherit;opacity:.75'>每種風格有唔同 BGM，切換風格即時換歌；音樂開關同音量會記喺呢部機。</p>"+
+    "<p style='font-size:13px;color:inherit;opacity:.75'>切換風格即時換歌，開關同音量會記住。</p>"+
     "<div class='btns'><button class='btn-alt' id='setStats'>對局統計</button>"+
     "<button class='btn-alt' id='setSave'>存檔／續局</button></div>"+
     "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>"+
@@ -9321,7 +10368,13 @@ function toast(msg){
   toastTimer=setTimeout(function(){t.classList.remove("show");},3800);
 }
 function showHelp(){
-  showModal("<h2>點玩？</h2>"+
+  showModal("<h2>點玩？</h2>"+helpIntroHTML()+tutBtnHTML(modeOf())+
+    "<div class='tutchips'>"+Object.keys(GAME_MODES).map(function(k){
+      return "<button type='button' class='tutchip' data-tut='"+k+
+        "' aria-label='睇"+GAME_MODES[k].label+"教學短片'><span class='tplay'>▶</span>"+
+        GAME_MODES[k].short+"教學</button>";
+    }).join("")+"</div>"+
+    "<details class='helpdetail'><summary>詳細規則</summary><div class='helpdetail-body'>"+
     "<p><b>目標：</b>而家模式係「"+GAME_MODES[modeOf()].label+"」，最先取得 "+winScore()+" 分。村莊 1 分、城市 2 分、最長道路／貿易路線 2 分"+(isCK()?"、大都會 2 分、守護者／進度勝利點 1 分":"、最大軍隊 2 分、勝利點卡 1 分")+"。</p>"+
     "<p><b>可選模式：</b>開新局、大廳或 ⚙ 設定可揀基礎、航海家·新海岸（船隻／海盜／金礦／外島）、城市與騎士（商品／升級／進度卡／騎士／蠻族）、5–6人擴充（30格大島／配對回合）、探險任務（未知外島／魚群香料／金幣）。基礎模式同舊版照常連線，擴充模式要全員更新。撳棋盤上方「模式規則」睇詳細。</p>"+
     "<p><b>開局：</b>每局先隨機抽籤一位玩家先放，之後按蛇形次序（順序輪一圈、逆序返嚟）每人放 2 座村莊同 2 條道路，開局後正式回合亦由先手開始擲骰。村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。開局放置前，房主／單機可以撳棋盤左上「✂ 重畫島嶼」重新生成地圖（先手不變，唔重新抽籤），客人會同步收到新地圖；第一座村莊放落之後就唔可以再重畫。</p>"+
@@ -9342,7 +10395,9 @@ function showHelp(){
      "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
      "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。風格預設跟香港日曆自動揀：聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格；⚙ 設定入面可以關閉自動，改用記住嘅手動風格，手動切換即時生效、唔會即刻彈返。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
+    "</div></details>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
+  bindTutButtons(document.getElementById("sheet"));
 }
 /* 對局紀錄：置中彈窗顯示全部紀錄，內容區可碌、關閉掣固定喺彈窗底；
    唔再用底部面板入面嘅抽屜（俾面板遮住、顯示唔晒、碌唔到） */
