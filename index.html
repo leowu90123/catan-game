@@ -151,9 +151,13 @@
   /* 三期改善：確認放置、縮放、港口、交易、統計 */
   .boardwrap{touch-action:none}
   #boardSvg{position:absolute;inset:0}
-  .zoomctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;flex-direction:column;gap:5px}
+  .zoomctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
   .zoomctl button{width:38px;height:38px;border-radius:11px;border:1.5px solid rgba(255,255,255,.35);
     background:rgba(6,28,41,.72);color:#4a3826;font-size:18px;font-weight:900;padding:0}
+  /* 棋盤回中：淨全屏框＋中心點圖示，掣大小同 +/- 掣完全一樣（跟 .zoomctl button 尺寸） */
+  .zoomctl #zoomResetBtn{display:flex;align-items:center;justify-content:center;line-height:1}
+  /* position:static 蓋過 .boardwrap svg 嘅 absolute，圖示先會留喺掣入面置中 */
+  #zoomResetBtn svg{position:static;width:1.15em;height:1.15em;flex:none;display:block}
   .confirmbar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:7;display:none;
     align-items:center;gap:8px;background:rgba(6,28,41,.92);border:1.5px solid #d9a441;border-radius:14px;
     padding:8px 10px;width:max-content;max-width:96%;box-shadow:0 6px 20px rgba(0,0,0,.45)}
@@ -337,6 +341,102 @@
     .overlay{align-items:center}.sheet{border-radius:20px;border-bottom:1.5px solid rgba(242,193,78,.4);max-height:calc(100dvh - 40px)}
   }
 
+  /* ============ 擴充模式（航海家／城市與騎士／5-6人／探險） ============ */
+  .modebar{display:none;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:800;
+    background:rgba(20,90,80,.5);border:1.5px solid rgba(94,234,212,.45);border-radius:12px;padding:6px 9px}
+  .modebar.show{display:flex}
+  .modebar .sp{flex:1}
+  .modebar button{background:rgba(255,255,255,.14);color:inherit;border:1.5px solid rgba(255,255,255,.3);
+    border-radius:9px;padding:5px 9px;font-size:12px;font-weight:800;min-height:32px}
+  .expansion{display:none;flex-direction:column;gap:6px}
+  .expansion.show{display:flex}
+  .expinfo{font-size:12px;line-height:1.45;font-weight:700;opacity:.92}
+  .exprow{display:flex;flex-wrap:wrap;gap:5px}
+  .expbtn{flex:1 1 22%;min-width:64px;border:none;border-radius:11px;padding:7px 3px 6px;
+    background:linear-gradient(180deg,#e8f6f1,#cfe9df);color:#173d33;font-weight:900;font-size:13px;
+    box-shadow:0 2px 0 #7aa696;line-height:1.25}
+  .expbtn small{display:block;font-size:10.5px;font-weight:700;opacity:.75;margin-top:2px}
+  .expbtn.cant{opacity:.52;filter:saturate(.55)}
+  .expbtn.active{outline:3px solid #d9a441;outline-offset:-1px;background:linear-gradient(180deg,#ffe9a8,#f7d774);opacity:1;filter:none}
+  .commodities{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  /* 模式揀選：細卡格仔，兩欄一版見晒五個模式，唔使碌 */
+  .modecards{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+  .modecard{position:relative;display:flex;gap:8px;align-items:center;text-align:left;min-width:0;overflow:hidden;
+    border-radius:13px;border:2px solid rgba(150,115,60,.35);
+    background:rgba(255,255,255,.45);color:inherit;padding:8px 26px 8px 8px;
+    line-height:1.3;cursor:pointer;min-height:58px}
+  .modecard.wide{grid-column:1/3}
+  .modecard.sel{border-color:#c99327;background:linear-gradient(180deg,#ffedb5,#ffe39a);
+    box-shadow:0 0 0 2px rgba(217,164,65,.55),0 3px 8px rgba(160,110,30,.25)}
+  .modecard .mic{flex:none;width:34px;height:34px;border-radius:10px;display:flex;
+    align-items:center;justify-content:center;background:rgba(120,90,50,.14);color:#7a5a28}
+  .modecard.sel .mic{background:rgba(201,147,39,.3);color:#8a5f10}
+  .modecard .mic svg{width:22px;height:22px}
+  .modecard .mbody{min-width:0}
+  .modecard b{display:block;font-size:14.5px;white-space:nowrap}
+  .modecard .mtag{display:block;font-size:11.5px;opacity:.78;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  .modecard .mbadges{display:flex;gap:4px;margin-top:3px}
+  .modecard .mbadge{font-size:10.5px;font-weight:900;padding:1px 6px;border-radius:999px;
+    background:rgba(120,90,50,.16);white-space:nowrap}
+  .modecard.sel .mbadge{background:rgba(201,147,39,.35)}
+  .modecard .mcheck{display:none;position:absolute;right:6px;bottom:6px;width:19px;height:19px;
+    border-radius:50%;background:#c99327;color:#fff;font-size:12px;font-weight:900;
+    align-items:center;justify-content:center;line-height:1}
+  .modecard.sel .mcheck{display:flex}
+  .modecard .mhelp{position:absolute;right:5px;top:5px;width:22px;height:22px;min-height:22px;aspect-ratio:1;flex:none;border:none;
+    border-radius:50%;background:rgba(120,90,50,.18);color:inherit;font-size:12.5px;
+    font-weight:900;line-height:1;padding:0;cursor:pointer}
+  .modecard:focus-visible{outline:2.5px dashed #d9a441;outline-offset:2px}
+  .modelabel{display:flex;align-items:baseline;gap:6px}
+  .modelabel .note{font-size:11.5px;font-weight:700;opacity:.7}
+  .peerstatus.ok{display:none}
+  .lobbyrow{display:flex;gap:6px;align-items:stretch}
+  .lobbyrow input{flex:1;min-width:0}
+  .lobbyrow button{flex:none;padding:0 14px;border-radius:12px;border:none;font-weight:900;
+    font-size:14px;background:linear-gradient(180deg,#e8f6f1,#cfe9df);color:#173d33;
+    box-shadow:0 2px 0 #7aa696}
+  .lobbygrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .lobbygrid label{margin:6px 0 3px}
+  .lobbygrid .segrow button{padding:6px 2px;font-size:12.5px}
+  .linkbtn{background:none;border:none;color:inherit;font-weight:800;font-size:12.5px;
+    text-decoration:underline;text-underline-offset:3px;padding:6px 2px;cursor:pointer}
+  .eventdie{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;
+    font-size:11px;font-weight:900;text-align:center;line-height:1.15;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);padding:2px}
+  .scores.six{grid-template-columns:repeat(3,1fr)}
+  .firstdraw .fd-players.six{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:959px){
+    .modebar{flex:none;padding:5px 8px;font-size:11.5px;border-radius:10px}
+    .modebar button{min-height:30px;padding:4px 8px;font-size:11.5px}
+    .expinfo{font-size:11.5px}
+    .expbtn{min-width:58px;font-size:12.5px;padding:6px 2px 5px;border-radius:10px}
+    .eventdie{width:32px;height:32px;font-size:10px;border-radius:8px}
+    .scores.six{gap:4px}
+  }
+  /* ============ v22：面板分頁＋開局收起建設區，棋盤做主體 ============
+     擴充模式以前將建設、商品、升級、騎士全部疊喺下面，
+     手機棋盤俾壓到得一條、交叉點撳唔到。而家分兩頁：
+     「建設」同模式專屬頁（騎士・升級／船隻航線），一次只顯示一頁；
+     開局放置階段直頭收起建設區，成個畫面俾棋盤。 */
+  .paneltabs{display:none;gap:5px}
+  .paneltabs.show{display:flex}
+  .paneltabs button{flex:1;border:none;border-radius:10px 4px 10px 4px;padding:7px 4px;
+    font-size:13px;font-weight:900;background:rgba(120,90,50,.16);color:inherit;
+    box-shadow:inset 0 0 0 1.5px rgba(120,90,50,.35);min-height:34px}
+  .paneltabs button.sel{background:linear-gradient(180deg,#ffe9a8,#f7d774);
+    box-shadow:0 2px 0 #b57f24,inset 0 0 0 1.5px rgba(160,110,30,.5)}
+  .panel.setup .actions,.panel.setup .expansion,.panel.setup .devhand,
+  .panel.setup .paneltabs{display:none!important}
+  .resrow.many .lb{display:none}
+  .resrow.many .res{gap:2px;padding:4px 0}
+  @media (max-width:959px) and (orientation:portrait){
+    .modebar{padding:3px 8px;font-size:11px;gap:5px}
+    .modebar button{min-height:26px;padding:3px 8px;font-size:11px}
+    .paneltabs button{min-height:32px;padding:5px 4px;font-size:12.5px}
+    .expinfo{font-size:11px;line-height:1.35}
+    .expbtn{min-height:42px}
+    .score .meta{gap:0 3px}
+  }
   /* ============ 紙藝風格（覆蓋層，只改視覺） ============
      暖奶油紙底＋紙紋、紙卡面板連和紙膠紙同虛線縫邊、剪紙棋盤。
      呢層只改顏色／背景／邊框／陰影／輕微旋轉，唔改版面尺寸，
@@ -1438,6 +1538,60 @@
   .panel>.resrow,.panel>.actions,.panel>.devhand,.panel>.row2,.panel>.lastlog,
   .sheet-body,.sheet-foot{position:relative;z-index:2}
 
+  /* ============ v23：模式規則高對比＋所有 Popup 置中可碌 ============
+     模式列以前深綠半透明底襯深啡字（節日／紙藝主題），「模式規則」
+     掣幾乎睇唔到；改淺奶油底深字，六種風格都清楚。
+     對局紀錄以前係困喺底部面板入面嘅向上抽屜，俾面板同棋盤遮住、
+     顯示唔晒又碌唔到；改撳「對局紀錄」開置中彈窗（showLogModal），
+     抽屜清單唔再顯示。所有彈窗統一：遮罩全屏置中、高度扣走安全區
+     同底部 tab bar 預留位、內容區 touch 可碌、底部按鈕列固定可見。 */
+  .modebar{background:#fff8ea;color:#3d2c12;border:1.5px solid #d9a441;
+    box-shadow:0 2px 0 #d9b36a,0 6px 14px rgba(60,40,10,.18)}
+  .modebar button{background:#fffdf6;color:#3d2c12;border:1.5px solid #c99327;
+    box-shadow:0 2px 0 #d9b36a;min-height:32px;padding:5px 12px}
+  .modebar button:active{transform:translateY(1px);box-shadow:0 1px 0 #d9b36a}
+  .modecard .mhelp{background:#fffdf6;color:#8a5a12;border:1.5px solid #c99327}
+  .overlay{z-index:300;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 10px
+      calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .sheet{max-height:100%}
+  .sheet-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:thin}
+  .sheet-body::-webkit-scrollbar{width:6px}
+  .sheet-body::-webkit-scrollbar-thumb{background:rgba(160,120,60,.55);border-radius:3px}
+  .sheet-foot{flex:none;position:relative;z-index:3}
+  .toast{z-index:400}
+  .log ul{display:none!important}
+  .logfull{margin:6px 0;padding-left:20px}
+  .logfull li{margin:6px 0;line-height:1.55;font-size:14px;overflow-wrap:break-word}
+  .loghint{font-size:13px;opacity:.75}
+  @media (max-width:959px) and (orientation:portrait){
+    .modebar button{min-height:30px;padding:4px 10px}
+  }
+
+  /* ============ v24：裝飾唔遮棋盤 ============
+     雲／星／雪／花瓣／雨／日月以前成層蓋喺棋盤上面（.sky z-index:3），
+     雲 opacity .94 漂過頂部格仔、星同雪落滿成版，遮住格仔數字交叉點。
+     修法：成層裝飾加橢圓遮罩——棋盤範圍（中央橢圓）完全透明，
+     裝飾只喺四角外圍海面先淡入見到；成層再降透明度，格仔完全清楚。
+     五個模式嘅格仔／港口／交叉點都喺透明區入面（最外嘅港口同外島
+     橢圓距離約 .51，透明區去到 .57）。
+     縮放三掣（＋／－／回中）照舊喺棋盤右邊直排浮層（.zoomctl 原本
+     absolute 定位），三掣大小完全一致，唔使移出棋盤。 */
+  .sky{pointer-events:none;opacity:.6;
+    -webkit-mask-image:radial-gradient(ellipse 105% 92% at 50% 50%,transparent 57%,rgba(0,0,0,.45) 68%,#000 80%);
+    mask-image:radial-gradient(ellipse 105% 92% at 50% 50%,transparent 57%,rgba(0,0,0,.45) 68%,#000 80%)}
+  .sky *{pointer-events:none}
+  .cloud{opacity:.55}
+  .boardwrap[data-weather="sunny"] .cloud:nth-child(n+3){opacity:.3}
+  .boardwrap[data-weather="rain"] .sky-rain{opacity:.45}
+  .boardwrap[data-weather="snow"] .sky-snow{opacity:.5}
+  body[data-theme="festive"] .sky-snow{opacity:.55}
+  body[data-theme="cny"] .sky-snow{opacity:.5}
+  body[data-theme="easter"] .sky-snow{opacity:.45}
+  body[data-theme="cyber"] .sky-stars{opacity:.55}
+  .paper-waves{opacity:.3}
+
 </style>
 </head>
 <body>
@@ -1449,6 +1603,7 @@
     <button class="iconbtn" id="newBtn" aria-label="開始新局">新局</button>
   </div>
   <div class="onlinebar" id="onlineBar"></div>
+  <div class="modebar" id="modeBar"></div>
   <div class="status">
     <div class="msg"><span id="statusMsg">準備開局…</span><div class="sub" id="statusSub"></div></div>
     <div class="timerbadge" id="timerBadge"></div>
@@ -1467,19 +1622,21 @@
       <div class="sky-snow" id="skySnow"></div>
       <div class="paper-waves"><span></span><span></span></div>
     </div>
-    <div class="zoomctl">
+    <div class="zoomctl" role="group" aria-label="棋盤縮放">
       <button id="zoomInBtn" aria-label="放大棋盤">＋</button>
       <button id="zoomOutBtn" aria-label="縮小棋盤">－</button>
-      <button id="zoomResetBtn" aria-label="還原棋盤大小">⟲</button>
+      <button id="zoomResetBtn" aria-label="棋盤回中，還原原大小" title="棋盤回中，還原原大小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></button>
     </div>
     <button class="redrawbtn" id="redrawBtn" aria-label="重畫島嶼，重新生成地圖"><span class="scissors" aria-hidden="true">✂</span>重畫島嶼</button>
     <div class="firstdraw" id="firstDraw" aria-live="polite" aria-atomic="true"></div>
     <div class="confirmbar" id="confirmBar"></div>
   </div>
-  <div class="panel">
+  <div class="panel" id="panel">
     <div class="resrow" id="resRow"></div>
+    <div class="paneltabs" id="panelTabs"></div>
     <div class="actions" id="buildRow"></div>
     <div class="devhand" id="devHand" style="display:none"></div>
+    <div class="expansion" id="expansionPanel"></div>
     <div class="row2">
       <button class="secondary" id="tradeBtn">交易</button>
       <button class="primary" id="mainBtn">擲骰</button>
@@ -1511,10 +1668,13 @@ var RES = {
   brick:{name:"磚塊",color:"#c96a45",tile:"丘陵"},
   sheep:{name:"羊毛",color:"#7fa653",tile:"草原"},
   wheat:{name:"小麥",color:"#cf9a2e",tile:"麥田"},
-  ore:{name:"礦石",color:"#74879c",tile:"山脈"}
+  ore:{name:"礦石",color:"#74879c",tile:"山脈"},
+  paper:{name:"紙張",color:"#4e8a4c",tile:"森林商品"},
+  cloth:{name:"布料",color:"#7fa653",tile:"草原商品"},
+  coin:{name:"錢幣",color:"#b8860b",tile:"山脈商品"}
 };
 /* 紙卡底色（淺色紙面，襯深色圖示同墨色字） */
-var RES_TINT = {wood:"#e2efd8",brick:"#f7e3d3",sheep:"#eef3da",wheat:"#fbf0d2",ore:"#e4eaf0"};
+var RES_TINT = {wood:"#e2efd8",brick:"#f7e3d3",sheep:"#eef3da",wheat:"#fbf0d2",ore:"#e4eaf0",paper:"#e7f0dc",cloth:"#f3ead2",coin:"#fbf0c8"};
 /* 資源圖示：木材（原木）、磚頭（磚牆）、羊毛（綿羊）、小麥（麥穗）、礦石（晶石） */
 var RES_ICONS = {
   wood:"<rect x='2.5' y='4.6' width='13.5' height='5.6' rx='2.8'/><rect x='2.5' y='13.8' width='13.5' height='5.6' rx='2.8'/>"+
@@ -1538,20 +1698,26 @@ var RES_ICONS = {
     "<ellipse cx='15.6' cy='13.4' rx='2' ry='3.5' transform='rotate(34 15.6 13.4)'/>",
   ore:"<path d='M12 2.8 19.2 9 16.6 20.4a1.4 1.4 0 0 1-1.4 1.1H8.8a1.4 1.4 0 0 1-1.4-1.1L4.8 9Z'/>"+
     "<g fill='none' stroke='rgba(0,0,0,.38)' stroke-width='1.4'>"+
-    "<path d='M5.2 9h13.6M12 3.2 9.4 9 12 21M12 3.2 14.6 9 12 21'/></g>"
+    "<path d='M5.2 9h13.6M12 3.2 9.4 9 12 21M12 3.2 14.6 9 12 21'/></g>",
+  paper:"<path d='M6 2.8h8.5L19 7.3v13.9H6Z'/><path d='M14.5 2.8v4.5H19' fill='rgba(0,0,0,.25)'/><path d='M9 11h7M9 14.5h7M9 18h4.5' stroke='rgba(0,0,0,.4)' stroke-width='1.7' stroke-linecap='round'/>",
+  cloth:"<path d='M3.5 7.5c3-2.3 6 2.3 9 0s6 2.3 8 0v10c-2 2.3-5-2.3-8 0s-6-2.3-9 0Z'/><path d='M3.5 12c3-2.3 6 2.3 9 0s6 2.3 8 0' fill='none' stroke='rgba(0,0,0,.35)' stroke-width='1.6'/>",
+  coin:"<circle cx='12' cy='12' r='9'/><circle cx='12' cy='12' r='6.2' fill='none' stroke='rgba(0,0,0,.38)' stroke-width='1.7'/><path d='M12 7.5v9M9.4 9.6c.7-1 4.5-1 5.2.5.6 1.4-1 2-2.6 2.3-1.8.3-3 .9-2.6 2.2.4 1.5 4.5 1.5 5.2.4' fill='none' stroke='rgba(0,0,0,.45)' stroke-width='1.7' stroke-linecap='round'/>"
 };
 function resIcon(k){
   return "<span class='ric' aria-hidden='true'><svg viewBox='0 0 24 24' fill='currentColor' focusable='false'>"+RES_ICONS[k]+"</svg></span>";
 }
-var RES_KEYS = ["wood","brick","sheep","wheat","ore"];
-var TILE_FILL = {wood:"#67a35f",brick:"#d98a5f",sheep:"#b3cd8a",wheat:"#ecc97a",ore:"#a3b2c0",desert:"#f0dcb0"};
+var BASE_RES_KEYS = ["wood","brick","sheep","wheat","ore"];
+var COMMODITY_KEYS = ["paper","cloth","coin"];
+var RES_KEYS = BASE_RES_KEYS.concat(COMMODITY_KEYS);
+var TILE_FILL = {wood:"#67a35f",brick:"#d98a5f",sheep:"#b3cd8a",wheat:"#ecc97a",ore:"#a3b2c0",desert:"#f0dcb0",sea:"#7fc4c9",gold:"#f2c14e"};
 /* 紙疊厚度：每格地形紙嘅中層同底層（紙邊）顏色 */
-var TILE_MID  = {wood:"#4e8a4c",brick:"#c96a45",sheep:"#93b96e",wheat:"#d9a441",ore:"#8496a8",desert:"#e3c88f"};
-var TILE_DARK = {wood:"#3a6b3c",brick:"#a8542f",sheep:"#73964f",wheat:"#b57f24",ore:"#64788c",desert:"#c8a869"};
-var TILE_LITE = {wood:"#8cc184",brick:"#eda87e",sheep:"#cfe3ab",wheat:"#f7dd9d",ore:"#c2d0dc",desert:"#f8ecc8"};
+var TILE_MID  = {wood:"#4e8a4c",brick:"#c96a45",sheep:"#93b96e",wheat:"#d9a441",ore:"#8496a8",desert:"#e3c88f",sea:"#4f9aa8",gold:"#d9a441"};
+var TILE_DARK = {wood:"#3a6b3c",brick:"#a8542f",sheep:"#73964f",wheat:"#b57f24",ore:"#64788c",desert:"#c8a869",sea:"#2e6f7e",gold:"#a8741a"};
+var TILE_LITE = {wood:"#8cc184",brick:"#eda87e",sheep:"#cfe3ab",wheat:"#f7dd9d",ore:"#c2d0dc",desert:"#f8ecc8",sea:"#a8d8dc",gold:"#ffe08a"};
 var COSTS = {
   road:{wood:1,brick:1}, settlement:{wood:1,brick:1,sheep:1,wheat:1},
-  city:{wheat:2,ore:3}, dev:{sheep:1,wheat:1,ore:1}
+  city:{wheat:2,ore:3}, dev:{sheep:1,wheat:1,ore:1},
+  ship:{wood:1,sheep:1}, knight:{sheep:1,ore:1}, wall:{brick:2}
 };
 var DEV_NAMES = {knight:"騎士",vp:"勝利點",roads:"道路建設",plenty:"豐年",monopoly:"壟斷"};
 var DEV_ICONS = {knight:"⚔",vp:"★",roads:"═",plenty:"❀",monopoly:"♛"};
@@ -1561,21 +1727,51 @@ var PLAYER_DEFS = [
   {name:"你",color:"#d90429",human:true},
   {name:"阿藍",color:"#0057d9"},
   {name:"小橙",color:"#ff7a00"},
-  {name:"紫君",color:"#7b2cbf"}
+  {name:"紫君",color:"#7b2cbf"},
+  {name:"小綠",color:"#00875a"},
+  {name:"阿啡",color:"#8a4b1f"}
 ];
 /* 棋盤玩家色：高飽和鮮明色＋深色外框，喺淺色雪地／紙藝／經典地形都一眼分得出；
    用座位序號取色，舊存檔同連線舊狀態入面嘅舊 p.color 都唔會令道路建築變淡 */
-var PLAYER_VIVID = ["#d90429","#0057d9","#ff7a00","#7b2cbf"];
-var PLAYER_DARK  = ["#6d0216","#063a78","#7a3400","#3d126e"];
+var PLAYER_VIVID = ["#d90429","#0057d9","#ff7a00","#7b2cbf","#00875a","#8a4b1f"];
+var PLAYER_DARK  = ["#6d0216","#063a78","#7a3400","#3d126e","#03402b","#47250e"];
 function playerVivid(pi,pl){return PLAYER_VIVID[pi]||(pl&&pl.color)||"#333333";}
 function playerDark(pi){return PLAYER_DARK[pi]||"#2f2418";}
 var WIN_SCORE = 10;
+var GAME_MODES = {
+  base:{label:"基礎卡坦",short:"基礎",players:4,win:10,tag:"經典建設交易",
+    desc:"19 格島嶼 · 先到 10 分 · 同舊版朋友照常連線"},
+  seafarers:{label:"航海家",short:"航海家",players:4,win:12,tag:"出海登外島",
+    desc:"船隻航線、海盜、金礦、外島獎分 · 先到 12 分"},
+  ck:{label:"城市與騎士",short:"城市與騎士",players:4,win:13,tag:"商品・騎士守城",
+    desc:"商品、城市升級、進度卡、騎士守城、蠻族入侵 · 先到 13 分"},
+  six:{label:"5–6 人擴充",short:"5–6人",players:6,win:10,tag:"大島・配對回合",
+    desc:"30 格大島 · 6 位玩家 · 配對回合（第二位玩家同步建設）· 先到 10 分"},
+  explore:{label:"探險任務",short:"探險",players:4,win:14,tag:"未知外島・魚群香料任務",
+    desc:"航海家棋盤加未知外島、魚群／香料任務、金幣補償 · 先到 14 分"}
+};
+/* 模式圖示：細卡格仔用，一眼分得出五個模式 */
+var MODE_ICONS = {
+  base:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linejoin='round'><path d='M12 2.8 20 7.4v9.2L12 21.2 4 16.6V7.4Z'/><path d='M12 8.2 15.6 10.2v3.6L12 15.8 8.4 13.8v-3.6Z'/></svg>",
+  seafarers:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3v11'/><path d='M12 4l5.5 6.5H12Z'/><path d='M12 7 7.5 11.5H12Z'/><path d='M4 16.5h16l-2.2 3.5H6.2Z'/></svg>",
+  ck:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3l7 2.5V12c0 4.5-3 7.4-7 9-4-1.6-7-4.5-7-9V5.5Z'/><path d='M12 7.5v7M8.8 10.8h6.4'/></svg>",
+  six:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round'><circle cx='8' cy='8.5' r='3'/><circle cx='16.5' cy='8.5' r='3'/><path d='M2.8 20c.6-3 2.6-4.5 5.2-4.5s4.6 1.5 5.2 4.5M13.4 16.2c.9-.5 2-.7 3.1-.7 2.6 0 4.6 1.5 5.2 4.5'/></svg>",
+  explore:"<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='9'/><path d='M15.5 8.5 13.4 13.4 8.5 15.5 10.6 10.6Z'/><circle cx='12' cy='12' r='.6' fill='currentColor'/></svg>"
+};
+var selectedGameMode = "base";
+function modeOf(state){state=state||S;return (state&&GAME_MODES[state.mode])?state.mode:"base";}
+function isSeaMode(state){var m=modeOf(state||S);return m==="seafarers"||m==="explore";}
+function isCK(state){return modeOf(state||S)==="ck";}
+function winScore(state){return (state&&state.winScore)||GAME_MODES[modeOf(state||S)].win;}
+function playerCount(state){return state&&state.players?state.players.length:GAME_MODES[selectedGameMode].players;}
 
 /* ============ 狀態 ============ */
 var S = null;         // 遊戲狀態
 var gameToken = 0;    // 防止舊局的非同步 AI 繼續跑
 /* 網上對戰：房主權威同步，朋友以房號經 WebRTC 加入 */
 var myIndex = 0, mode = "ai", localBuildMode = null;   // mode: ai | host | guest
+var panelTab = "build";   // 底部面板分頁：build 建設 | exp 模式專屬（騎士・升級／船隻航線）
+var panelTabRobberKey = "";   // 海盜／強盜切換要喺專屬頁，入 robber 階段自動跳過去一次
 var peer = null, hostConn = null, guestConns = {}, roomCode = "", myName = "";
 var connStatus = "", lobbyPlayers = [], onlineStarted = false, lobbyOpen = false;
 var activePrompt = null, shownWinGame = null, shownDiscardKey = null;
@@ -1600,7 +1796,7 @@ var firstDrawTimer = null, firstDrawInterval = null;
 var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false;
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
-var GAME_VERSION = "v20";   // v20：預設風格跟香港日曆自動揀（聖誕／農曆新年／復活節／紙藝），設定可關閉改用手動風格；連線協議不變，同 v9–v19 可以一齊玩
+var GAME_VERSION = "v22";   // v22：各模式公平／bug 修復（航海家數字牌組成固定、港口按島分配、數字唔同號相鄰、最長道路平手懸空、AI 唔偷睇手牌）＋手機版面棋盤做主體、面板分頁；基礎模式連線協議 2 不變，同舊版照常玩，擴充模式要全員更新
 var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
 var manualTheme = "paper";  // 用戶手動揀過嘅風格（記住；自動關閉時用呢個）
 var themeAuto = true;       // 跟香港日曆自動揀風格（預設開；手動切換即時生效，唔會即刻彈返，下次開啟先再跟日曆）
@@ -1728,13 +1924,14 @@ function loadPrefs(){
   else if(THEME_KEYS.indexOf(p.uiTheme)>=0)manualTheme=p.uiTheme;
   if(typeof p.themeAuto==="boolean")themeAuto=p.themeAuto;
   uiTheme=themeAuto?hkCalendarInfo().theme:manualTheme;
+  if(GAME_MODES[p.gameMode])selectedGameMode=p.gameMode;
   if(p.clientId)myClientId=String(p.clientId);
   ensureClientId();
 }
 function savePrefs(){
   storageSet(PREFS_KEY,{myName:myName,aiDifficulty:aiDifficulty,aiSpeed:aiSpeed,
     afkEnabled:afkEnabled,vibrateOn:vibrateOn,bgmOn:bgmOn,sfxOn:sfxOn,bgmVolume:bgmVolume,
-    uiTheme:uiTheme,manualTheme:manualTheme,themeAuto:themeAuto,
+    uiTheme:uiTheme,manualTheme:manualTheme,themeAuto:themeAuto,gameMode:selectedGameMode,
     clientId:ensureClientId()});
 }
 /* 切換風格：即時重繪棋盤同 UI，BGM 跟住換，唔影響對局狀態、玩法同連線。
@@ -1782,7 +1979,7 @@ function scheduleAutosave(){
 function readPendingResume(){
   var maxAge=7*24*3600*1000,now=Date.now();
   var auto=storageGet(AUTOSAVE_KEY);
-  if(auto&&auto.S&&auto.S.players&&auto.S.players.length===4&&now-(auto.savedAt||0)<maxAge)
+  if(auto&&auto.S&&auto.S.players&&(auto.S.players.length===4||auto.S.players.length===6)&&now-(auto.savedAt||0)<maxAge)
     return {kind:"game",payload:auto,savedAt:auto.savedAt||now,
       mode:auto.mode||"ai",roomCode:auto.roomCode||""};
   if(auto)clearAutosave();
@@ -1896,7 +2093,7 @@ function updatePeerButtons(){
     var b=document.getElementById(pair[0]);
     if(!b)return;
     b.disabled=!ready;
-    b.textContent=ready?pair[1]:(loading?"連線元件載入中…":"連線元件未載入");
+    b.textContent=ready?pair[1]:(loading?"載入中…":"未載入");
   });
   var st=document.getElementById("peerStatus");
   if(st)st.outerHTML=peerStatusHTML();
@@ -2136,7 +2333,7 @@ function escName(n){return String(n||"").replace(/[<>&"']/g,"").trim().slice(0,1
 function escHTML(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
 function sleep(ms){return new Promise(function(r){setTimeout(r,ms*aiSpeedFactor());});}
-function emptyRes(){return {wood:0,brick:0,sheep:0,wheat:0,ore:0};}
+function emptyRes(){return {wood:0,brick:0,sheep:0,wheat:0,ore:0,paper:0,cloth:0,coin:0};}
 function totalRes(p){return RES_KEYS.reduce(function(s,k){return s+p.res[k];},0);}
 function canAfford(p,cost){return Object.keys(cost).every(function(k){return p.res[k]>=(cost[k]||0);});}
 function pay(p,cost){Object.keys(cost).forEach(function(k){p.res[k]-=cost[k];});}
@@ -2639,31 +2836,86 @@ document.addEventListener("visibilitychange",function(){
 });
 
 /* ============ 棋盤幾何 ============ */
-function buildBoard(){
-  var size=52, tiles=[], verts=[], vmap={}, edges=[], emap={};
-  var types=shuffle([].concat(
-    Array(4).fill("wood"),Array(3).fill("brick"),Array(4).fill("sheep"),
-    Array(4).fill("wheat"),Array(3).fill("ore"),["desert"]));
-  var coords=[];
-  for(var q=-2;q<=2;q++)for(var r=-2;r<=2;r++){var s=-q-r;if(Math.abs(s)<=2)coords.push([q,r]);}
+function buildBoard(gameMode){
+  gameMode=GAME_MODES[gameMode]?gameMode:"base";
+  var size=gameMode==="six"?42:(isSeaMode({mode:gameMode})?40:52);
+  var tiles=[], verts=[], vmap={}, edges=[], emap={};
+  var coords=[], typeBag=[], islandOf={}, hiddenOf={}, missionOf={};
+  function key(q,r){return q+","+r;}
+  if(gameMode==="six"){
+    var rows=[[-3,0,3],[-2,-1,4],[-1,-2,5],[0,-3,6],[1,-3,5],[2,-3,4],[3,-3,3]];
+    rows.forEach(function(row){for(var i=0;i<row[2];i++)coords.push([row[1]+i,row[0]]);});
+    typeBag=shuffle([].concat(Array(6).fill("wood"),Array(5).fill("brick"),
+      Array(6).fill("sheep"),Array(6).fill("wheat"),Array(5).fill("ore"),["desert","desert"]));
+  }else if(isSeaMode({mode:gameMode})){
+    for(var q=-3;q<=3;q++)for(var r=-3;r<=3;r++){var ss=-q-r;if(Math.abs(ss)<=3)coords.push([q,r]);}
+    var main=[[-2,-1],[-1,-1],[0,-1],[-3,0],[-2,0],[-1,0],[0,0],[-3,1],[-2,1],[-1,1],[0,1],[-3,2],[-2,2],[-1,2],[-3,3],[-2,3]];
+    var isleA=[[2,-3],[3,-3],[2,-2],[3,-2]];
+    var isleB=[[2,0],[3,0],[2,1],[1,2],[0,3]];
+    main.forEach(function(c){islandOf[key(c[0],c[1])]=0;});
+    isleA.forEach(function(c){islandOf[key(c[0],c[1])]=1;});
+    isleB.forEach(function(c){islandOf[key(c[0],c[1])]=2;});
+    var mainTypes=shuffle([].concat(Array(4).fill("wood"),Array(2).fill("brick"),
+      Array(4).fill("sheep"),Array(3).fill("wheat"),Array(2).fill("ore"),["desert"]));
+    var foreignTypes=shuffle(["gold","wood","sheep","wheat","gold","brick","sheep","wheat","ore"]);
+    var typeOf={};
+    main.forEach(function(c,i){typeOf[key(c[0],c[1])]=mainTypes[i];});
+    isleA.concat(isleB).forEach(function(c,i){typeOf[key(c[0],c[1])]=foreignTypes[i];});
+    coords.forEach(function(c){
+      var k=key(c[0],c[1]);
+      typeBag.push(typeOf[k]||"sea");
+      if(gameMode==="explore"&&islandOf[k]>0)hiddenOf[k]=true;
+    });
+    if(gameMode==="explore"){
+      [[1,-1],[1,0],[0,2]].forEach(function(c){missionOf[key(c[0],c[1])]="fish";});
+      var spiceTiles=isleA.concat(isleB).filter(function(c){return typeOf[key(c[0],c[1])]!=="gold";});
+      shuffle(spiceTiles).slice(0,2).forEach(function(c){missionOf[key(c[0],c[1])]="spice";});
+    }
+  }else{
+    for(var q2=-2;q2<=2;q2++)for(var r2=-2;r2<=2;r2++){var s2=-q2-r2;if(Math.abs(s2)<=2)coords.push([q2,r2]);}
+    typeBag=shuffle([].concat(Array(4).fill("wood"),Array(3).fill("brick"),Array(4).fill("sheep"),
+      Array(4).fill("wheat"),Array(3).fill("ore"),["desert"]));
+  }
   coords.forEach(function(c,i){
     var x=size*Math.sqrt(3)*(c[0]+c[1]/2), y=size*1.5*c[1];
-    tiles.push({id:i,q:c[0],r:c[1],x:x,y:y,type:types[i],num:null,verts:[]});
+    var k=key(c[0],c[1]);
+    tiles.push({id:i,q:c[0],r:c[1],x:x,y:y,type:typeBag[i],num:null,verts:[],
+      island:islandOf[k]===undefined?-1:islandOf[k],hidden:!!hiddenOf[k],mission:missionOf[k]||null});
   });
-  // 數字牌：避免 6/8 相鄰
-  var nums=[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
+  /* 數字牌組成每局固定，而且左右對稱（2↔12、3↔11、4↔10、5↔9、6↔8 數量相同）：
+     航海家／探險有 24 格陸地要放數字（25 格陸地減 1 沙漠），牌組就係 24 張，
+     唔會好似舊版咁多一張、每局隨機唔見一張令某個數字無端少咗。 */
+  var nums=gameMode==="six"
+    ? [2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12,12]
+    : isSeaMode({mode:gameMode})
+      ? [2,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,12]
+      : [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
   function adjacent(a,b){var dq=a.q-b.q,dr=a.r-b.r;return Math.max(Math.abs(dq),Math.abs(dr),Math.abs(dq+dr))===1;}
-  for(var attempt=0;attempt<300;attempt++){
-    var bag=shuffle(nums.slice()), ok=true, k=0;
-    tiles.forEach(function(t){t.num=(t.type==="desert")?null:bag[k++];});
-    for(var i=0;i<tiles.length&&ok;i++)for(var j=i+1;j<tiles.length;j++)
-      if((tiles[i].num===6||tiles[i].num===8)&&(tiles[j].num===6||tiles[j].num===8)&&adjacent(tiles[i],tiles[j])){ok=false;break;}
-    if(ok)break;
+  /* 公平派數字：6/8（紅字）唔相鄰之餘，同一個數字都唔相鄰，
+     避免一個交叉點擲一次骰同時食兩格同號產出、開局位置差距過大。
+     隨機試多次，保留違規最少嗰次（紅字相鄰權重最高，點都唔會出現）。 */
+  var maxAttempts=gameMode==="six"?8000:2000;
+  var landTiles=tiles.filter(function(t){return t.type!=="desert"&&t.type!=="sea";});
+  var adjPairs=[];
+  for(var ai=0;ai<landTiles.length;ai++)for(var aj=ai+1;aj<landTiles.length;aj++)
+    if(adjacent(landTiles[ai],landTiles[aj]))adjPairs.push([ai,aj]);
+  var bestBag=null,bestScore=1e9;
+  for(var attempt=0;attempt<maxAttempts;attempt++){
+    var bag=shuffle(nums.slice()), bad=0;
+    for(var pi2=0;pi2<adjPairs.length;pi2++){
+      var na=bag[adjPairs[pi2][0]],nb=bag[adjPairs[pi2][1]];
+      if((na===6||na===8)&&(nb===6||nb===8))bad+=10;
+      else if(na===nb)bad+=1;
+      if(bad>=bestScore)break;
+    }
+    if(bad<bestScore){bestScore=bad;bestBag=bag.slice();}
+    if(bad===0)break;
   }
+  landTiles.forEach(function(t,i){t.num=bestBag[i];});
   function vertexAt(x,y){
-    var key=Math.round(x*10)+","+Math.round(y*10);
-    if(vmap[key]!==undefined)return vmap[key];
-    var id=verts.length; vmap[key]=id;
+    var k=Math.round(x*10)+","+Math.round(y*10);
+    if(vmap[k]!==undefined)return vmap[k];
+    var id=verts.length; vmap[k]=id;
     verts.push({id:id,x:x,y:y,hexes:[],edges:[],neighbors:[]});
     return id;
   }
@@ -2677,35 +2929,68 @@ function buildBoard(){
     corners.forEach(function(v){verts[v].hexes.push(t.id);});
     for(var e=0;e<6;e++){
       var a=corners[e],b=corners[(e+1)%6];
-      var key=Math.min(a,b)+"-"+Math.max(a,b);
-      if(emap[key]===undefined){
-        var id=edges.length; emap[key]=id;
+      var k=Math.min(a,b)+"-"+Math.max(a,b);
+      if(emap[k]===undefined){
+        var id=edges.length; emap[k]=id;
         edges.push({id:id,a:a,b:b,hexes:[]});
         verts[a].edges.push(id); verts[b].edges.push(id);
         verts[a].neighbors.push(b); verts[b].neighbors.push(a);
       }
-      edges[emap[key]].hexes.push(t.id);
+      edges[emap[k]].hexes.push(t.id);
     }
   });
-  /* 港口：沿海岸均勻分佈 9 個（4 個 3:1、5 個指定資源 2:1），
-     村莊／城市起喺港口兩個交叉點之一就用到優惠兌換率。 */
-  var coastal=edges.filter(function(e){return e.hexes.length===1;}).map(function(e){
+  /* 港口：基礎 9 個；5-6 人 11 個（多 1 個 3:1 同 1 個羊毛 2:1）。
+     航海家港口沿陸地海岸分佈，包括外島海岸。 */
+  var coastal=edges.filter(function(e){
+    var land=e.hexes.filter(function(h){return tiles[h].type!=="sea";});
+    return land.length===1;
+  }).map(function(e){
+    var landTile=tiles[e.hexes.filter(function(h){return tiles[h].type!=="sea";})[0]];
     var a=verts[e.a],b=verts[e.b],mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-    return {edge:e.id,verts:[e.a,e.b],mx:mx,my:my,ang:Math.atan2(my,mx)};
+    return {edge:e.id,verts:[e.a,e.b],mx:mx,my:my,land:landTile,ang:Math.atan2(my,mx)};
   }).sort(function(x,y){return x.ang-y.ang;});
-  var portTypes=shuffle(["any","any","any","any","wood","brick","sheep","wheat","ore"]);
+  var portTypes=gameMode==="six"
+    ? shuffle(["any","any","any","any","any","wood","brick","sheep","sheep","wheat","ore"])
+    : shuffle(["any","any","any","any","wood","brick","sheep","wheat","ore"]);
   var ports=[],usedEdge={};
-  for(var pi=0;pi<9;pi++){
-    var idx=Math.round(pi*coastal.length/9)%coastal.length;
-    while(usedEdge[coastal[idx].edge])idx=(idx+1)%coastal.length;
-    usedEdge[coastal[idx].edge]=true;
-    var c=coastal[idx],len=Math.sqrt(c.mx*c.mx+c.my*c.my)||1;
-    var out=len+34;
+  /* 港口平均分佈：沿海岸等距揀，兩個港口唔共用交叉點，
+     一座村莊唔會同時食兩個港口優惠。航海家／探險按島分配
+     （主島 5 個、外島各 2 個），唔會好似舊版咁主島得 3 個、
+     細外島反而有 4 個，開局人人都有機會近港口。 */
+  function pickPorts(candidates,count){
+    var picked=[];
+    for(var i=0;i<count&&candidates.length;i++){
+      var idx=Math.round(i*candidates.length/count)%candidates.length,guard=0;
+      while(guard++<candidates.length&&(usedEdge[candidates[idx].edge]||
+        picked.some(function(c){return c.verts.some(function(v){
+          return candidates[idx].verts.indexOf(v)>=0;});})))
+        idx=(idx+1)%candidates.length;
+      if(guard>candidates.length)break;
+      usedEdge[candidates[idx].edge]=true;
+      picked.push(candidates[idx]);
+    }
+    return picked;
+  }
+  var chosenPorts;
+  if(isSeaMode({mode:gameMode})){
+    chosenPorts=[];
+    [[0,5],[1,2],[2,2]].forEach(function(pair){
+      var isleTiles=tiles.filter(function(t){return t.island===pair[0];});
+      var cx=isleTiles.reduce(function(s,t){return s+t.x;},0)/isleTiles.length;
+      var cy=isleTiles.reduce(function(s,t){return s+t.y;},0)/isleTiles.length;
+      var group=coastal.filter(function(c){return c.land.island===pair[0];})
+        .sort(function(a,b){return Math.atan2(a.my-cy,a.mx-cx)-Math.atan2(b.my-cy,b.mx-cx);});
+      chosenPorts=chosenPorts.concat(pickPorts(group,pair[1]));
+    });
+  }else chosenPorts=pickPorts(coastal,portTypes.length);
+  chosenPorts.forEach(function(c,pi){
+    var dx=c.mx-c.land.x,dy=c.my-c.land.y,len=Math.sqrt(dx*dx+dy*dy)||1;
+    var out=len+(gameMode==="base"||gameMode==="ck"?34:27);
     ports.push({id:pi,edge:c.edge,verts:c.verts,type:portTypes[pi],
       rate:portTypes[pi]==="any"?3:2,
-      x:c.mx/len*out,y:c.my/len*out,mx:c.mx,my:c.my});
-  }
-  return {tiles:tiles,verts:verts,edges:edges,size:size,ports:ports};
+      x:c.land.x+dx/len*out,y:c.land.y+dy/len*out,mx:c.mx,my:c.my});
+  });
+  return {tiles:tiles,verts:verts,edges:edges,size:size,ports:ports,mode:gameMode};
 }
 function playerPorts(pid){
   if(!S||!S.board.ports)return [];
@@ -2715,14 +3000,54 @@ function playerPorts(pid){
   });
 }
 function bankRate(pid,give){
+  var p=S.players[pid];
+  if(isCK()&&S.fleetPid===pid&&S.fleetTurn===S.turnSeq)return 2;
+  if(isCK()&&S.merchantHolder===pid&&S.merchantTile>=0&&
+     S.board.tiles[S.merchantTile]&&S.board.tiles[S.merchantTile].type===give)return 2;
+  if(isCK()&&p&&p.improvements&&p.improvements.trade>=3&&COMMODITY_KEYS.indexOf(give)>=0)return 2;
   var rate=4;
   playerPorts(pid).forEach(function(pt){
     if(pt.type==="any")rate=Math.min(rate,3);
-    else if(pt.type===give)rate=Math.min(rate,2);
+    else if(pt.type===give&&BASE_RES_KEYS.indexOf(give)>=0)rate=Math.min(rate,2);
   });
   return rate;
 }
 function portLabel(pt){return pt.type==="any"?"3:1 港口":RES[pt.type].name+" 2:1 港口";}
+function ensurePlayerExpansion(p){
+  if(!p)return p;
+  p.res=p.res||emptyRes();
+  RES_KEYS.forEach(function(k){if(typeof p.res[k]!=="number")p.res[k]=0;});
+  p.buildings=p.buildings||{};p.roads=p.roads||{};p.dev=p.dev||[];p.newDev=p.newDev||{};
+  p.ships=p.ships||{};p.shipBuiltTurn=p.shipBuiltTurn||{};
+  p.visitedIslands=p.visitedIslands||{};p.islandBonus=p.islandBonus||0;
+  p.goldCoins=p.goldCoins||0;p.fish=p.fish||0;p.spice=p.spice||0;p.missionVP=p.missionVP||0;
+  p.spiceTiles=p.spiceTiles||{};
+  p.improvements=p.improvements||{science:0,trade:0,politics:0};
+  ["science","trade","politics"].forEach(function(k){if(typeof p.improvements[k]!=="number")p.improvements[k]=0;});
+  p.progress=p.progress||[];p.progressVP=p.progressVP||0;p.defenderVP=p.defenderVP||0;
+  p.walls=p.walls||{};p.knightsList=p.knightsList||[];
+  return p;
+}
+function ensureStateExpansion(state){
+  if(!state)return state;
+  if(!GAME_MODES[state.mode])state.mode="base";
+  if(!state.winScore)state.winScore=GAME_MODES[state.mode].win;
+  state.players.forEach(ensurePlayerExpansion);
+  if(state.pirate===undefined)state.pirate=-1;
+  state.robberKind=state.robberKind||"robber";
+  state.pendingGold=state.pendingGold||[];
+  state.eventDie=state.eventDie||null;
+  state.barbarianStep=state.barbarianStep||0;
+  state.barbarianAttacked=!!state.barbarianAttacked;
+  state.progressDecks=state.progressDecks||{science:[],trade:[],politics:[]};
+  state.metropolis=state.metropolis||{science:-1,trade:-1,politics:-1};
+  state.metropolisCity=state.metropolisCity||{};
+  state.mainPlayer=(state.mainPlayer===undefined?state.current:state.mainPlayer);
+  state.pairedPlayer=(state.pairedPlayer===undefined?-1:state.pairedPlayer);
+  state.isPairedTurn=!!state.isPairedTurn;
+  state.shipMovedTurn=(state.shipMovedTurn===undefined?-1:state.shipMovedTurn);
+  return state;
+}
 
 /* ============ 開局 ============ */
 /* 發展卡牌組：標準組成共 25 張（騎士 14、勝利點 5、道路建設／豐年／壟斷各 2）。
@@ -2752,15 +3077,17 @@ function buildDevDeck(){
    存檔／自動存檔本身存成個 S，所以續局保留先手；
    重畫島嶼唔重新抽，開新局先抽。舊存檔／舊房主狀態冇 firstPlayer
    就由 setupOrder 第一個推返出嚟。 */
-function validSeat(v){return typeof v==="number"&&v>=0&&v<4&&Math.floor(v)===v;}
-function snakeSetupOrder(first){
-  var fwd=[0,1,2,3].map(function(i){return (first+i)%4;});
+function validSeat(v,count){return typeof v==="number"&&v>=0&&v<(count||6)&&Math.floor(v)===v;}
+function snakeSetupOrder(first,count){
+  count=count||4;
+  var fwd=[];for(var i=0;i<count;i++)fwd.push((first+i)%count);
   return fwd.concat(fwd.slice().reverse());
 }
 function firstPlayerOf(state){
   if(!state)return 0;
-  if(validSeat(state.firstPlayer))return state.firstPlayer;
-  if(Array.isArray(state.setupOrder)&&validSeat(state.setupOrder[0]))
+  var n=playerCount(state);
+  if(validSeat(state.firstPlayer,n))return state.firstPlayer;
+  if(Array.isArray(state.setupOrder)&&validSeat(state.setupOrder[0],n))
     return state.setupOrder[0];
   return 0;
 }
@@ -2768,9 +3095,10 @@ function normalizeFirstPlayer(state){
   if(!state)return 0;
   var first=firstPlayerOf(state);
   state.firstPlayer=first;
-  if(!Array.isArray(state.setupOrder)||state.setupOrder.length!==8||
-     state.setupOrder.some(function(v){return !validSeat(v);}))
-    state.setupOrder=snakeSetupOrder(first);
+  var n=playerCount(state);
+  if(!Array.isArray(state.setupOrder)||state.setupOrder.length!==n*2||
+     state.setupOrder.some(function(v){return !validSeat(v,n);}))
+    state.setupOrder=snakeSetupOrder(first,n);
   return first;
 }
 function setupOrderText(state){
@@ -2798,7 +3126,7 @@ function beginFirstPlayerDraw(onDone){
   if(!el){firstDrawGameId=null;if(onDone)onDone();return;}
   el.innerHTML="<div class='fd-title'>開局抽籤</div>"+
     "<div class='fd-result'>邊位先放？</div>"+
-    "<div class='fd-players'>"+S.players.map(function(pl,i){
+    "<div class='fd-players"+(S.players.length>4?" six":"")+"'>"+S.players.map(function(pl,i){
       return "<div class='fd-player' data-fd='"+i+"'>"+
         "<span class='dot' style='background:"+playerVivid(i,pl)+"'></span>"+
         escHTML(pl.name)+"</div>";
@@ -2832,7 +3160,7 @@ function beginFirstPlayerDraw(onDone){
     },reducedMotion()?650:850);
   }
   if(reducedMotion()){finish();return;}
-  var tick=0,total=11,idx=Math.floor(Math.random()*4);
+  var tick=0,total=11,idx=Math.floor(Math.random()*S.players.length);
   highlight(idx,false);
   firstDrawInterval=setInterval(function(){
     if(firstDrawGameId!==gameId){
@@ -2840,21 +3168,59 @@ function beginFirstPlayerDraw(onDone){
     }
     tick++;
     if(tick>=total){finish();return;}
-    idx=(idx+1)%4;
+    idx=(idx+1)%S.players.length;
     highlight(idx,false);
   },105);
+}
+var PROGRESS_INFO={
+  crane:{deck:"science",name:"起重機",desc:"下一次城市升級少付 1 張商品"},
+  engineer:{deck:"science",name:"工程師",desc:"免費起 1 幅城牆"},
+  inventor:{deck:"science",name:"發明家",desc:"交換兩塊非 2/6/8/12 地形嘅數字牌"},
+  irrigation:{deck:"science",name:"灌溉",desc:"每座鄰近麥田嘅村莊／城市攞 2 張小麥"},
+  medicine:{deck:"science",name:"醫藥",desc:"用 1 小麥+1 礦石升級 1 座村莊做城市"},
+  mining:{deck:"science",name:"採礦",desc:"每座鄰近山脈嘅村莊／城市攞 2 張礦石"},
+  progRoads:{deck:"science",name:"道路建設",desc:"免費修 2 條道路"},
+  smith:{deck:"science",name:"鐵匠",desc:"免費晉升最多 2 名騎士"},
+  alchemist:{deck:"science",name:"鍊金術士",desc:"擲骰前打出：自選兩粒生產骰點數"},
+  printer:{deck:"science",name:"印刷術",desc:"立即 +1 勝利分"},
+  merchant:{deck:"trade",name:"商人",desc:"放商人到自己建築旁地形，該資源銀行 2:1，兼 +1 分（商人被搶走會失去）"},
+  merchantFleet:{deck:"trade",name:"商船隊",desc:"今回合銀行兌換全部 2:1"},
+  resourceMonopoly:{deck:"trade",name:"資源壟斷",desc:"向每位對手收最多 2 張指定資源"},
+  tradeMonopoly:{deck:"trade",name:"商品壟斷",desc:"向每位對手收最多 1 張指定商品"},
+  commercialHarbor:{deck:"trade",name:"商業港",desc:"每位對手俾你 1 張商品，你俾返 1 張資源（自動結算）"},
+  masterMerchant:{deck:"trade",name:"商會會長",desc:"向分數最高對手抽 2 張隨機手牌"},
+  bishop:{deck:"politics",name:"主教",desc:"移動強盜，並向每位相鄰對手抽 1 張"},
+  deserter:{deck:"politics",name:"逃兵",desc:"移除對手 1 名騎士，自己免費招募同級騎士"},
+  diplomat:{deck:"politics",name:"外交官",desc:"移除一條開放道路末端（優先對手）；移除自己嘅先可免費重放一條"},
+  intrigue:{deck:"politics",name:"陰謀",desc:"驅逐鄰近自己道路嘅較弱對手騎士"},
+  saboteur:{deck:"politics",name:"破壞者",desc:"分數唔低過你嘅對手各棄一半手牌"},
+  spy:{deck:"politics",name:"間諜",desc:"偷對手 1 張進度卡"},
+  warlord:{deck:"politics",name:"軍閥",desc:"免費啟動自己全部騎士"},
+  wedding:{deck:"politics",name:"婚禮",desc:"分數唔低過你嘅對手各俾你 2 張手牌"},
+  constitution:{deck:"politics",name:"憲法",desc:"立即 +1 勝利分"}
+};
+function buildProgressDecks(){
+  function deck(list){return shuffle(list.slice());}
+  return {
+    science:deck(["crane","crane","engineer","engineer","inventor","inventor","irrigation","irrigation","medicine","medicine","mining","mining","progRoads","progRoads","smith","smith","alchemist","printer"]),
+    trade:deck(["merchant","merchant","merchant","merchantFleet","merchantFleet","merchantFleet","resourceMonopoly","resourceMonopoly","resourceMonopoly","tradeMonopoly","tradeMonopoly","tradeMonopoly","commercialHarbor","commercialHarbor","commercialHarbor","masterMerchant","masterMerchant","masterMerchant"]),
+    politics:deck(["bishop","bishop","deserter","deserter","diplomat","diplomat","intrigue","intrigue","intrigue","saboteur","saboteur","spy","spy","warlord","warlord","wedding","wedding","constitution"])
+  };
 }
 function newGame(opts){
   opts=opts||{};
   if(!opts.preserveAutosave)clearAutosave();
   gameToken++;
-  var board=buildBoard();
-  var deck=buildDevDeck();
+  var gameMode=GAME_MODES[opts.mode]?opts.mode:selectedGameMode;
+  selectedGameMode=gameMode;
+  var playerTotal=GAME_MODES[gameMode].players;
+  var board=buildBoard(gameMode);
+  var deck=gameMode==="ck"?[]:buildDevDeck();
   var defs=opts.players||PLAYER_DEFS;
-  var firstPlayer=Math.floor(Math.random()*4);   // 每局隨機抽一位先手
+  var firstPlayer=Math.floor(Math.random()*playerTotal);   // 每局隨機抽一位先手
   S={
     board:board, deck:deck, gameId:Date.now()+"-"+Math.floor(Math.random()*1e9),
-    players:[0,1,2,3].map(function(i){
+    players:Array.from({length:playerTotal},function(_,i){
       var d=defs[i]||PLAYER_DEFS[i];
       return {name:d.name,color:PLAYER_DEFS[i].color,human:!!d.human,
         clientId:d.clientId||null,
@@ -2863,9 +3229,16 @@ function newGame(opts){
         stats:{gained:0,devBought:0,devPlayed:0,trades:0,bankTrades:0,steals:0,
           stolen:0,discarded:0,roads:0,settlements:0,cities:0,rolls:0,sevens:0}};
     }),
+    mode:gameMode, winScore:GAME_MODES[gameMode].win,
     robber:board.tiles.filter(function(t){return t.type==="desert";})[0].id,
+    pirate:-1, robberKind:"robber", pendingGold:[], eventDie:null,
+    barbarianStep:0, barbarianAttacked:false,
+    progressDecks:gameMode==="ck"?buildProgressDecks():{science:[],trade:[],politics:[]},
+    metropolis:{science:-1,trade:-1,politics:-1}, metropolisCity:{},
+    merchantTile:-1, merchantHolder:-1,
+    mainPlayer:firstPlayer, pairedPlayer:-1, isPairedTurn:false, shipMovedTurn:-1,
     phase:"setup", firstPlayer:firstPlayer,
-    setupOrder:snakeSetupOrder(firstPlayer), setupIdx:0, setupStep:"settlement",
+    setupOrder:snakeSetupOrder(firstPlayer,playerTotal), setupIdx:0, setupStep:"settlement",
     setupVertex:null, setupPlacedFor:-1, current:firstPlayer, freeRoads:0,
     devPlayed:false, rolledThisTurn:false, robberReturn:"action", dice:[3,4],
     pendingDiscards:[], discardId:0, pendingTrade:null, tradeSeq:0,
@@ -2876,14 +3249,15 @@ function newGame(opts){
     productionSeq:0, lastProduction:null, deadlineAt:0,
     aiDifficulty:aiDifficulty, aiTradeTried:""
   };
+  ensureStateExpansion(S);
   localBuildMode=null; activePrompt=null; pendingPlacement=null;
   boardView={k:1,x:0,y:0}; aiWaitingTrade=false;
   afkSignature=""; afkDeadlineAt=0; prevTurnKey=""; lastProdSeen={id:null,at:0};
   shownWinGame=null; shownDiscardKey=null; shownTradeId=null; shownStealId=null;
   if(mode==="host")sentBoard={};
-  addLog(opts.online
-    ? "網上對局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。"
-    : "新局開始！每人輪流放 2 座村莊同 2 條道路，先到 "+WIN_SCORE+" 分獲勝。");
+  addLog((opts.online?"網上對局開始！":"新局開始！")+"模式："+GAME_MODES[gameMode].label+
+    "。每人輪流放 "+(gameMode==="ck"?"1 座村莊、1 座城市":"2 座村莊")+
+    "同 2 條道路，先到 "+S.winScore+" 分獲勝。");
   addLog("🎲 抽籤結果："+S.players[firstPlayer].name+" 先放村莊同道路；蛇形次序 "+
     setupOrderText(S)+"，開局後亦由 "+S.players[firstPlayer].name+" 先擲骰。");
   closeModal(); lobbyOpen=false;
@@ -2941,7 +3315,7 @@ function canRedrawIsland(){
   if(!S||S.over||lobbyOpen)return false;
   if(S.phase!=="setup"||S.setupIdx!==0||S.setupStep!=="settlement")return false;
   return S.players.every(function(p){
-    return Object.keys(p.buildings).length===0&&Object.keys(p.roads).length===0;
+    return Object.keys(p.buildings).length===0&&Object.keys(p.roads).length===0&&!Object.keys(p.ships||{}).length;
   });
 }
 function renderRedrawBtn(){
@@ -2962,8 +3336,9 @@ function renderRedrawBtn(){
 function redrawIsland(){
   if(mode==="guest"){toast("只有房主可以重畫島嶼");return;}
   if(!canRedrawIsland()){toast("開局放置開始咗，唔可以再重畫");renderRedrawBtn();return;}
-  S.board=buildBoard();
+  S.board=buildBoard(modeOf(S));
   S.robber=S.board.tiles.filter(function(t){return t.type==="desert";})[0].id;
+  S.pirate=-1;S.pendingGold=[];
   pendingPlacement=null;localBuildMode=null;
   boardView={k:1,x:0,y:0};
   afkSignature="";afkDeadlineAt=0;
@@ -3121,15 +3496,23 @@ function addLog(m){S.log.unshift(m);if(S.log.length>60)S.log.pop();}
 function buildingCount(p,type){return Object.values(p.buildings).filter(function(v){return v===type;}).length;}
 function roadCount(p){return Object.keys(p.roads).length;}
 function score(p){
+  ensurePlayerExpansion(p);
   var s=0;
   Object.values(p.buildings).forEach(function(v){s+=v;});
-  s+=p.dev.filter(function(d){return d==="vp";}).length;
+  if(!isCK())s+=p.dev.filter(function(d){return d==="vp";}).length;
   var idx=S.players.indexOf(p);
   if(S.longestRoadHolder===idx)s+=2;
-  if(S.largestArmyHolder===idx)s+=2;
+  if(!isCK()&&S.largestArmyHolder===idx)s+=2;
+  s+=(p.islandBonus||0)+(p.missionVP||0)+(p.defenderVP||0)+(p.progressVP||0);
+  if(isCK()){
+    ["science","trade","politics"].forEach(function(k){
+      if(S.metropolis&&S.metropolis[k]===idx)s+=2;
+    });
+    if(S.merchantHolder===idx)s+=1;
+  }
   return s;
 }
-function vpCount(p){return p.dev.filter(function(d){return d==="vp";}).length;}
+function vpCount(p){return isCK()?0:p.dev.filter(function(d){return d==="vp";}).length;}
 /* 勝利點卡隱藏：其他人只睇到公開分，自己同結算先睇到真分 */
 function publicScore(p,viewer){
   var idx=S.players.indexOf(p);
@@ -3138,9 +3521,14 @@ function publicScore(p,viewer){
 }
 function scoreBreakdown(p){
   var idx=S.players.indexOf(p);
+  var extra=(p.islandBonus||0)+(p.missionVP||0)+(p.defenderVP||0)+(p.progressVP||0);
+  if(isCK()){
+    ["science","trade","politics"].forEach(function(k){if(S.metropolis[k]===idx)extra+=2;});
+    if(S.merchantHolder===idx)extra+=1;
+  }
   return {settlements:buildingCount(p,1),cities:buildingCount(p,2),
-    road:S.longestRoadHolder===idx?2:0,army:S.largestArmyHolder===idx?2:0,
-    vp:vpCount(p),total:score(p)};
+    road:S.longestRoadHolder===idx?2:0,army:(!isCK()&&S.largestArmyHolder===idx)?2:0,
+    vp:vpCount(p),extra:extra,total:score(p)};
 }
 function devPlayableCount(p,card){
   var held=p.dev.filter(function(d){return d===card;}).length;
@@ -3163,6 +3551,8 @@ function cleanBundle(b){
   for(var i=0;i<RES_KEYS.length;i++){
     var k=RES_KEYS[i],n=Math.floor(Number(b[k])||0);
     if(n<0||n>19)return null;
+    /* 商品（紙張／布料／錢幣）只屬於城市與騎士，其他模式唔可以入交易 */
+    if(n>0&&!isCK()&&COMMODITY_KEYS.indexOf(k)>=0)return null;
     if(n>0){out[k]=n;total+=n;}
   }
   return total>0?out:null;
@@ -3171,28 +3561,49 @@ function hasBundle(p,b){return RES_KEYS.every(function(k){return p.res[k]>=((b&&
 function transferBundle(from,to,b){
   RES_KEYS.forEach(function(k){var n=(b&&b[k])||0;from.res[k]-=n;to.res[k]+=n;});
 }
+function edgeOccupant(eid){
+  for(var i=0;i<S.players.length;i++){
+    ensurePlayerExpansion(S.players[i]);
+    if(S.players[i].roads[eid])return {pid:i,kind:"road"};
+    if(S.players[i].ships[eid])return {pid:i,kind:"ship"};
+  }
+  return null;
+}
 function longestRoadLen(pid){
-  var p=S.players[pid], myEdges=Object.keys(p.roads).map(Number), best=0;
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var myEdges=[];
+  Object.keys(p.roads).forEach(function(e){myEdges.push({eid:Number(e),kind:"road"});});
+  Object.keys(p.ships).forEach(function(e){myEdges.push({eid:Number(e),kind:"ship"});});
+  var best=0;
   function blocked(vid){
-    for(var i=0;i<4;i++)if(i!==pid&&S.players[i].buildings[vid])return true;
+    for(var i=0;i<S.players.length;i++)if(i!==pid&&S.players[i].buildings[vid])return true;
     return false;
   }
-  function dfs(vid,used,len){
+  function canPass(vid,fromKind,toKind){
+    if(blocked(vid))return false;
+    if(fromKind!==toKind)return !!p.buildings[vid]; // 路同船只可經自己建築接駁
+    return true;
+  }
+  function dfs(vid,used,len,lastKind){
     if(len>best)best=len;
     S.board.verts[vid].edges.forEach(function(eid){
-      if(used[eid]||!p.roads[eid])return;
+      if(used[eid])return;
+      var kind=p.roads[eid]?"road":(p.ships[eid]?"ship":null);
+      if(!kind||!canPass(vid,lastKind,kind))return;
       var e=S.board.edges[eid], nxt=(e.a===vid)?e.b:e.a;
       used[eid]=true;
       if(blocked(nxt)){if(len+1>best)best=len+1;}
-      else dfs(nxt,used,len+1);
+      else dfs(nxt,used,len+1,kind);
       delete used[eid];
     });
   }
-  myEdges.forEach(function(eid){
-    var e=S.board.edges[eid];
-    [e.a,e.b].forEach(function(v){var u={};u[eid]=true;
+  myEdges.forEach(function(item){
+    var e=S.board.edges[item.eid];
+    [e.a,e.b].forEach(function(v){
+      var u={};u[item.eid]=true;
       var other=(e.a===v)?e.b:e.a;
-      if(blocked(other)){if(best<1)best=1;}else dfs(other,u,1);});
+      if(blocked(other)){if(best<1)best=1;}else dfs(other,u,1,item.kind);
+    });
   });
   return best;
 }
@@ -3200,14 +3611,20 @@ function recomputeBonuses(){
   var lens=S.players.map(function(_,i){return longestRoadLen(i);});
   var maxLen=Math.max.apply(null,lens);
   if(maxLen>=5){
-    if(S.longestRoadHolder<0||lens[S.longestRoadHolder]<maxLen){
-      var leaders=lens.map(function(l,i){return l===maxLen?i:-1;}).filter(function(i){return i>=0;});
-      if(leaders.length===1&&leaders[0]!==S.longestRoadHolder){
-        S.longestRoadHolder=leaders[0];
-        addLog(S.players[leaders[0]].name+" 取得「最長道路」+2 分（"+maxLen+" 段）。");
-      }
+    var leaders=lens.map(function(l,i){return l===maxLen?i:-1;}).filter(function(i){return i>=0;});
+    if(S.longestRoadHolder>=0&&lens[S.longestRoadHolder]===maxLen){
+      /* 持有人仍然並列最長：保留（標準規則） */
+    }else if(leaders.length===1){
+      S.longestRoadHolder=leaders[0];
+      addLog(S.players[leaders[0]].name+" 取得「"+(isSeaMode()?"最長貿易路線":"最長道路")+"」+2 分（"+maxLen+" 段）。");
+    }else if(S.longestRoadHolder>=0){
+      /* 持有人條路俾人截短、又未有唯一新領先者：獎項懸空，
+         唔可以俾已經唔係最長嗰位繼續攞 +2 分 */
+      addLog(S.players[S.longestRoadHolder].name+" 失去「"+(isSeaMode()?"最長貿易路線":"最長道路")+"」，暫時未有唯一領先者。");
+      S.longestRoadHolder=-1;
     }
   }else if(S.longestRoadHolder>=0&&lens[S.longestRoadHolder]<5){S.longestRoadHolder=-1;}
+  if(isCK()){S.largestArmyHolder=-1;return;}
   var kn=S.players.map(function(p){return p.knights;});
   var maxKn=Math.max.apply(null,kn);
   if(maxKn>=3){
@@ -3222,7 +3639,8 @@ function recomputeBonuses(){
 }
 function checkWin(pid){
   if(S.over)return false;
-  if(pid===S.current&&score(S.players[pid])>=WIN_SCORE){
+  if(S.isPairedTurn)return false; // 5-6人：配對玩家要等自己做第一位玩家先可宣勝
+  if(pid===S.current&&score(S.players[pid])>=winScore()){
     S.over=true;S.phase="over";S.endedAt=Date.now();S.deadlineAt=0;
     addLog(S.players[pid].name+" 達到 "+score(S.players[pid])+" 分，獲勝！");
     render();
@@ -3237,42 +3655,112 @@ function distanceOk(vid){
   if(vertexOccupied(vid))return false;
   return S.board.verts[vid].neighbors.every(function(n){return !vertexOccupied(n);});
 }
+function vertexTileTypes(vid){
+  return S.board.verts[vid].hexes.map(function(h){return S.board.tiles[h];});
+}
 function validSettlements(pid,setup){
-  var p=S.players[pid], out=[];
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var out=[];
   if(buildingCount(p,1)>=5)return out;
   S.board.verts.forEach(function(v){
     if(!distanceOk(v.id))return;
-    if(setup){out.push(v.id);return;}
-    var connected=v.edges.some(function(eid){return p.roads[eid];});
-    if(connected)out.push(v.id);
+    if(knightAt(v.id))return;   // 騎士企住嘅交叉點唔起得村莊（城市與騎士規則）
+    var tiles=vertexTileTypes(v.id);
+    if(setup){
+      if(isSeaMode()&&!tiles.some(function(t){return t.island===0;}))return;
+      if(!tiles.some(function(t){return t.type!=="sea";}))return;
+      out.push(v.id);return;
+    }
+    var connected=v.edges.some(function(eid){return p.roads[eid]||p.ships[eid];});
+    if(connected&&tiles.some(function(t){return t.type!=="sea";}))out.push(v.id);
   });
   return out;
 }
+function knightAt(vid){
+  for(var i=0;i<S.players.length;i++){
+    var list=S.players[i].knightsList||[];
+    for(var j=0;j<list.length;j++)if(list[j].vid===vid)return {pid:i,index:j,knight:list[j]};
+  }
+  return null;
+}
 function validRoads(pid,fromVertex){
-  var p=S.players[pid], out=[];
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var out=[];
   if(roadCount(p)>=15)return out;
   S.board.edges.forEach(function(e){
-    if(S.players.some(function(pl){return pl.roads[e.id];}))return;
+    if(edgeOccupant(e.id))return;
+    if(!e.hexes.some(function(h){return S.board.tiles[h].type!=="sea";}))return;
     if(fromVertex!==null&&fromVertex!==undefined){
       if(e.a===fromVertex||e.b===fromVertex)out.push(e.id);
       return;
     }
     var ok=[e.a,e.b].some(function(vid){
       if(p.buildings[vid])return true;
-      if(vertexOccupied(vid))return false; // 對手建築擋路
+      if(vertexOccupied(vid))return false;
+      var k=knightAt(vid);
+      if(k&&k.pid!==pid)return false;
       return S.board.verts[vid].edges.some(function(eid){return p.roads[eid];});
     });
     if(ok)out.push(e.id);
   });
   return out;
 }
+function shipCount(p){ensurePlayerExpansion(p);return Object.keys(p.ships).length;}
+function edgeTouchesPirate(eid){
+  if(!isSeaMode()||S.pirate<0)return false;
+  return S.board.edges[eid].hexes.indexOf(S.pirate)>=0;
+}
+function validShips(pid,ignoreEdge){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var out=[];
+  if(!isSeaMode()||shipCount(p)>=15)return out;
+  S.board.edges.forEach(function(e){
+    if(e.id!==ignoreEdge&&edgeOccupant(e.id))return;
+    if(!e.hexes.some(function(h){return S.board.tiles[h].type==="sea";}))return;
+    if(edgeTouchesPirate(e.id))return;
+    var ok=[e.a,e.b].some(function(vid){
+      if(p.buildings[vid])return true;
+      if(vertexOccupied(vid))return false;
+      return S.board.verts[vid].edges.some(function(eid){
+        return eid!==ignoreEdge&&p.ships[eid];
+      });
+    });
+    if(ok)out.push(e.id);
+  });
+  return out;
+}
+function movableShips(pid){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  if(!isSeaMode()||S.shipMovedTurn===S.turnSeq*10+pid)return [];
+  return Object.keys(p.ships).map(Number).filter(function(eid){
+    if(p.shipBuiltTurn[eid]===S.turnSeq)return false;
+    if(edgeTouchesPirate(eid))return false;
+    var e=S.board.edges[eid];
+    var ends=[e.a,e.b].map(function(vid){
+      var ownBuilding=!!p.buildings[vid];
+      var otherShips=S.board.verts[vid].edges.filter(function(x){return x!==eid&&p.ships[x];}).length;
+      return {vid:vid,building:ownBuilding,ships:otherShips};
+    });
+    if(ends[0].building&&ends[1].building)return false;
+    /* 開端船：至少一端係航線末端（冇其他船），而且唔係兩端都接建築嘅封閉航線。
+       若航線另一端接建築而呢端開放，正係可移動嘅最後一隻船。 */
+    var openEnd=ends.some(function(x){return !x.building&&x.ships===0;});
+    var closedLoop=ends.every(function(x){return x.ships>0;})&&!ends.some(function(x){return x.building;});
+    return openEnd||closedLoop;
+  });
+}
 function vertexValue(vid){
   var seen={}, val=0;
   S.board.verts[vid].hexes.forEach(function(hid){
     var t=S.board.tiles[hid];
+    if(t.hidden){val+=2.2;return;}
     if(t.num)val+=pips(t.num);
-    if(t.type!=="desert"&&!seen[t.type]){seen[t.type]=1;val+=1.2;}
+    if(t.type==="gold")val+=2.5;
+    else if(t.type!=="desert"&&t.type!=="sea"&&!seen[t.type]){seen[t.type]=1;val+=1.2;}
+    if(t.mission)val+=1.4;
+    if(isSeaMode()&&t.island>0)val+=0.8;
   });
+  if(isSeaMode()&&S.board.verts[vid].hexes.some(function(hid){return S.board.tiles[hid].type==="sea";}))val+=3.2;
   if(S&&S.board.ports)S.board.ports.forEach(function(pt){
     if(pt.verts.indexOf(vid)>=0){
       if(pt.type==="any")val+=1.1;
@@ -3281,25 +3769,68 @@ function vertexValue(vid){
   });
   return val;
 }
-
+function revealAroundVertex(pid,vid){
+  if(modeOf()!=="explore")return;
+  var p=S.players[pid],found=[];
+  S.board.verts[vid].hexes.forEach(function(hid){
+    var t=S.board.tiles[hid];
+    if(t.hidden){
+      t.hidden=false;found.push(t);if(mode==="host")sentBoard={};
+      if(BASE_RES_KEYS.indexOf(t.type)>=0)p.res[t.type]++;
+    }
+  });
+  if(found.length)addLog(p.name+" 探索揭開 "+found.length+" 格外島，取得探索資源。");
+}
+function revealAroundEdge(pid,eid){
+  if(modeOf()!=="explore")return;
+  var e=S.board.edges[eid];
+  [e.a,e.b].forEach(function(v){revealAroundVertex(pid,v);});
+}
 /* ============ 放置 ============ */
 function placeSettlement(pid,vid,setup,second){
-  var p=S.players[pid];
-  p.buildings[vid]=1;
-  if(p.stats)p.stats.settlements++;
-  addLog(p.name+" 放置村莊。");
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var value=(setup&&second&&isCK())?2:1;
+  p.buildings[vid]=value;
+  if(p.stats){if(value===2)p.stats.cities++;else p.stats.settlements++;}
+  addLog(p.name+(setup&&second&&isCK()?" 放置開局城市。":" 放置村莊。"));
+  revealAroundVertex(pid,vid);
+  if(isSeaMode()){
+    var islands={};
+    vertexTileTypes(vid).forEach(function(t){if(t.island>0)islands[t.island]=true;});
+    Object.keys(islands).forEach(function(island){
+      if(!p.visitedIslands[island]){
+        p.visitedIslands[island]=true;p.islandBonus++;
+        addLog(p.name+" 首次登陸外島 "+island+"，取得特殊勝利分 +1。");
+      }
+    });
+  }
+  if(modeOf()==="explore"&&!setup){
+    /* 任務分只計正式建設：開局放置唔會因為啱啱近魚群就先攞分，
+       人人放完開局建築都係同分起步；同一格香料每位玩家只計一次，
+       喺同一格香料旁邊起多座建築唔會重覆攞分。 */
+    vertexTileTypes(vid).forEach(function(t){
+      if(t.mission==="fish"&&!p.fish){p.fish=1;p.missionVP++;addLog(p.name+" 完成魚群任務 +1 分。");}
+      if(t.mission==="spice"&&!t.hidden&&p.spice<2&&!p.spiceTiles[t.id]){
+        p.spiceTiles[t.id]=true;p.spice++;p.missionVP++;
+        addLog(p.name+" 完成香料任務 +1 分。");}
+    });
+  }
   if(setup&&second){
     var got=[];
     S.board.verts[vid].hexes.forEach(function(hid){
       var t=S.board.tiles[hid];
-      if(t.type!=="desert"){p.res[t.type]++;got.push(RES[t.type].name);}
+      if(BASE_RES_KEYS.indexOf(t.type)>=0){p.res[t.type]++;got.push(RES[t.type].name);}
+      else if(t.type==="gold"){
+        var pick=BASE_RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];})[0];
+        p.res[pick]++;got.push(RES[pick].name+"（金礦）");
+      }
     });
     if(got.length)addLog(p.name+" 領取開局資源："+got.join("、")+"。");
     if(got.length){
       S.productionSeq++;
       S.lastProduction={id:S.productionSeq,sum:null,
         tiles:S.board.verts[vid].hexes.slice(),
-        entries:S.board.verts[vid].hexes.filter(function(h){return S.board.tiles[h].type!=="desert";})
+        entries:S.board.verts[vid].hexes.filter(function(h){return BASE_RES_KEYS.indexOf(S.board.tiles[h].type)>=0;})
           .map(function(h){return {vid:vid,pid:pid,res:S.board.tiles[h].type,amt:1};})};
       if(p.stats)p.stats.gained+=got.length;
     }
@@ -3312,7 +3843,13 @@ function placeRoad(pid,eid){
   addLog(S.players[pid].name+" 修建道路。");
   recomputeBonuses();
 }
-
+function placeShip(pid,eid){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  p.ships[eid]=true;p.shipBuiltTurn[eid]=S.turnSeq;
+  addLog(p.name+" 建造船隻，伸延航線。");
+  revealAroundEdge(pid,eid);
+  recomputeBonuses();
+}
 /* ============ 開局階段 ============ */
 async function setupAdvance(){
   if(firstDrawActive())return;   // 抽籤未完唔好俾 AI／接手流程搶放；抽籤完 onDone 會再叫
@@ -3335,10 +3872,31 @@ async function setupAdvance(){
     if(resumeRoad){vid=S.setupVertex;}
     else{
       var noise=aiDifficulty==="easy"?7:(aiDifficulty==="hard"?0.6:2);
+      var second=S.setupIdx>=S.players.length;
+      /* 第二座建築有開局資源，城市與騎士嗰座仲係城市（雙倍產出＋商品），
+         AI 選位要計埋，唔好同第一座村莊用同一把尺 */
+      function setupValue(vid){
+        var v=vertexValue(vid);
+        if(second){
+          var have={};
+          Object.keys(cur().buildings).forEach(function(bv){
+            vertexTileTypes(Number(bv)).forEach(function(t){have[t.type]=true;});
+          });
+          vertexTileTypes(vid).forEach(function(t){
+            if(BASE_RES_KEYS.indexOf(t.type)>=0)v+=have[t.type]?0.4:1.0;
+            if(t.type==="gold")v+=1.2;
+            if(isCK()&&t.num){
+              v+=pips(t.num)*0.9;
+              if(t.type==="wood"||t.type==="sheep"||t.type==="ore")v+=pips(t.num)*0.55;
+            }
+          });
+        }
+        return v;
+      }
       var spots=validSettlements(S.current,true)
-        .sort(function(a,b){return vertexValue(b)-vertexValue(a)+(Math.random()-0.5)*noise;});
+        .sort(function(a,b){return setupValue(b)-setupValue(a)+(Math.random()-0.5)*noise;});
       vid=spots[0];
-      placeSettlement(S.current,vid,true,S.setupIdx>=4);
+      placeSettlement(S.current,vid,true,S.setupIdx>=S.players.length);
       S.setupVertex=vid;S.setupPlacedFor=S.setupIdx;S.setupStep="road";render();
       await sleep(550); if(token!==gameToken)return;
     }
@@ -3358,26 +3916,93 @@ function humanSetupRoad(eid){dispatchAction({type:"setupRoad",eid:eid});}
 
 /* ============ 擲骰與產出 ============ */
 function distribute(sum){
-  var gains={},entries=[],hitTiles=[];
+  var gains={},entries=[],hitTiles=[],gainedBy={};
+  S.pendingGold=S.pendingGold||[];
   S.board.tiles.forEach(function(t){
-    if(t.num!==sum||t.id===S.robber||t.type==="desert")return;
+    if(t.num!==sum||t.id===S.robber||t.type==="desert"||t.type==="sea"||t.hidden)return;
     hitTiles.push(t.id);
     t.verts.forEach(function(vid){
       S.players.forEach(function(p,pi){
-        if(p.buildings[vid]){
-          p.res[t.type]+=p.buildings[vid];
-          if(p.stats)p.stats.gained+=p.buildings[vid];
-          S.prodByRes[t.type]=(S.prodByRes[t.type]||0)+p.buildings[vid];
-          entries.push({vid:vid,pid:pi,res:t.type,amt:p.buildings[vid]});
-          gains[pi]=gains[pi]||[];gains[pi].push(RES[t.type].name+(p.buildings[vid]>1?"×2":""));
+        ensurePlayerExpansion(p);
+        if(!p.buildings[vid])return;
+        var amt=p.buildings[vid];
+        gainedBy[pi]=(gainedBy[pi]||0)+amt;
+        if(t.type==="gold"){
+          for(var gi=0;gi<amt;gi++)S.pendingGold.push({pid:pi,vid:vid});
+          gains[pi]=gains[pi]||[];gains[pi].push("金礦任選"+(amt>1?"×2":""));
+          return;
         }
+        if(isCK()&&amt===2&&({wood:"paper",sheep:"cloth",ore:"coin"}[t.type])){
+          var comm={wood:"paper",sheep:"cloth",ore:"coin"}[t.type];
+          p.res[t.type]++;p.res[comm]++;
+          if(p.stats)p.stats.gained+=2;
+          S.prodByRes[t.type]=(S.prodByRes[t.type]||0)+1;
+          S.prodByRes[comm]=(S.prodByRes[comm]||0)+1;
+          entries.push({vid:vid,pid:pi,res:t.type,amt:1});
+          entries.push({vid:vid,pid:pi,res:comm,amt:1});
+          gains[pi]=gains[pi]||[];gains[pi].push(RES[t.type].name+"+"+RES[comm].name);
+          return;
+        }
+        p.res[t.type]+=amt;
+        if(p.stats)p.stats.gained+=amt;
+        S.prodByRes[t.type]=(S.prodByRes[t.type]||0)+amt;
+        entries.push({vid:vid,pid:pi,res:t.type,amt:amt});
+        gains[pi]=gains[pi]||[];gains[pi].push(RES[t.type].name+(amt>1?"×2":""));
       });
     });
   });
+  if(modeOf()==="explore"&&sum!==7){
+    S.players.forEach(function(p,pi){
+      if(!gainedBy[pi]){p.goldCoins=(p.goldCoins||0)+1;
+        gains[pi]=gains[pi]||[];gains[pi].push("金幣補償");}
+    });
+  }
+  /* 科學升級 3（引水道）：非 7 產出時完全冇收入可任選 1 張資源 */
+  if(isCK()&&sum!==7){
+    S.players.forEach(function(p,pi){
+      if(p.improvements.science>=3&&!gainedBy[pi]){
+        var pick=BASE_RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];})[0];
+        p.res[pick]++;
+        gains[pi]=gains[pi]||[];gains[pi].push("引水道"+RES[pick].name);
+      }
+    });
+  }
   S.productionSeq++;
   S.lastProduction={id:S.productionSeq,sum:sum,tiles:hitTiles,entries:entries};
   var parts=Object.keys(gains).map(function(pi){return S.players[pi].name+" +"+gains[pi].join("、");});
   addLog(parts.length?("產出："+parts.join("；")+"。"):"呢個數字冇人有產出。");
+  processGoldQueue();
+}
+function processGoldQueue(){
+  if(!S.pendingGold)return;
+  while(S.pendingGold.length&&!S.players[S.pendingGold[0].pid].human){
+    var item=S.pendingGold.shift(),p=S.players[item.pid];
+    var pick=BASE_RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];})[0];
+    p.res[pick]++;
+    addLog(p.name+" 金礦產出，揀咗 1 張"+RES[pick].name+"。");
+  }
+}
+function afterProduction(pid){
+  processGoldQueue();
+  if(S.pendingGold&&S.pendingGold.length){
+    S.phase="gold";render(true);return false;
+  }
+  S.phase="action";render(true);return true;
+}
+function applyGoldChoice(pid,key){
+  if(S.phase!=="gold"||!S.pendingGold||!S.pendingGold.length)return;
+  if(S.pendingGold[0].pid!==pid||BASE_RES_KEYS.indexOf(key)<0)return;
+  S.pendingGold.shift();
+  S.players[pid].res[key]++;
+  addLog(S.players[pid].name+" 金礦產出，揀咗 1 張"+RES[key].name+"。");
+  processGoldQueue();
+  if(S.pendingGold.length){render();return;}
+  S.phase="action";render();
+  if(!cur().human)aiActPhase(S.current);
+}
+function handLimit(p){
+  ensurePlayerExpansion(p);
+  return 7+(isCK()?Object.keys(p.walls||{}).length*2:0);
 }
 function aiDiscard(pid){
   var p=S.players[pid], n=Math.floor(totalRes(p)/2);
@@ -3399,23 +4024,47 @@ function stealFrom(pid,targetPid){
   if(t.stats)t.stats.stolen++;
   return k;
 }
-function robberTargets(pid,tileId){
+function robberTargets(pid,tileId,kind){
   var set={};
-  S.board.tiles[tileId].verts.forEach(function(vid){
-    S.players.forEach(function(p,pi){
-      if(pi!==pid&&p.buildings[vid]&&totalRes(p)>0)set[pi]=true;
+  kind=kind||S.robberKind||"robber";
+  if(kind==="pirate"){
+    S.board.edges.forEach(function(e){
+      if(e.hexes.indexOf(tileId)<0)return;
+      S.players.forEach(function(p,pi){
+        ensurePlayerExpansion(p);
+        if(pi!==pid&&p.ships[e.id]&&totalRes(p)>0)set[pi]=true;
+      });
     });
-  });
+    /* 海盜亦可抽鄰近海岸建築玩家 */
+    S.board.tiles[tileId].verts.forEach(function(vid){
+      S.players.forEach(function(p,pi){
+        if(pi!==pid&&p.buildings[vid]&&totalRes(p)>0)set[pi]=true;
+      });
+    });
+  }else{
+    S.board.tiles[tileId].verts.forEach(function(vid){
+      S.players.forEach(function(p,pi){
+        if(pi!==pid&&p.buildings[vid]&&totalRes(p)>0)set[pi]=true;
+      });
+    });
+  }
   return Object.keys(set).map(Number);
 }
-function finishRobber(pid,tileId,targetPid){
-  S.robber=tileId;
+function finishRobber(pid,tileId,targetPid,kind){
+  kind=kind||S.robberKind||"robber";
   var t=S.board.tiles[tileId];
-  addLog(S.players[pid].name+" 將強盜移到"+(t.type==="desert"?"沙漠":RES[t.type].tile)+(t.num?"（"+t.num+"）":"")+"。");
+  if(kind==="pirate"){
+    S.pirate=tileId;
+    addLog(S.players[pid].name+" 將海盜移到一格海域，封鎖鄰近船隻建造／移動。");
+  }else{
+    S.robber=tileId;
+    var tileName=t.type==="desert"?"沙漠":t.type==="gold"?"金礦":RES[t.type].tile;
+    addLog(S.players[pid].name+" 將強盜移到"+tileName+(t.num?"（"+t.num+"）":"")+"。");
+  }
   if(targetPid!==null&&targetPid!==undefined){
     var k=stealFrom(pid,targetPid);
     if(k){
-      addLog(S.players[pid].name+" 從 "+S.players[targetPid].name+" 手上抽走 1 張資源。");
+      addLog(S.players[pid].name+" 從 "+S.players[targetPid].name+" 手上抽走 1 張牌。");
       notify(pid,"你從 "+S.players[targetPid].name+" 手上抽到 1 張"+RES[k].name);
       if(S.players[targetPid].human)
         notify(targetPid,S.players[pid].name+" 抽走你 1 張"+RES[k].name);
@@ -3423,8 +4072,25 @@ function finishRobber(pid,tileId,targetPid){
   }
 }
 function aiMoveRobber(pid){
+  /* 航海家：有機會改移海盜封船線 */
+  if(isSeaMode()&&Math.random()<0.35){
+    var seaCand=S.board.tiles.filter(function(t){
+      return t.type==="sea"&&t.id!==S.pirate&&robberTargets(pid,t.id,"pirate").length;
+    });
+    if(seaCand.length){
+      seaCand.sort(function(a,b){
+        return robberTargets(pid,b.id,"pirate").length-robberTargets(pid,a.id,"pirate").length;
+      });
+      var pt=seaCand[0],ptg=robberTargets(pid,pt.id,"pirate")
+        .sort(function(a,b){return totalRes(S.players[b])-totalRes(S.players[a]);});
+      S.robberKind="pirate";
+      finishRobber(pid,pt.id,ptg.length?ptg[0]:null,"pirate");
+      return;
+    }
+  }
+  S.robberKind="robber";
   if(aiDifficulty==="easy"&&Math.random()<0.45){
-    var cand=S.board.tiles.filter(function(t){return t.id!==S.robber&&robberTargets(pid,t.id).length;});
+    var cand=S.board.tiles.filter(function(t){return t.type!=="sea"&&t.id!==S.robber&&robberTargets(pid,t.id).length;});
     if(cand.length){
       var pick=cand[Math.floor(Math.random()*cand.length)];
       var tg=robberTargets(pid,pick.id);
@@ -3434,7 +4100,7 @@ function aiMoveRobber(pid){
   }
   var best=null,bestVal=-1;
   S.board.tiles.forEach(function(t){
-    if(t.id===S.robber)return;
+    if(t.type==="sea"||t.id===S.robber)return;
     var val=0;
     t.verts.forEach(function(vid){
       S.players.forEach(function(p,pi){
@@ -3452,8 +4118,602 @@ function aiMoveRobber(pid){
     .sort(function(a,b){return totalRes(S.players[b])-totalRes(S.players[a]);});
   finishRobber(pid,best,targets.length?targets[0]:null);
 }
+/* ============ 城市與騎士引擎 ============ */
+var TRACK_INFO={
+  science:{name:"科學",commodity:"paper",color:"#2e7d4f",ability:"引水道"},
+  trade:{name:"貿易",commodity:"cloth",color:"#b8860b",ability:"商會"},
+  politics:{name:"政治",commodity:"coin",color:"#2456a6",ability:"要塞"}
+};
+function activeKnightStrength(pid){
+  return (S.players[pid].knightsList||[]).reduce(function(sum,k){
+    return sum+(k.active?k.strength:0);
+  },0);
+}
+function totalCities(){
+  return S.players.reduce(function(sum,p){return sum+buildingCount(p,2);},0);
+}
+function drawProgress(pid,deckName,reason){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  var deck=S.progressDecks[deckName];
+  if(!deck||!deck.length)return null;
+  var card=deck.pop();
+  if(card==="printer"||card==="constitution"){
+    p.progressVP++;
+    addLog(p.name+" 抽到進度卡「"+PROGRESS_INFO[card].name+"」，立即 +1 分。");
+    notify(pid,"進度卡「"+PROGRESS_INFO[card].name+"」+1 分");
+    checkWin(pid);
+    return card;
+  }
+  p.progress.push(card);
+  addLog(p.name+" 抽到 1 張"+TRACK_INFO[deckName].name+"進度卡"+(reason?"（"+reason+"）":"")+"。");
+  notify(pid,"抽到進度卡："+PROGRESS_INFO[card].name+"（"+PROGRESS_INFO[card].desc+"）");
+  if(p.progress.length>4&&S.current!==pid){
+    var discarded=p.progress.shift();
+    S.progressDecks[PROGRESS_INFO[discarded].deck].unshift(discarded);
+    addLog(p.name+" 進度卡超過 4 張，交回「"+PROGRESS_INFO[discarded].name+"」。");
+    notify(pid,"進度卡上限 4 張，已交回「"+PROGRESS_INFO[discarded].name+"」");
+  }
+  return card;
+}
+function resolveBarbarianAttack(){
+  S.barbarianAttacked=true;
+  var attack=totalCities();
+  var strengths=S.players.map(function(_,i){return activeKnightStrength(i);});
+  var defense=strengths.reduce(function(a,b){return a+b;},0);
+  addLog("⚔ 蠻族入侵！蠻族強度 "+attack+"（城市總數），活躍騎士總強度 "+defense+"。");
+  if(defense>=attack&&attack>0){
+    var maxStr=Math.max.apply(null,strengths);
+    var leaders=strengths.map(function(v,i){return v===maxStr?i:-1;}).filter(function(i){return i>=0;});
+    if(leaders.length===1&&maxStr>0){
+      S.players[leaders[0]].defenderVP++;
+      addLog(S.players[leaders[0]].name+" 貢獻最大（"+maxStr+"），取得「卡坦守護者」+1 分。");
+      notify(leaders[0],"守城成功，取得守護者 +1 分");
+    }else{
+      leaders.forEach(function(pid){
+        var decks=["science","trade","politics"].sort(function(a,b){
+          return S.players[pid].improvements[b]-S.players[pid].improvements[a];
+        });
+        drawProgress(pid,decks[0],"守城並列最大貢獻");
+      });
+      addLog("守城成功；最大貢獻並列，相關玩家各抽 1 張進度卡。");
+    }
+  }else{
+    var eligible=S.players.map(function(p,i){
+      var hasCity=Object.keys(p.buildings).some(function(vid){
+        return p.buildings[vid]===2&&!isMetropolisCity(i,Number(vid));
+      });
+      return hasCity?i:-1;
+    }).filter(function(i){return i>=0;});
+    if(eligible.length){
+      var minStr=Math.min.apply(null,eligible.map(function(i){return strengths[i];}));
+      eligible.filter(function(i){return strengths[i]===minStr;}).forEach(function(pid){
+        var p=S.players[pid];
+        var cities=Object.keys(p.buildings).map(Number).filter(function(vid){
+          return p.buildings[vid]===2&&!isMetropolisCity(pid,vid);
+        }).sort(function(a,b){return vertexValue(a)-vertexValue(b);});
+        if(cities.length){
+          var vid=cities[0];
+          p.buildings[vid]=1;
+          if(p.walls[vid])delete p.walls[vid];
+          addLog(p.name+" 守城貢獻最少（"+minStr+"），一座城市被蠻族劫掠降為村莊。");
+          notify(pid,"蠻族劫掠：你一座城市降為村莊");
+        }
+      });
+    }
+  }
+  S.players.forEach(function(p){
+    (p.knightsList||[]).forEach(function(k){k.active=false;});
+  });
+  S.barbarianStep=0;
+  recomputeBonuses();
+}
+function isMetropolisCity(pid,vid){
+  return ["science","trade","politics"].some(function(k){
+    return S.metropolis[k]===pid&&S.metropolisCity[k]===vid;
+  });
+}
+function resolveEventDie(redDie){
+  if(!isCK())return;
+  var faces=["ship","ship","ship","science","trade","politics"];
+  var face=faces[Math.floor(Math.random()*6)];
+  S.eventDie=face;
+  if(face==="ship"){
+    S.barbarianStep++;
+    addLog("事件骰：蠻族船前進（"+S.barbarianStep+"/7）。");
+    if(S.barbarianStep>=7)resolveBarbarianAttack();
+  }else{
+    addLog("事件骰："+TRACK_INFO[face].name+"城門（紅骰 "+redDie+"）。");
+    S.players.forEach(function(p,i){
+      if(p.improvements[face]>=1&&redDie<=p.improvements[face]+1)
+        drawProgress(i,face,"城門事件");
+    });
+  }
+}
+function knightCounts(p){
+  var counts={1:0,2:0,3:0};
+  (p.knightsList||[]).forEach(function(k){counts[k.strength]++;});
+  return counts;
+}
+function validKnightSpots(pid){
+  var p=S.players[pid],out=[];
+  if(!isCK()||(p.knightsList||[]).length>=6)return out;
+  if(knightCounts(p)[1]>=2)return out;
+  S.board.verts.forEach(function(v){
+    if(vertexOccupied(v.id)||knightAt(v.id))return;
+    if(v.edges.some(function(eid){return p.roads[eid];}))out.push(v.id);
+  });
+  return out;
+}
+function applyRecruitKnight(pid,vid){
+  var p=S.players[pid];
+  if(!isCK()||S.phase!=="action"||S.current!==pid)return;
+  if(!canAfford(p,COSTS.knight)){notify(pid,"招募騎士仲差："+missingText(p,COSTS.knight));return;}
+  if(validKnightSpots(pid).indexOf(vid)<0){notify(pid,"騎士要放喺自己道路連接嘅空交叉點");return;}
+  pay(p,COSTS.knight);
+  p.knightsList.push({vid:vid,strength:1,active:false,activatedTurn:-1,actedTurn:-1,promotedTurn:-1});
+  addLog(p.name+" 招募 1 名基本騎士（未啟動）。");
+  render();
+}
+function applyActivateKnight(pid,vid){
+  var p=S.players[pid],found=knightAt(vid);
+  if(!isCK()||S.phase!=="action"||S.current!==pid||!found||found.pid!==pid)return;
+  if(found.knight.active){notify(pid,"呢名騎士已經啟動");return;}
+  if(p.res.wheat<1){notify(pid,"啟動騎士要 1 張小麥");return;}
+  p.res.wheat--;found.knight.active=true;found.knight.activatedTurn=S.turnSeq;
+  addLog(p.name+" 用 1 張小麥啟動騎士（強度 "+found.knight.strength+"）。");
+  render();
+}
+function applyPromoteKnight(pid,vid,free){
+  var p=S.players[pid],found=knightAt(vid);
+  if(!isCK()||S.phase!=="action"||S.current!==pid||!found||found.pid!==pid)return false;
+  var k=found.knight;
+  if(k.strength>=3){notify(pid,"已經係最強嘅威武騎士");return false;}
+  if(k.promotedTurn===S.turnSeq){notify(pid,"每名騎士每回合只可晉升一次");return false;}
+  if(knightCounts(p)[k.strength+1]>=2){notify(pid,"呢個等級騎士已經有 2 名（上限）");return false;}
+  if(k.strength===2&&p.improvements.politics<3){notify(pid,"晉升威武騎士要政治升級 3 級（要塞）");return false;}
+  if(!free){
+    if(!canAfford(p,COSTS.knight)){notify(pid,"晉升騎士仲差："+missingText(p,COSTS.knight));return false;}
+    pay(p,COSTS.knight);
+  }
+  k.strength++;k.promotedTurn=S.turnSeq;
+  addLog(p.name+" 晉升騎士至強度 "+k.strength+"。");
+  render();return true;
+}
+function knightReachable(pid,fromVid){
+  var p=S.players[pid],seen={},out=[];
+  var queue=[fromVid];seen[fromVid]=true;
+  while(queue.length){
+    var vid=queue.shift();
+    S.board.verts[vid].edges.forEach(function(eid){
+      if(!p.roads[eid])return;
+      var e=S.board.edges[eid],nxt=e.a===vid?e.b:e.a;
+      if(seen[nxt])return;
+      var occ=vertexOccupied(nxt);
+      var owner=occ?S.players.findIndex(function(pl){return pl.buildings[nxt];}):-1;
+      if(occ&&owner!==pid)return;
+      seen[nxt]=true;queue.push(nxt);
+      if(nxt!==fromVid)out.push(nxt);
+    });
+  }
+  return out;
+}
+function applyKnightMove(pid,fromVid,toVid){
+  var p=S.players[pid],found=knightAt(fromVid);
+  if(!isCK()||S.phase!=="action"||S.current!==pid||!found||found.pid!==pid)return;
+  var k=found.knight;
+  if(!k.active){notify(pid,"騎士要先啟動，下回合先可以行動");return;}
+  if(k.activatedTurn===S.turnSeq){notify(pid,"今回合啟動嘅騎士要下回合先可以行動");return;}
+  if(knightReachable(pid,fromVid).indexOf(toVid)<0){notify(pid,"騎士只可沿自己道路移動");return;}
+  if(vertexOccupied(toVid)){notify(pid,"嗰度已經有建築");return;}
+  var target=knightAt(toVid);
+  if(target){
+    if(target.pid===pid||target.knight.strength>=k.strength){
+      notify(pid,"只可驅逐較弱嘅對手騎士");return;
+    }
+    var retreat=knightReachable(target.pid,toVid).filter(function(v){
+      return !vertexOccupied(v)&&!knightAt(v)&&v!==fromVid;
+    });
+    if(retreat.length){
+      target.knight.vid=retreat[0];
+      addLog(S.players[target.pid].name+" 嘅騎士被驅逐後撤退。");
+    }else{
+      S.players[target.pid].knightsList.splice(target.index,1);
+      addLog(S.players[target.pid].name+" 嘅騎士無路可退，被移出棋盤。");
+    }
+  }
+  k.vid=toVid;k.active=false;k.actedTurn=S.turnSeq;
+  addLog(p.name+" 移動騎士，行動後騎士休息。");
+  render();
+}
+function applyKnightChase(pid,vid){
+  var found=knightAt(vid);
+  if(!isCK()||S.phase!=="action"||S.current!==pid||!found||found.pid!==pid)return;
+  var k=found.knight;
+  if(!k.active||k.activatedTurn===S.turnSeq){notify(pid,"活躍騎士下回合先可以驅趕強盜");return;}
+  if(S.board.verts[vid].hexes.indexOf(S.robber)<0){notify(pid,"騎士要鄰近強盜地形先可以驅趕");return;}
+  k.active=false;k.actedTurn=S.turnSeq;
+  S.robberKind="robber";S.phase="robber";S.robberReturn="action";
+  addLog(S.players[pid].name+" 派騎士驅趕強盜。");
+  render();notify(pid,"點選一塊地形移動強盜");
+}
+function applyBuyWall(pid,vid){
+  var p=S.players[pid];
+  if(!isCK()||S.phase!=="action"||S.current!==pid)return;
+  if(Object.keys(p.walls).length>=3){notify(pid,"城牆上限 3 幅");return;}
+  if(p.buildings[vid]!==2||p.walls[vid]){notify(pid,"城牆要起喺未有城牆嘅自己城市");return;}
+  if(!canAfford(p,COSTS.wall)){notify(pid,"城牆仲差："+missingText(p,COSTS.wall));return;}
+  pay(p,COSTS.wall);p.walls[vid]=true;
+  addLog(p.name+" 起城牆，手牌安全上限升至 "+handLimit(p)+" 張。");
+  render();
+}
+function improvementCost(p,track){
+  var next=p.improvements[track]+1;
+  return Math.max(1,next-(p.craneDiscount?1:0));
+}
+function applyBuyImprovement(pid,track){
+  var p=S.players[pid];
+  if(!isCK()||S.phase!=="action"||S.current!==pid||!TRACK_INFO[track])return;
+  if(buildingCount(p,2)<1){notify(pid,"要有城市先可以做城市升級");return;}
+  var level=p.improvements[track];
+  if(level>=5){notify(pid,TRACK_INFO[track].name+"已經 5 級");return;}
+  var next=level+1,comm=TRACK_INFO[track].commodity,cost=improvementCost(p,track);
+  if(next>=4&&S.metropolis[track]!==pid){
+    var freeCity=Object.keys(p.buildings).some(function(vid){
+      return p.buildings[vid]===2&&!isMetropolisCity(pid,Number(vid));
+    });
+    if(!freeCity){notify(pid,"升到 4 級要有一座未做大都會嘅城市");return;}
+  }
+  if(p.res[comm]<cost){notify(pid,"升級要 "+cost+" 張"+RES[comm].name+"，你有 "+p.res[comm]+" 張");return;}
+  p.res[comm]-=cost;p.craneDiscount=false;p.improvements[track]=next;
+  addLog(p.name+" 將"+TRACK_INFO[track].name+"升級至 "+next+" 級。");
+  if(next===3)addLog(p.name+" 解鎖「"+TRACK_INFO[track].ability+"」能力。");
+  if(next>=4){
+    var holder=S.metropolis[track];
+    var canClaim=holder<0||(next===5&&holder!==pid&&S.players[holder].improvements[track]<5);
+    if(canClaim){
+      var cities=Object.keys(p.buildings).map(Number).filter(function(vid){
+        return p.buildings[vid]===2&&!isMetropolisCity(pid,vid);
+      }).sort(function(a,b){return vertexValue(b)-vertexValue(a);});
+      if(cities.length){
+        S.metropolis[track]=pid;S.metropolisCity[track]=cities[0];
+        addLog(p.name+" 取得"+TRACK_INFO[track].name+"大都會 +2 分！");
+      }
+    }
+  }
+  render();checkWin(pid);
+}
+function progressCardReturn(card){
+  var deckName=PROGRESS_INFO[card].deck;
+  if(S.progressDecks[deckName])S.progressDecks[deckName].unshift(card);
+}
+
+function randomHandCard(p){
+  var bag=[];
+  RES_KEYS.forEach(function(k){for(var i=0;i<p.res[k];i++)bag.push(k);});
+  return bag.length?bag[Math.floor(Math.random()*bag.length)]:null;
+}
+function applyPlayProgress(pid,a){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  if(!isCK()||S.current!==pid)return;
+  var idx=p.progress.indexOf(a.card);
+  if(idx<0)return;
+  var card=a.card;
+  if(card==="alchemist"){
+    if(S.phase!=="roll"){notify(pid,"鍊金術士要擲骰前打出");return;}
+    var d1=a.dice&&a.dice[0],d2=a.dice&&a.dice[1];
+    if(!(d1>=1&&d1<=6&&d2>=1&&d2<=6))return;
+    S.alchemistDice=[d1,d2];
+  }else if(S.phase!=="action"){
+    notify(pid,"進度卡要擲骰後、行動階段打出");return;
+  }
+  /* 先驗證需要揀牌嘅卡，避免無效打出 */
+  if((card==="resourceMonopoly"&&BASE_RES_KEYS.indexOf(a.pick)<0)||
+     (card==="tradeMonopoly"&&COMMODITY_KEYS.indexOf(a.pick)<0))return;
+  p.progress.splice(idx,1);
+  progressCardReturn(card);
+  addLog(p.name+" 打出進度卡「"+PROGRESS_INFO[card].name+"」。");
+  if(card==="crane"){p.craneDiscount=true;notify(pid,"下一次城市升級少付 1 張商品");}
+  else if(card==="engineer"){
+    var wallCity=Object.keys(p.buildings).map(Number).filter(function(v){
+      return p.buildings[v]===2&&!p.walls[v]&&Object.keys(p.walls).length<3;
+    })[0];
+    if(wallCity!==undefined){p.walls[wallCity]=true;addLog(p.name+" 免費起城牆。");}
+    else {p.res.brick+=2;addLog(p.name+" 未有合適城市，工程師改俾 2 張磚塊。");}
+  }
+  else if(card==="inventor"){
+    var cand=S.board.tiles.filter(function(t){
+      return t.num&&[2,6,8,12].indexOf(t.num)<0&&t.id!==S.robber;
+    }).sort(function(x,y){return pips(y.num)-pips(x.num);});
+    var mine=cand.filter(function(t){
+      return t.verts.some(function(v){return p.buildings[v];});
+    });
+    var low=cand.filter(function(t){
+      return t.verts.some(function(v){return p.buildings[v];});
+    }).sort(function(x,y){return pips(x.num)-pips(y.num);})[0];
+    var high=cand.filter(function(t){
+      return !t.verts.some(function(v){return p.buildings[v];});
+    })[0];
+    if(low&&high&&pips(high.num)>pips(low.num)){
+      var tmp=low.num;low.num=high.num;high.num=tmp;
+      addLog(p.name+" 交換兩塊地形數字牌（"+tmp+" ↔ "+low.num+"）。");
+      if(mode==="host")sentBoard={};
+    }else addLog(p.name+" 未找到有利數字牌交換。");
+  }
+  else if(card==="irrigation"||card==="mining"){
+    var tileType=card==="irrigation"?"wheat":"ore",gain=0;
+    S.board.tiles.forEach(function(t){
+      if(t.type!==tileType)return;
+      t.verts.forEach(function(v){if(p.buildings[v])gain+=2;});
+    });
+    p.res[tileType]+=gain;
+    addLog(p.name+" 取得 "+gain+" 張"+RES[tileType].name+"。");
+  }
+  else if(card==="medicine"){
+    var village=Object.keys(p.buildings).map(Number).filter(function(v){return p.buildings[v]===1;})
+      .sort(function(x,y){return vertexValue(y)-vertexValue(x);})[0];
+    if(village!==undefined&&p.res.wheat>=1&&p.res.ore>=1&&buildingCount(p,2)<4){
+      p.res.wheat--;p.res.ore--;p.buildings[village]=2;
+      addLog(p.name+" 用醫藥平價升級城市。");
+    }else{p.res.wheat++;p.res.ore++;addLog(p.name+" 未能升級，醫藥改俾小麥同礦石各 1 張。");}
+  }
+  else if(card==="progRoads"){
+    S.freeRoads=validRoads(pid,null).length?2:0;
+    if(pid===myIndex)localBuildMode="freeRoad";
+  }
+  else if(card==="smith"){
+    var promoted=0;
+    (p.knightsList||[]).slice().sort(function(x,y){return x.strength-y.strength;}).forEach(function(k){
+      if(promoted<2&&k.strength<3&&knightCounts(p)[k.strength+1]<2&&
+         !(k.strength===2&&p.improvements.politics<3)&&k.promotedTurn!==S.turnSeq){
+        k.strength++;k.promotedTurn=S.turnSeq;promoted++;
+      }
+    });
+    addLog(p.name+" 免費晉升 "+promoted+" 名騎士。");
+  }
+  else if(card==="merchant"){
+    var bestTile=null,bestVal=-1;
+    S.board.tiles.forEach(function(t){
+      if(BASE_RES_KEYS.indexOf(t.type)<0)return;
+      var val=t.verts.reduce(function(sum,v){return sum+(p.buildings[v]?pips(t.num||7):0);},0);
+      if(val>bestVal){bestVal=val;bestTile=t;}
+    });
+    if(bestTile){
+      S.merchantTile=bestTile.id;S.merchantHolder=pid;
+      addLog(p.name+" 將商人放喺"+RES[bestTile.type].tile+"，該資源銀行 2:1，兼 +1 分。");
+    }
+  }
+  else if(card==="merchantFleet"){S.fleetPid=pid;S.fleetTurn=S.turnSeq;notify(pid,"今回合銀行兌換全部 2:1");}
+  else if(card==="resourceMonopoly"||card==="tradeMonopoly"){
+    var maxTake=card==="resourceMonopoly"?2:1,total=0;
+    S.players.forEach(function(pl,i){
+      if(i===pid)return;
+      var take=Math.min(maxTake,pl.res[a.pick]);
+      pl.res[a.pick]-=take;p.res[a.pick]+=take;total+=take;
+    });
+    addLog(p.name+" 收走全場 "+total+" 張"+RES[a.pick].name+"。");
+  }
+  else if(card==="commercialHarbor"){
+    S.players.forEach(function(pl,i){
+      if(i===pid)return;
+      var comm=COMMODITY_KEYS.filter(function(k){return pl.res[k]>0;})
+        .sort(function(x,y){return pl.res[y]-pl.res[x];})[0];
+      var res=BASE_RES_KEYS.filter(function(k){return p.res[k]>0;})
+        .sort(function(x,y){return p.res[y]-p.res[x];})[0];
+      if(comm&&res){pl.res[comm]--;p.res[comm]++;p.res[res]--;pl.res[res]++;}
+    });
+    addLog(p.name+" 透過商業港同對手交換商品。");
+  }
+  else if(card==="masterMerchant"){
+    var target=S.players.map(function(pl,i){return i;}).filter(function(i){return i!==pid;})
+      .sort(function(x,y){return publicScore(S.players[y],pid)-publicScore(S.players[x],pid);})[0];
+    var stolen=0;
+    for(var si=0;si<2;si++){var sk=stealFrom(pid,target);if(sk)stolen++;}
+    addLog(p.name+" 向領先者抽走 "+stolen+" 張手牌。");
+  }
+  else if(card==="bishop"){
+    S.robberKind="robber";S.phase="robber";S.robberReturn="action";S.bishopSteal=true;
+    notify(pid,"點選地形移動強盜，會向每位相鄰對手抽牌");
+  }
+  else if(card==="deserter"){
+    var targets=[];
+    S.players.forEach(function(pl,i){
+      if(i!==pid)(pl.knightsList||[]).forEach(function(k,j){targets.push({pid:i,index:j,k:k});});
+    });
+    targets.sort(function(x,y){return y.k.strength-x.k.strength;});
+    if(targets.length&&(p.knightsList||[]).length<6){
+      var t=targets[0],strength=t.k.strength;
+      S.players[t.pid].knightsList.splice(t.index,1);
+      var spot=validKnightSpots(pid)[0];
+      if(spot===undefined){
+        spot=S.board.verts.filter(function(v){
+          return !vertexOccupied(v.id)&&!knightAt(v.id)&&
+            v.edges.some(function(e){return p.roads[e];});
+        }).map(function(v){return v.id;})[0];
+      }
+      if(spot!==undefined&&knightCounts(p)[strength]<2)
+        p.knightsList.push({vid:spot,strength:strength,active:false,activatedTurn:-1,actedTurn:-1,promotedTurn:-1});
+      addLog(p.name+" 令對手騎士倒戈。");
+    }
+  }
+  else if(card==="diplomat"){
+    var openRoads=[];
+    S.players.forEach(function(pl,i){
+      Object.keys(pl.roads).forEach(function(eid){
+        var e=S.board.edges[eid];
+        var open=[e.a,e.b].some(function(v){
+          return !pl.buildings[v]&&S.board.verts[v].edges.filter(function(x){return pl.roads[x];}).length===1;
+        });
+        if(open)openRoads.push({pid:i,eid:Number(eid)});
+      });
+    });
+    openRoads.sort(function(x,y){return (x.pid===pid?1:0)-(y.pid===pid?1:0);});
+    if(openRoads.length){
+      var removed=openRoads[0];
+      delete S.players[removed.pid].roads[removed.eid];
+      addLog(p.name+" 用外交官移除一條開放道路。");
+      /* 只有移除自己道路先免費重放，而且要有合法位置先俾，
+         否則 freeRoads>0 又冇位放會卡住成個回合（結束唔到） */
+      if(removed.pid===pid&&validRoads(pid,null).length)S.freeRoads=1;
+      recomputeBonuses();
+    }
+  }
+  else if(card==="intrigue"){
+    var victims=[];
+    S.players.forEach(function(pl,i){
+      if(i===pid)return;
+      (pl.knightsList||[]).forEach(function(k,j){
+        var near=S.board.verts[k.vid].edges.some(function(e){return p.roads[e];});
+        if(near)victims.push({pid:i,index:j,k:k});
+      });
+    });
+    if(victims.length){
+      var v=victims[0];
+      var retreat=knightReachable(v.pid,v.k.vid).filter(function(vid){
+        return !vertexOccupied(vid)&&!knightAt(vid);
+      });
+      if(retreat.length)v.k.vid=retreat[0];
+      else S.players[v.pid].knightsList.splice(v.index,1);
+      addLog(p.name+" 用陰謀驅逐對手騎士。");
+    }
+  }
+  else if(card==="saboteur"||card==="wedding"){
+    var myScore=publicScore(p,pid);
+    S.players.forEach(function(pl,i){
+      if(i===pid||publicScore(pl,pid)<myScore)return;
+      if(card==="saboteur"){
+        var need=Math.floor(totalRes(pl)/2);
+        for(var di=0;di<need;di++){
+          var dk=RES_KEYS.slice().sort(function(x,y){return pl.res[y]-pl.res[x];})[0];
+          if(pl.res[dk]>0)pl.res[dk]--;
+        }
+        addLog(pl.name+" 受破壞者影響棄掉 "+need+" 張牌。");
+      }else{
+        for(var wi=0;wi<2;wi++){var wk=stealFrom(pid,i);if(!wk)break;}
+        addLog(pl.name+" 送婚禮賀禮俾 "+p.name+"。");
+      }
+    });
+  }
+  else if(card==="spy"){
+    var holders=S.players.map(function(pl,i){return i;}).filter(function(i){
+      return i!==pid&&S.players[i].progress.length;
+    });
+    if(holders.length){
+      var holder=holders[Math.floor(Math.random()*holders.length)];
+      var stolenCard=S.players[holder].progress.splice(
+        Math.floor(Math.random()*S.players[holder].progress.length),1)[0];
+      p.progress.push(stolenCard);
+      notify(pid,"間諜偷到進度卡："+PROGRESS_INFO[stolenCard].name);
+      addLog(p.name+" 用間諜偷走 1 張進度卡。");
+    }
+  }
+  else if(card==="warlord"){
+    (p.knightsList||[]).forEach(function(k){k.active=true;});
+    addLog(p.name+" 免費啟動全部騎士。");
+  }
+  render();checkWin(pid);
+}
 
 /* ============ AI 行動 ============ */
+function aiExpansionOnce(pid){
+  var p=S.players[pid];ensurePlayerExpansion(p);
+  if(isSeaMode()){
+    if(S.shipMovedTurn!==S.turnSeq*10+pid&&Math.random()<0.25){
+      var movable=movableShips(pid);
+      if(movable.length){
+        var from=movable[0];
+        var dests=validShips(pid,from).filter(function(e){return e!==from;});
+        if(dests.length){
+          delete p.ships[from];delete p.shipBuiltTurn[from];
+          p.ships[dests[0]]=true;p.shipBuiltTurn[dests[0]]=S.turnSeq-1;
+          S.shipMovedTurn=S.turnSeq*10+pid;
+          revealAroundEdge(pid,dests[0]);recomputeBonuses();
+          addLog(p.name+" 移動一隻開放航線末端嘅船。");
+          return true;
+        }
+      }
+    }
+    var spots=validSettlements(pid,false);
+    if(canAfford(p,COSTS.ship)&&(!spots.length||Math.random()<0.55)){
+      var ships=validShips(pid);
+      if(ships.length){
+        ships.sort(function(x,y){
+          function val(eid){
+            var e=S.board.edges[eid];
+            return Math.max(vertexValue(e.a),vertexValue(e.b))+
+              e.hexes.reduce(function(sum,h){return sum+(S.board.tiles[h].island>0?5:0);},0);
+          }
+          return val(y)-val(x);
+        });
+        pay(p,COSTS.ship);placeShip(pid,ships[0]);return true;
+      }
+    }
+    if(modeOf()==="explore"&&p.goldCoins>=2&&Math.random()<0.7){
+      var need=BASE_RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];})[0];
+      p.goldCoins-=2;p.res[need]++;
+      addLog(p.name+" 用 2 枚金幣換 1 張"+RES[need].name+"。");
+      return true;
+    }
+  }
+  if(isCK()){
+    /* 蠻族接近：優先啟動／招募騎士 */
+    var inactive=(p.knightsList||[]).filter(function(k){return !k.active;})
+      .sort(function(a,b){return b.strength-a.strength;})[0];
+    if(inactive&&p.res.wheat>0&&(S.barbarianStep>=3||Math.random()<0.75)){
+      applyActivateKnight(pid,inactive.vid);return true;
+    }
+    var tracks=["science","trade","politics"].sort(function(a,b){
+      return p.improvements[a]-p.improvements[b];
+    });
+    for(var ti=0;ti<tracks.length;ti++){
+      var track=tracks[ti],comm=TRACK_INFO[track].commodity;
+      if(p.improvements[track]<5&&buildingCount(p,2)>0&&
+         p.res[comm]>=improvementCost(p,track)&&Math.random()<0.85){
+        applyBuyImprovement(pid,track);return true;
+      }
+    }
+    if(canAfford(p,COSTS.knight)&&validKnightSpots(pid).length&&
+       ((p.knightsList||[]).length<3||S.barbarianStep>=4)){
+      applyRecruitKnight(pid,validKnightSpots(pid)[0]);return true;
+    }
+    var promotable=(p.knightsList||[]).filter(function(k){
+      return k.strength<3&&knightCounts(p)[k.strength+1]<2&&
+        !(k.strength===2&&p.improvements.politics<3)&&k.promotedTurn!==S.turnSeq;
+    })[0];
+    if(promotable&&canAfford(p,COSTS.knight)&&Math.random()<0.65){
+      applyPromoteKnight(pid,promotable.vid,false);return true;
+    }
+    if(canAfford(p,COSTS.wall)&&Object.keys(p.walls).length<3&&totalRes(p)>=6){
+      var wc=Object.keys(p.buildings).map(Number).filter(function(v){
+        return p.buildings[v]===2&&!p.walls[v];
+      })[0];
+      if(wc!==undefined){applyBuyWall(pid,wc);return true;}
+    }
+  }
+  return false;
+}
+function aiPlayProgress(pid){
+  if(!isCK())return false;
+  var p=S.players[pid];
+  var order=["warlord","smith","irrigation","mining","medicine","engineer","crane",
+    "merchant","merchantFleet","masterMerchant","commercialHarbor","resourceMonopoly",
+    "tradeMonopoly","bishop","deserter","intrigue","saboteur","wedding","spy","diplomat","inventor","progRoads"];
+  for(var i=0;i<order.length;i++){
+    var card=order[i];
+    if(p.progress.indexOf(card)<0)continue;
+    if(card==="warlord"&&!(p.knightsList||[]).some(function(k){return !k.active;}))continue;
+    if(card==="bishop"&&!S.board.tiles[S.robber].verts.some(function(v){return p.buildings[v];})&&Math.random()<0.6)continue;
+    var a={card:card};
+    if(card==="resourceMonopoly")
+      a.pick=BASE_RES_KEYS.slice().sort(function(x,y){return p.res[x]-p.res[y];})[0];
+    if(card==="tradeMonopoly")
+      a.pick=COMMODITY_KEYS.slice().sort(function(x,y){return p.res[x]-p.res[y];})[0];
+    applyPlayProgress(pid,a);
+    if(S.phase==="robber"){aiMoveRobber(pid);S.phase="action";}
+    if(S.freeRoads>0)aiPlaceFreeRoads(pid);
+    return true;
+  }
+  return false;
+}
 function aiBankTradeFor(pid,cost){
   var p=S.players[pid];
   var missing=Object.keys(cost).filter(function(k){return p.res[k]<cost[k];});
@@ -3474,6 +4734,7 @@ function aiBankTradeFor(pid,cost){
 function aiBuildOnce(pid){
   var p=S.players[pid];
   if(aiDifficulty==="easy"&&Math.random()<0.22)return false;
+  if(aiExpansionOnce(pid))return true;
   // 升級城市
   if(canAfford(p,COSTS.city)&&buildingCount(p,1)>0&&buildingCount(p,2)<4){
     var vid=Object.keys(p.buildings).filter(function(v){return p.buildings[v]===1;})
@@ -3515,6 +4776,7 @@ function aiBuildOnce(pid){
 }
 function aiPlayDev(pid){
   var p=S.players[pid];
+  if(isCK())return aiPlayProgress(pid);
   if(S.devPlayed)return false;
   function take(card){
     if(devPlayableCount(p,card)<=0)return false;   // 買入嗰回合唔打得
@@ -3525,10 +4787,21 @@ function aiPlayDev(pid){
     return true;
   }
   var blocked=S.board.tiles[S.robber].verts.some(function(v){return p.buildings[v];});
-  var bestK=null,bestN=0;
-  RES_KEYS.forEach(function(k){
-    var n=S.players.reduce(function(sum,pl,i){return i===pid?sum:sum+pl.res[k];},0);
-    if(n>bestN){bestN=n;bestK=k;}
+  /* 壟斷揀邊種資源只可以用公開資訊：自己缺乜＋對手邊種地形產出勁，
+     唔可以偷睇對手手牌實際有幾多張（真人玩家冇呢個資訊，唔公平）。 */
+  var oppPips={};BASE_RES_KEYS.forEach(function(k){oppPips[k]=0;});
+  S.board.tiles.forEach(function(t){
+    if(!t.num||t.hidden||t.id===S.robber||BASE_RES_KEYS.indexOf(t.type)<0)return;
+    t.verts.forEach(function(v){
+      S.players.forEach(function(pl,i){
+        if(i!==pid&&pl.buildings[v])oppPips[t.type]+=pips(t.num)*pl.buildings[v];
+      });
+    });
+  });
+  var bestK=null,bestScore=-1;
+  BASE_RES_KEYS.forEach(function(k){
+    var s=aiResValue(pid,k)*(1+oppPips[k]/14)+Math.random()*0.15;
+    if(s>bestScore){bestScore=s;bestK=k;}
   });
   /* 唔好俾一張唔想即刻打嘅騎士卡擋住其他卡：強盜擋住自己先打騎士，
      否則先打壟斷／豐年／道路建設，令呢啲卡真係會喺對局出現。 */
@@ -3536,12 +4809,15 @@ function aiPlayDev(pid){
                    :["monopoly","plenty","roads","knight"];
   for(var oi=0;oi<order.length;oi++){
     var card=order[oi];
-    if(card==="monopoly"&&bestN>=(aiDifficulty==="hard"?2:3)&&take("monopoly")){
-      S.players.forEach(function(pl,i){if(i!==pid){p.res[bestK]+=pl.res[bestK];pl.res[bestK]=0;}});
-      addLog(p.name+" 打出壟斷卡，收走全場 "+bestN+" 張"+RES[bestK].name+"！");return true;
+    if(card==="monopoly"&&(p.res[bestK]<=(aiDifficulty==="hard"?1:0)||Math.random()<0.25)&&take("monopoly")){
+      var taken=0;
+      S.players.forEach(function(pl,i){if(i!==pid){taken+=pl.res[bestK];p.res[bestK]+=pl.res[bestK];pl.res[bestK]=0;}});
+      addLog(p.name+" 打出壟斷卡，收走全場 "+taken+" 張"+RES[bestK].name+"！");return true;
     }
     if(card==="plenty"&&take("plenty")){
-      var sorted=RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];});
+      /* 豐年只可以攞基本資源（城市與騎士冇發展卡，商品唔入得嚟） */
+      var sorted=BASE_RES_KEYS.slice().sort(function(a,b){
+        return (p.res[a]-p.res[b])||(aiResValue(pid,b)-aiResValue(pid,a));});
       p.res[sorted[0]]++;p.res[sorted[1]]++;
       addLog(p.name+" 打出豐年卡，領取 "+RES[sorted[0]].name+" 同 "+RES[sorted[1]].name+"。");return true;
     }
@@ -3572,6 +4848,7 @@ function aiResValue(pid,k){
   var n=S.players[pid].res[k];
   var v=n===0?1.7:(n===1?1.15:(n===2?0.75:0.42));
   if(k==="ore"||k==="wheat")v*=1.12;
+  if(COMMODITY_KEYS.indexOf(k)>=0)v*=1.25;
   return v;
 }
 function aiTradeAccept(pid,receive,payBundle){
@@ -3592,7 +4869,8 @@ function aiMaybeInitiateTrade(pid){
   var goals=[];
   if(buildingCount(p,1)>0&&buildingCount(p,2)<4)goals.push(COSTS.city);
   if(validSettlements(pid,false).length)goals.push(COSTS.settlement);
-  goals.push(COSTS.dev);
+  if(isSeaMode())goals.push(COSTS.ship);
+  if(isCK())goals.push(COSTS.knight);else goals.push(COSTS.dev);
   var need=null;
   for(var gi=0;gi<goals.length&&!need;gi++){
     var missing=Object.keys(goals[gi]).filter(function(k){return p.res[k]<goals[gi][k];});
@@ -3623,17 +4901,23 @@ function maybeResumeAI(){
 function resolveSeven(roller){
   S.discardId++;S.pendingDiscards=[];
   S.players.forEach(function(pl,i){
-    if(totalRes(pl)>7){
+    if(totalRes(pl)>handLimit(pl)){
       if(pl.human)S.pendingDiscards.push(i);else aiDiscard(i);
     }
   });
   if(S.pendingDiscards.length){
     S.phase="discard";
-    addLog("手牌超過 7 張要棄牌："+S.pendingDiscards.map(function(i){return S.players[i].name;}).join("、")+"。");
+    addLog("手牌超過上限要棄牌："+S.pendingDiscards.map(function(i){return S.players[i].name;}).join("、")+"。");
     render(true);
     return "discard";
   }
-  S.phase="robber";S.robberReturn="action";
+  if(isCK()&&!S.barbarianAttacked){
+    S.phase="action";
+    addLog("蠻族首次入侵前，強盜唔會移動。");
+    render(true);
+    return "action";
+  }
+  S.phase="robber";S.robberReturn="action";S.robberKind="robber";
   render(true);
   return "robber";
 }
@@ -3668,6 +4952,13 @@ async function aiActPhase(pid){
     if(checkWin(pid))return;
     await sleep(600); if(token!==gameToken||S.over)return;
   }
+  if(isCK()){
+    while(S.players[pid].progress.length>4){
+      var discarded=S.players[pid].progress.shift();
+      progressCardReturn(discarded);
+      addLog(S.players[pid].name+" 進度卡超過 4 張，交回一張。");
+    }
+  }
   render();
   await sleep(500); if(token!==gameToken||S.over)return;
   nextTurn();
@@ -3676,20 +4967,41 @@ async function aiTurn(pid){
   var token=gameToken, p=S.players[pid];
   await sleep(800); if(token!==gameToken||S.over)return;
   if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}
-  if(Math.random()<0.5&&aiPlayDev(pid)){render();await sleep(700);if(token!==gameToken)return;
-    if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}}
-  var d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  if(isCK()&&p.progress.indexOf("alchemist")>=0&&Math.random()<0.7){
+    var bestSum=8,bestVal=-1;
+    [2,3,4,5,6,8,9,10,11,12].forEach(function(sum){
+      var val=0;
+      S.board.tiles.forEach(function(t){
+        if(t.num===sum)t.verts.forEach(function(v){if(p.buildings[v])val+=pips(sum)*p.buildings[v];});
+      });
+      if(val>bestVal){bestVal=val;bestSum=sum;}
+    });
+    var ad1=Math.max(1,Math.min(6,bestSum-1)),ad2=bestSum-ad1;
+    applyPlayProgress(pid,{card:"alchemist",dice:[ad1,ad2]});
+  }else if(!isCK()&&Math.random()<0.5&&aiPlayDev(pid)){
+    render();await sleep(700);if(token!==gameToken)return;
+    if(S.freeRoads>0){aiPlaceFreeRoads(pid);render();await sleep(500);if(token!==gameToken||S.over)return;}
+    if(S.phase==="robber")return;
+  }
+  var dice=S.alchemistDice||[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+  S.alchemistDice=null;
+  var d1=dice[0],d2=dice[1];
   S.dice=[d1,d2];S.rolledThisTurn=true;
   recordRoll(pid,d1+d2);
   playDiceSound();
   addLog(p.name+" 擲出 "+d1+" + "+d2+" = "+(d1+d2)+"。");
+  resolveEventDie(d1);
+  if(checkWin(pid))return;
   if(d1+d2===7){
-    if(resolveSeven(pid)==="discard")return;   // 等真人棄牌，之後 aiRobberThenAct 接續
+    var sevenResult=resolveSeven(pid);
+    if(sevenResult==="discard")return;
+    if(sevenResult==="action"){aiActPhase(pid);return;}
     await sleep(750); if(token!==gameToken||S.over)return;
     aiMoveRobber(pid);S.phase="action";render();
     await sleep(700); if(token!==gameToken||S.over)return;
   }else{
-    distribute(d1+d2);S.phase="action";render(true);
+    distribute(d1+d2);
+    if(!afterProduction(pid))return; // 等真人揀金礦資源
     await sleep(700); if(token!==gameToken||S.over)return;
   }
   aiActPhase(pid);
@@ -3708,6 +5020,9 @@ function continueAI(pid){
     }
     return;
   }
+  if(S.phase==="gold"){processGoldQueue();
+    if(!S.pendingGold.length){S.phase="action";render();if(!cur().human)aiActPhase(S.current);}
+    return;}
   if(S.current!==pid)return;
   if(S.phase==="roll")aiTurn(pid);
   else if(S.phase==="action")aiActPhase(pid);
@@ -3728,16 +5043,33 @@ function recordRoll(pid,sum){
   if(p.stats){p.stats.rolls++;if(sum===7)p.stats.sevens++;}
 }
 function nextTurn(){
-  localBuildMode=null;pendingPlacement=null;S.freeRoads=0;S.devPlayed=false;S.rolledThisTurn=false;
+  localBuildMode=null;pendingPlacement=null;S.freeRoads=0;S.devPlayed=false;
   if(S.pendingTrade&&S.pendingTrade.from===S.current)S.pendingTrade=null;
-  S.current=(S.current+1)%4;
+  var n=S.players.length;
+  if(modeOf()==="six"&&!S.isPairedTurn){
+    S.mainPlayer=S.current;
+    S.pairedPlayer=(S.mainPlayer+3)%n;
+    S.current=S.pairedPlayer;
+    S.isPairedTurn=true;
+    S.rolledThisTurn=true;
+    cur().newDev={};
+    S.phase="action";
+    addLog("配對回合："+cur().name+" 可以建設、向銀行交易、打一張發展卡（唔可以同玩家交易）。");
+    render();
+    if(!cur().human)aiActPhase(S.current);
+    return;
+  }
+  S.isPairedTurn=false;S.pairedPlayer=-1;
+  S.mainPlayer=((S.mainPlayer===undefined?S.current:S.mainPlayer)+1)%n;
+  S.current=S.mainPlayer;
   S.turnSeq++;
-  cur().newDev={};   // 上回合買嘅發展卡而家打得
+  S.rolledThisTurn=false;
+  cur().newDev={};
   S.phase="roll";
   render();
+  if(checkWin(S.current))return;
   if(!cur().human)aiTurn(S.current);
 }
-
 /* ============ 玩家行動（房主驗證，客人傳送意圖） ============ */
 function setupAwaitKey(){
   return S?S.gameId+":"+S.setupIdx+":"+S.setupStep+":"+S.current:"";
@@ -3801,6 +5133,21 @@ function handleAction(pid,a){
     case "tradeCounter":applyTradeCounter(pid,a);break;
     case "cancelTrade":applyCancelTrade(pid);break;
     case "quickMsg":applyQuickMsg(pid,a);break;
+    case "goldChoice":applyGoldChoice(pid,a.key);break;
+    case "robberKind":
+      if(S.phase==="robber"&&S.current===pid&&isSeaMode()&&(a.kind==="robber"||a.kind==="pirate")){
+        S.robberKind=a.kind;S.pendingSteal=null;render();
+      }break;
+    case "improvement":applyBuyImprovement(pid,a.track);break;
+    case "playProgress":applyPlayProgress(pid,a);break;
+    case "discardProgress":applyDiscardProgress(pid,a.card);break;
+    case "goldCoin":
+      if(modeOf()==="explore"&&S.phase==="action"&&S.current===pid&&
+         S.players[pid].goldCoins>=2&&BASE_RES_KEYS.indexOf(a.key)>=0){
+        S.players[pid].goldCoins-=2;S.players[pid].res[a.key]++;
+        addLog(S.players[pid].name+" 用 2 枚金幣換 1 張"+RES[a.key].name+"。");
+        render();
+      }break;
   }
 }
 function applySetupVertex(pid,vid){
@@ -3809,7 +5156,7 @@ function applySetupVertex(pid,vid){
   if(validSettlements(pid,true).indexOf(vid)<0){
     notify(pid,"呢個位置放唔到村莊：唔可以同其他村莊相鄰，請點選閃爍嘅交叉點");return;
   }
-  placeSettlement(pid,vid,true,S.setupIdx>=4);
+  placeSettlement(pid,vid,true,S.setupIdx>=S.players.length);
   S.setupVertex=vid;S.setupPlacedFor=S.setupIdx;S.setupStep="road";render();
 }
 function applySetupRoad(pid,eid){
@@ -3822,44 +5169,67 @@ function applySetupRoad(pid,eid){
   S.setupIdx++;render();
   setupAdvance();
 }
+function applyDiscardProgress(pid,card){
+  var p=S.players[pid],idx=p.progress.indexOf(card);
+  if(!isCK()||S.current!==pid||idx<0)return;
+  p.progress.splice(idx,1);progressCardReturn(card);
+  addLog(p.name+" 交回進度卡「"+PROGRESS_INFO[card].name+"」。");
+  render();
+}
 function humanRoll(){
   if(S.current===myIndex&&S.phase==="roll"){playDiceSound();dispatchAction({type:"roll"});}
 }
 function applyRoll(pid){
   if(S.phase!=="roll"||S.current!==pid||S.freeRoads>0)return;
-  playDiceSound();   // 房主聽到朋友擲骰；自己擲嗰陣會同 humanRoll 去重
-  var d1=1+Math.floor(Math.random()*6), d2=1+Math.floor(Math.random()*6);
+  playDiceSound();
+  var dice=S.alchemistDice||[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)];
+  S.alchemistDice=null;
+  var d1=dice[0],d2=dice[1];
   S.dice=[d1,d2];S.rolledThisTurn=true;
   recordRoll(pid,d1+d2);
   addLog(S.players[pid].name+" 擲出 "+d1+" + "+d2+" = "+(d1+d2)+"。");
+  resolveEventDie(d1);
+  if(checkWin(pid))return;
   if(d1+d2===7){
-    if(resolveSeven(pid)==="robber")notify(pid,"擲到 7！點選一塊地形移動強盜");
+    var result=resolveSeven(pid);
+    if(result==="robber")notify(pid,isSeaMode()?"擲到 7！揀移動強盜定海盜":"擲到 7！點選一塊地形移動強盜");
   }else{
     distribute(d1+d2);
-    S.phase="action";render(true);
+    afterProduction(pid);
   }
 }
 function applyEndTurn(pid){
   if(S.phase!=="action"||S.current!==pid||S.freeRoads>0)return;
+  if(isCK()&&S.players[pid].progress.length>4){
+    notify(pid,"進度卡上限 4 張，打出或者交回一張先可以結束回合");return;
+  }
   if(S.pendingTrade)cancelPendingTrade("回合結束，交易提議取消。");
   nextTurn();
 }
 function humanBuildClick(build){
   var me=S.players[myIndex];
-  var verb={road:"修道路",settlement:"起村莊",city:"升級城市",dev:"買發展卡"}[build];
+  var verb={road:"修道路",settlement:"起村莊",city:"升級城市",dev:"買發展卡",ship:"建造船隻"}[build];
   if(S.over){toast("呢局已經完咗，撳「再嚟一局」開新局");return;}
   if(S.phase==="setup"){
-    toast(build==="settlement"
-      ? "開局放村莊唔使俾資源：點選棋盤上閃爍嘅交叉點就得"
-      : "開局階段先放村莊同道路，之後先可以建設");
+    if(S.current!==myIndex){
+      toast("等"+S.players[S.current].name+"放緊開局建築，之後先輪到你");return;
+    }
+    toast(S.setupStep==="road"
+      ? "開局放道路唔使俾資源：點選建築旁邊閃爍嘅邊，再撳「確認」"
+      : "開局放建築唔使俾資源：點選棋盤上閃爍嘅交叉點，再撳「確認」");
     return;
   }
   if(S.current!==myIndex){toast("未輪到你，等 "+S.players[S.current].name+" 行動完先");return;}
   if(S.phase==="roll"){toast("先撳「擲骰」，擲完先可以"+verb);return;}
   if(S.phase==="discard"){toast("棄完牌先可以繼續");return;}
+  if(S.phase==="gold"){toast("揀完金礦資源先可以"+verb);return;}
   if(S.phase==="robber"){toast("移動完強盜先可以建設");return;}
   if(S.phase!=="action")return;
   if(build!=="dev"&&localBuildMode===build){localBuildMode=null;pendingPlacement=null;render();return;}
+  if(build==="dev"&&isCK()){
+    toast("城市與騎士冇發展卡：城市升級後，事件骰城門會派進度卡");
+    return;
+  }
   var cost=COSTS[build];
   if(!canAfford(me,cost)){
     toast(verb+"仲差："+missingText(me,cost)+"（成本："+costLabel(cost)+"）");
@@ -3883,6 +5253,13 @@ function humanBuildClick(build){
       return;
     }
   }
+  if(build==="ship"){
+    if(shipCount(me)>=15){toast("你已經有 15 隻船（上限）");return;}
+    if(!validShips(myIndex).length){
+      toast("暫時冇位置起船：船要沿海邊／海域邊，連住自己海岸建築或船隻；海盜鄰近海域唔起得");
+      return;
+    }
+  }
   if(build==="road"){
     if(roadCount(me)>=15){toast("你已經有 15 條道路（上限）");return;}
     if(!validRoads(myIndex,null).length){
@@ -3898,6 +5275,7 @@ function humanBuildClick(build){
   render();
 }
 function applyBuyDev(pid){
+  if(isCK())return;
   var p=S.players[pid];
   if(S.phase!=="action"||S.current!==pid||!canAfford(p,COSTS.dev)||!S.deck.length)return;
   pay(p,COSTS.dev);
@@ -3911,14 +5289,30 @@ function applyBuyDev(pid){
   render();checkWin(pid);
 }
 function humanPlaceVertex(vid){
-  if(localBuildMode!=="settlement"&&localBuildMode!=="city")return;
-  var build=localBuildMode;localBuildMode=null;
-  dispatchAction({type:"placeVertex",vid:vid,build:build});
+  var modes=["settlement","city","knight","wall","activateKnight","promoteKnight","chaseKnight","moveKnightFrom","moveKnightTo"];
+  if(modes.indexOf(localBuildMode)<0)return;
+  var build=localBuildMode;
+  if(build==="moveKnightFrom"){
+    window.__moveKnightFrom=vid;
+    localBuildMode="moveKnightTo";pendingPlacement=null;render();
+    toast("揀騎士移動目的地（沿自己道路）");
+    return;
+  }
+  localBuildMode=null;
+  if(build==="moveKnightTo"){
+    dispatchAction({type:"placeVertex",vid:vid,build:build,from:window.__moveKnightFrom});
+  }else dispatchAction({type:"placeVertex",vid:vid,build:build});
   if(mode==="guest")render();
 }
 function applyPlaceVertex(pid,a){
   var p=S.players[pid];
   if(S.phase!=="action"||S.current!==pid)return;
+  if(a.build==="knight"){applyRecruitKnight(pid,a.vid);return;}
+  if(a.build==="wall"){applyBuyWall(pid,a.vid);return;}
+  if(a.build==="activateKnight"){applyActivateKnight(pid,a.vid);return;}
+  if(a.build==="promoteKnight"){applyPromoteKnight(pid,a.vid,false);return;}
+  if(a.build==="chaseKnight"){applyKnightChase(pid,a.vid);return;}
+  if(a.build==="moveKnightTo"){applyKnightMove(pid,a.from,a.vid);return;}
   if(a.build==="settlement"){
     if(!canAfford(p,COSTS.settlement)){
       notify(pid,"起村莊仲差："+missingText(p,COSTS.settlement));return;
@@ -3941,15 +5335,42 @@ function applyPlaceVertex(pid,a){
   }
 }
 function humanPlaceEdge(eid){
-  if(localBuildMode!=="road"&&localBuildMode!=="freeRoad")return;
+  if(["road","freeRoad","ship","moveShipFrom","moveShipTo"].indexOf(localBuildMode)<0)return;
   var build=localBuildMode;
-  if(build==="road")localBuildMode=null;
-  dispatchAction({type:"placeEdge",eid:eid,build:build});
+  if(build==="moveShipFrom"){
+    window.__moveShipFrom=eid;
+    localBuildMode="moveShipTo";pendingPlacement=null;render();
+    toast("揀船隻新位置（合法航線邊）");
+    return;
+  }
+  if(build!=="freeRoad")localBuildMode=null;
+  dispatchAction({type:"placeEdge",eid:eid,build:build,from:window.__moveShipFrom});
   if(mode==="guest")render();
 }
 function applyPlaceEdge(pid,a){
-  var p=S.players[pid];
+  var p=S.players[pid];ensurePlayerExpansion(p);
   if(S.current!==pid||(S.phase!=="action"&&S.phase!=="roll"))return;
+  if(a.build==="ship"){
+    if(S.phase!=="action")return;
+    if(!canAfford(p,COSTS.ship)){notify(pid,"建造船隻仲差："+missingText(p,COSTS.ship));return;}
+    if(validShips(pid).indexOf(a.eid)<0){
+      notify(pid,"呢度起唔到船：船要沿海邊／海域邊，連住自己海岸建築或船隻");return;
+    }
+    pay(p,COSTS.ship);placeShip(pid,a.eid);render();checkWin(pid);return;
+  }
+  if(a.build==="moveShipTo"){
+    if(S.phase!=="action")return;
+    if(movableShips(pid).indexOf(a.from)<0){notify(pid,"呢隻船唔移動得：要係開放航線末端、唔係今回合建造、唔鄰近海盜");return;}
+    if(validShips(pid,a.from).indexOf(a.eid)<0||a.eid===a.from){
+      notify(pid,"船只可移到合法航線位置");return;
+    }
+    delete p.ships[a.from];delete p.shipBuiltTurn[a.from];
+    p.ships[a.eid]=true;p.shipBuiltTurn[a.eid]=S.turnSeq-1;
+    S.shipMovedTurn=S.turnSeq*10+pid;
+    revealAroundEdge(pid,a.eid);recomputeBonuses();
+    addLog(p.name+" 移動一隻開放航線末端嘅船。");
+    render();checkWin(pid);return;
+  }
   if(validRoads(pid,null).indexOf(a.eid)<0){
     notify(pid,"呢度修唔到道路：道路要連住自己嘅村莊／城市或者現有道路");return;
   }
@@ -4001,8 +5422,8 @@ function applyPlayDev(pid,a){
     notify(pid,"啱啱買嘅發展卡要下回合先打得");return;
   }
   var picks=a.picks||[];
-  if(a.card==="plenty"&&(picks.length!==2||!picks.every(function(k){return RES[k];})))return;
-  if(a.card==="monopoly"&&(picks.length!==1||!RES[picks[0]]))return;
+  if(a.card==="plenty"&&(picks.length!==2||!picks.every(function(k){return BASE_RES_KEYS.indexOf(k)>=0;})))return;
+  if(a.card==="monopoly"&&(picks.length!==1||BASE_RES_KEYS.indexOf(picks[0])<0))return;
   p.dev.splice(idx,1);S.devPlayed=true;
   if(p.stats)p.stats.devPlayed++;
   if(a.card==="knight"){
@@ -4028,26 +5449,41 @@ function applyPlayDev(pid,a){
   }
 }
 function humanRobberTile(tileId){
-  if(tileId===S.robber){toast("強盜要移到另一塊地形");return;}
+  var kind=S.robberKind||"robber";
+  if(kind==="pirate"&&tileId===S.pirate){toast("海盜要移到另一格海域");return;}
+  if(kind==="robber"&&tileId===S.robber){toast("強盜要移到另一塊地形");return;}
   dispatchAction({type:"robberTile",tileId:tileId});
 }
 function applyRobberTile(pid,tileId){
   if(S.phase!=="robber"||S.current!==pid||S.pendingSteal)return;
-  if(tileId===S.robber||!S.board.tiles[tileId])return;
-  var targets=robberTargets(pid,tileId);
+  var t=S.board.tiles[tileId];if(!t)return;
+  var kind=S.robberKind||"robber";
+  if(kind==="pirate"){
+    if(!isSeaMode()||t.type!=="sea"||tileId===S.pirate)return;
+  }else if(t.type==="sea"||tileId===S.robber)return;
+  var targets=robberTargets(pid,tileId,kind);
+  if(S.bishopSteal){
+    S.bishopSteal=false;
+    finishRobber(pid,tileId,null,kind);
+    targets.forEach(function(target){
+      var k=stealFrom(pid,target);
+      if(k)addLog(S.players[pid].name+" 主教效果：向 "+S.players[target].name+" 抽走 1 張牌。");
+    });
+    S.phase=S.robberReturn||"action";render();return;
+  }
   if(targets.length>1){
-    S.pendingSteal={tileId:tileId,targets:targets};S.stealSeq++;
+    S.pendingSteal={tileId:tileId,targets:targets,kind:kind};S.stealSeq++;
     render();
   }else{
-    finishRobber(pid,tileId,targets.length?targets[0]:null);
+    finishRobber(pid,tileId,targets.length?targets[0]:null,kind);
     S.phase=S.robberReturn||"action";render();
   }
 }
 function applyStealTarget(pid,target){
   if(S.phase!=="robber"||S.current!==pid||!S.pendingSteal)return;
   if(S.pendingSteal.targets.indexOf(target)<0)return;
-  var tileId=S.pendingSteal.tileId;S.pendingSteal=null;
-  finishRobber(pid,tileId,target);
+  var tileId=S.pendingSteal.tileId,kind=S.pendingSteal.kind;S.pendingSteal=null;
+  finishRobber(pid,tileId,target,kind);
   S.phase=S.robberReturn||"action";render();
 }
 function applyDiscard(pid,sel){
@@ -4064,14 +5500,21 @@ function applyDiscard(pid,sel){
   S.pendingDiscards.splice(idx,1);
   addLog(p.name+" 棄掉 "+need+" 張資源。");
   if(!S.pendingDiscards.length){
-    S.phase="robber";S.robberReturn="action";render();
-    if(!cur().human)aiRobberThenAct(S.current);
-    else notify(S.current,"點選一塊地形移動強盜");
+    if(isCK()&&!S.barbarianAttacked){
+      S.phase="action";render();
+      if(!cur().human)aiActPhase(S.current);
+    }else{
+      S.phase="robber";S.robberReturn="action";S.robberKind="robber";render();
+      if(!cur().human)aiRobberThenAct(S.current);
+      else notify(S.current,isSeaMode()?"揀移動強盜定海盜":"點選一塊地形移動強盜");
+    }
   }else render();
 }
 function applyBankTrade(pid,a){
   var p=S.players[pid];
-  if(S.phase!=="action"||S.current!==pid||!RES[a.give]||!RES[a.get]||a.give===a.get)return;
+  var allowed=isCK()?RES_KEYS:BASE_RES_KEYS;
+  if(S.phase!=="action"||S.current!==pid||allowed.indexOf(a.give)<0||
+     allowed.indexOf(a.get)<0||a.give===a.get)return;
   var rate=bankRate(pid,a.give);
   if(p.res[a.give]<rate){
     notify(pid,"銀行兌換要 "+rate+" 張"+RES[a.give].name+"換 1 張"+RES[a.get].name+
@@ -4124,6 +5567,7 @@ function cancelPendingTrade(reason){
 function applyTradeOffer(pid,a){
   var p=S.players[pid],target=a.target;
   if(S.phase!=="action"||S.current!==pid)return;
+  if(S.isPairedTurn){notify(pid,"配對回合只可向銀行交易，唔可以同玩家交易");return;}
   var give=cleanBundle(a.give),get=cleanBundle(a.get);
   if(!give||!get){notify(pid,"交易要揀付出同換取嘅資源");return;}
   var overlap=RES_KEYS.some(function(k){return give[k]&&get[k];});
@@ -4152,7 +5596,8 @@ function applyTradeOffer(pid,a){
   var tr=createPendingTrade(pid,target,give,get,false);
   if(target===-1&&p.human){
     /* 真人向全場開價：AI 可以即時接受 */
-    var ais=[0,1,2,3].filter(function(i){return i!==pid&&!S.players[i].human;});
+    var ais=S.players.map(function(_,i){return i;})
+      .filter(function(i){return i!==pid&&!S.players[i].human;});
     shuffle(ais);
     for(var i=0;i<ais.length;i++){
       if(aiTradeAccept(ais[i],give,get)){executeTrade(tr,ais[i]);return;}
@@ -4170,7 +5615,7 @@ function maybeAICounter(aiPid,humanPid,origGive,origGet){
   var ai=S.players[aiPid];
   if(!hasBundle(ai,origGet))return;
   /* AI 還價：照俾原本想換嘅嘢，但要求對方俾佢最缺嘅資源（或加多一張） */
-  var need=RES_KEYS.filter(function(k){return !origGet[k];})
+  var need=(isCK()?RES_KEYS:BASE_RES_KEYS).filter(function(k){return !origGet[k];})
     .sort(function(a,b){return ai.res[a]-ai.res[b];})[0];
   var ask={};
   if(need&&ai.res[need]===0)ask[need]=1;
@@ -4253,7 +5698,8 @@ function applyQuickMsg(pid,a){
       notify(i,"💬 "+p.name+"："+QUICK_MSGS[idx]);
   });
   if(p.human&&Math.random()<0.35){
-    var ais=[0,1,2,3].filter(function(i){return i!==pid&&!S.players[i].human;});
+    var ais=S.players.map(function(_,i){return i;})
+      .filter(function(i){return i!==pid&&!S.players[i].human;});
     if(ais.length){
       var replies=["諗下先 🤔","太貴喇","可以傾下","我都差資源呀"];
       addLog("💬 "+S.players[ais[0]].name+"："+replies[Math.floor(Math.random()*replies.length)]);
@@ -4268,8 +5714,8 @@ function openDiscard(){
   activePrompt="discard";
   function draw(){
     var chosen=RES_KEYS.reduce(function(s,k){return s+sel[k];},0);
-    var html="<h2>擲到 7：棄掉 "+need+" 張資源</h2><p>你有 "+totalRes(p)+" 張手牌，點選要棄掉嘅資源（已揀 "+chosen+" / "+need+"）。逾時系統會自動棄牌。</p><div class='pickrow'>";
-    RES_KEYS.forEach(function(k){
+    var html="<h2>擲到 7：棄掉 "+need+" 張牌</h2><p>你有 "+totalRes(p)+" 張手牌（安全上限 "+handLimit(p)+"），點選要棄掉嘅牌（已揀 "+chosen+" / "+need+"）。逾時系統會自動棄牌。</p><div class='pickrow'>";
+    (isCK()?RES_KEYS:BASE_RES_KEYS).forEach(function(k){
       html+="<button class='pick"+(sel[k]?" sel":"")+"' data-k='"+k+"' style='background:"+RES_TINT[k]+"' "+(p.res[k]===0?"disabled":"")+"><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+RES[k].name+"<span class='n'>有 "+p.res[k]+" · 棄 "+sel[k]+"</span></button>";
     });
     html+="</div><div class='btns'><button class='btn-alt' id='discReset'>重揀</button>"+
@@ -4292,7 +5738,7 @@ function openDiscard(){
 }
 function openResourcePicker(title,cb){
   var html="<h2>"+title+"</h2><div class='pickrow'>";
-  RES_KEYS.forEach(function(k){
+  BASE_RES_KEYS.forEach(function(k){
     html+="<button class='pick' data-k='"+k+"' style='background:"+RES_TINT[k]+"'><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+RES[k].name+"<span class='n'>你有 "+S.players[myIndex].res[k]+"</span></button>";
   });
   html+="</div>";
@@ -4352,7 +5798,7 @@ function openTrade(preset){
   var give=Object.assign({},preset.give||{}),get=Object.assign({},preset.get||{});
   var target=isCounter?preset.target:-1;
   function stepperRows(bundle,attr){
-    return RES_KEYS.map(function(k){
+    return (isCK()?RES_KEYS:BASE_RES_KEYS).map(function(k){
       var n=bundle[k]||0;
       var max=attr==="give"?p.res[k]:9;
       return "<div class='traderow'><span class='tname'><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+
@@ -4365,7 +5811,7 @@ function openTrade(preset){
   function draw(){
     var giveTotal=bundleTotal(give),getTotal=bundleTotal(get);
     var overlap=RES_KEYS.some(function(k){return give[k]&&get[k];});
-    var canOffer=giveTotal>0&&getTotal>0&&!overlap&&hasBundle(p,give);
+    var canOffer=!S.isPairedTurn&&giveTotal>0&&getTotal>0&&!overlap&&hasBundle(p,give);
     var giveKeys=RES_KEYS.filter(function(k){return give[k]>0;});
     var getKeys=RES_KEYS.filter(function(k){return get[k]>0;});
     var canBank=!isCounter&&giveKeys.length===1&&getTotal===1&&getKeys.length===1&&
@@ -4396,7 +5842,8 @@ function openTrade(preset){
       targets+
       "<p style='font-size:13px;color:inherit;opacity:.75'>"+portNote+
       (overlap?"<br><b style='color:#c0392b'>同一種資源唔可以同時付出又換取。</b>":"")+
-      (!isCounter?"<br>銀行兌換：付出啱啱兌換率咁多張同一資源，換 1 張其他資源。":"")+"</p>"+
+      (!isCounter?"<br>銀行兌換：付出啱啱兌換率咁多張同一資源，換 1 張其他資源。":"")+
+      (S.isPairedTurn?"<br><b>配對回合：只可向銀行／港口交易。</b>":"")+"</p>"+
       (isCounter?"":quickMsgRowHTML(target))+
       "<div class='btns'><button class='btn-alt' id='trCancel'>取消</button>"+
       (isCounter?"":"<button class='btn-alt' id='trBank' "+(canBank?"":"disabled style='opacity:.45'")+">銀行兌換</button>")+
@@ -4571,9 +6018,32 @@ function validSpots(){
     return {verts:[],edges:validRoads(myIndex,S.setupVertex)};
   }
   if(S.current===myIndex&&S.phase==="action"){
+    var me=S.players[myIndex];
     if(localBuildMode==="settlement")return {verts:validSettlements(myIndex,false),edges:[]};
-    if(localBuildMode==="city")return {verts:Object.keys(S.players[myIndex].buildings).filter(function(v){return S.players[myIndex].buildings[v]===1;}).map(Number),edges:[]};
+    if(localBuildMode==="city")return {verts:Object.keys(me.buildings).filter(function(v){return me.buildings[v]===1;}).map(Number),edges:[]};
     if(localBuildMode==="road"||localBuildMode==="freeRoad")return {verts:[],edges:validRoads(myIndex,null)};
+    if(localBuildMode==="ship")return {verts:[],edges:validShips(myIndex)};
+    if(localBuildMode==="moveShipFrom")return {verts:[],edges:movableShips(myIndex)};
+    if(localBuildMode==="moveShipTo")return {verts:[],edges:validShips(myIndex,window.__moveShipFrom).filter(function(e){return e!==window.__moveShipFrom;})};
+    if(localBuildMode==="knight")return {verts:validKnightSpots(myIndex),edges:[]};
+    if(localBuildMode==="wall")return {verts:Object.keys(me.buildings).map(Number).filter(function(v){return me.buildings[v]===2&&!me.walls[v];}),edges:[]};
+    if(localBuildMode==="activateKnight")return {verts:(me.knightsList||[]).filter(function(k){return !k.active;}).map(function(k){return k.vid;}),edges:[]};
+    if(localBuildMode==="promoteKnight")return {verts:(me.knightsList||[]).filter(function(k){return k.strength<3;}).map(function(k){return k.vid;}),edges:[]};
+    if(localBuildMode==="chaseKnight")return {verts:(me.knightsList||[]).filter(function(k){
+      return k.active&&S.board.verts[k.vid].hexes.indexOf(S.robber)>=0;
+    }).map(function(k){return k.vid;}),edges:[]};
+    if(localBuildMode==="moveKnightFrom")return {verts:(me.knightsList||[]).filter(function(k){
+      return k.active&&k.activatedTurn!==S.turnSeq;
+    }).map(function(k){return k.vid;}),edges:[]};
+    if(localBuildMode==="moveKnightTo"){
+      var from=window.__moveKnightFrom,found=knightAt(from);
+      if(!found)return {verts:[],edges:[]};
+      return {verts:knightReachable(myIndex,from).filter(function(v){
+        if(vertexOccupied(v))return false;
+        var t=knightAt(v);
+        return !t||(t.pid!==myIndex&&t.knight.strength<found.knight.strength);
+      }),edges:[]};
+    }
   }
   if(S.current===myIndex&&S.phase==="roll"&&localBuildMode==="freeRoad")
     return {verts:[],edges:validRoads(myIndex,null)};
@@ -4583,9 +6053,20 @@ var suppressClickUntil=0;
 function placementLabel(kind){
   if(kind==="setupVertex")return "喺呢度放村莊？";
   if(kind==="setupRoad")return "喺呢度放道路？";
-  if(kind==="robber")return "將強盜移到呢塊地形？";
-  if(kind==="edge")return localBuildMode==="freeRoad"?"喺呢度修免費道路？":"喺呢度修道路？";
-  if(kind==="vertex")return localBuildMode==="city"?"將呢座村莊升級做城市？":"喺呢度起村莊？";
+  if(kind==="robber")return (S.robberKind==="pirate"?"將海盜移到呢格海域？":"將強盜移到呢塊地形？");
+  if(kind==="edge"){
+    if(localBuildMode==="freeRoad")return "喺呢度修免費道路？";
+    if(localBuildMode==="ship")return "喺呢度建造船隻？";
+    if(localBuildMode==="moveShipFrom")return "移動呢隻船？";
+    if(localBuildMode==="moveShipTo")return "將船移到呢度？";
+    return "喺呢度修道路？";
+  }
+  if(kind==="vertex"){
+    return {city:"將呢座村莊升級做城市？",knight:"喺呢度招募騎士？",wall:"喺呢座城市起城牆？",
+      activateKnight:"啟動呢名騎士（1 小麥）？",promoteKnight:"晉升呢名騎士？",
+      chaseKnight:"派呢名騎士驅趕強盜？",moveKnightFrom:"移動呢名騎士？",
+      moveKnightTo:"騎士移到呢度？"}[localBuildMode]||"喺呢度起村莊？";
+  }
   return "確認放置？";
 }
 function requestPlacement(kind,id){
@@ -4783,19 +6264,19 @@ function initBoardGestures(){
   document.getElementById("zoomInBtn").onclick=function(){setBoardZoom(boardView.k*1.3,boardCenter());};
   document.getElementById("zoomOutBtn").onclick=function(){setBoardZoom(boardView.k/1.3,boardCenter());};
   document.getElementById("zoomResetBtn").onclick=function(){
-    boardView={k:1,x:0,y:0};applyBoardView();toast("棋盤已還原（雙指捏合或雙擊可以放大）");
+    boardView={k:1,x:0,y:0};applyBoardView();toast("棋盤已回中，還原原大小（雙指捏合或雙擊可以放大）");
   };
 }
 /* ---- v14 經典／節日地形裝飾（紙藝用返 tileDecor） ---- */
-var CLASSIC_FILL={wood:"#3e8e4f",brick:"#c96a3b",sheep:"#9cc24a",wheat:"#e3b93e",ore:"#8a9ba8",desert:"#ecd28f"};
-var FEST_FILL={wood:"#8fceaa",brick:"#e8a87c",sheep:"#c2dc97",wheat:"#eec95e",ore:"#a9c2dd",desert:"#ecd9a8"};
-var CNY_FILL={wood:"#5d9c59",brick:"#d98a5f",sheep:"#b7d18a",wheat:"#f0c75e",ore:"#9db4c6",desert:"#f3ddab"};
-var CYBER_FILL={wood:"#0e4d3a",brick:"#5b2333",sheep:"#2e5d33",wheat:"#6b5316",ore:"#2c3e5d",desert:"#4a3a52"};
-var CYBER_EDGE={wood:"#34d399",brick:"#fb7185",sheep:"#a3e635",wheat:"#fbbf24",ore:"#38bdf8",desert:"#c084fc"};
+var CLASSIC_FILL={wood:"#3e8e4f",brick:"#c96a3b",sheep:"#9cc24a",wheat:"#e3b93e",ore:"#8a9ba8",desert:"#ecd28f",sea:"#2a9db8",gold:"#f2c14e"};
+var FEST_FILL={wood:"#8fceaa",brick:"#e8a87c",sheep:"#c2dc97",wheat:"#eec95e",ore:"#a9c2dd",desert:"#ecd9a8",sea:"#b9d9e2",gold:"#f7d774"};
+var CNY_FILL={wood:"#5d9c59",brick:"#d98a5f",sheep:"#b7d18a",wheat:"#f0c75e",ore:"#9db4c6",desert:"#f3ddab",sea:"#7fc4c9",gold:"#f2c14e"};
+var CYBER_FILL={wood:"#0e4d3a",brick:"#5b2333",sheep:"#2e5d33",wheat:"#6b5316",ore:"#2c3e5d",desert:"#4a3a52",sea:"#0a2a44",gold:"#6b5316"};
+var CYBER_EDGE={wood:"#34d399",brick:"#fb7185",sheep:"#a3e635",wheat:"#fbbf24",ore:"#38bdf8",desert:"#c084fc",sea:"#22d3ee",gold:"#facc15"};
 /* 復活節粉彩地形：春色但每種色相分明，唔會同白邊／深框建築撞色 */
-var EASTER_FILL={wood:"#79c98d",brick:"#f0a184",sheep:"#c4e79b",wheat:"#f6d978",ore:"#b7c8e8",desert:"#fdeec4"};
+var EASTER_FILL={wood:"#79c98d",brick:"#f0a184",sheep:"#c4e79b",wheat:"#f6d978",ore:"#b7c8e8",desert:"#fdeec4",sea:"#a5dfeb",gold:"#ffe08a"};
 /* 玩家粉彩色（屋頂／道路描邊用）：同鮮明玩家色一一對應，屋身同路芯保留鮮明色＋深框保對比 */
-var PLAYER_PASTEL=["#ffb3c6","#a9d6ff","#ffd0a0","#dcc2ff"];
+var PLAYER_PASTEL=["#ffb3c6","#a9d6ff","#ffd0a0","#dcc2ff","#b8e6c9","#e6c9a8"];
 function playerPastel(pi){return PLAYER_PASTEL[pi]||"#ffd6e8";}
 function classicDecor(t){
   var x=t.x,y=t.y-12;
@@ -5135,6 +6616,38 @@ function easterDecor(t){
     easterButterfly(x-29,y-21,0.72,"#f9c784");
 }
 function tileDecorTheme(t){
+  if(t.hidden){
+    return "<circle cx='"+t.x+"' cy='"+(t.y-12)+"' r='21' fill='rgba(38,50,56,.55)'/>"+
+      "<text x='"+t.x+"' y='"+(t.y-3)+"' text-anchor='middle' font-size='28' font-weight='900' fill='#fffaf0' font-family='Noto Sans TC,sans-serif'>？</text>"+
+      "<text x='"+t.x+"' y='"+(t.y+15)+"' text-anchor='middle' font-size='11' font-weight='900' fill='#fffaf0' font-family='Noto Sans TC,sans-serif'>未知外島</text>";
+  }
+  if(t.type==="sea"){
+    var wave="<path d='M"+(t.x-28)+" "+(t.y-8)+" q7-8 14 0 q7 8 14 0 q7-8 14 0' fill='none' stroke='rgba(255,250,240,.75)' stroke-width='3' stroke-linecap='round'/>"+
+      "<path d='M"+(t.x-22)+" "+(t.y+7)+" q7-8 14 0 q7 8 14 0' fill='none' stroke='rgba(255,250,240,.5)' stroke-width='3' stroke-linecap='round'/>";
+    if(t.mission==="fish")
+      wave+="<path d='M"+(t.x-16)+" "+(t.y-24)+" Q"+t.x+" "+(t.y-36)+" "+(t.x+17)+" "+(t.y-24)+" Q"+t.x+" "+(t.y-13)+" "+(t.x-16)+" "+(t.y-24)+" Z' fill='#fffaf0' stroke='#2e7d6b' stroke-width='2'/>"+
+        "<path d='M"+(t.x+15)+" "+(t.y-24)+" l11-8 v16 Z' fill='#f2c14e' stroke='#2e7d6b' stroke-width='2'/><circle cx='"+(t.x-7)+"' cy='"+(t.y-26)+"' r='2.2' fill='#263238'/>";
+    return wave;
+  }
+  if(t.type==="gold"){
+    return "<circle cx='"+(t.x-16)+"' cy='"+(t.y-13)+"' r='12' fill='#ffe08a' stroke='#a8741a' stroke-width='2.5'/>"+
+      "<circle cx='"+(t.x+14)+"' cy='"+(t.y-17)+"' r='10' fill='#f2c14e' stroke='#a8741a' stroke-width='2.5'/>"+
+      "<circle cx='"+t.x+"' cy='"+(t.y-5)+"' r='13' fill='#fff3b0' stroke='#a8741a' stroke-width='2.5'/>"+
+      "<text x='"+t.x+"' y='"+(t.y-0.5)+"' text-anchor='middle' font-size='15' font-weight='900' fill='#8a5a12' font-family='Noto Sans TC,sans-serif'>金</text>";
+  }
+  var decor="";
+  if(uiTheme==="classic")decor=classicDecor(t);
+  else if(uiTheme==="festive")decor=festiveDecor(t);
+  else if(uiTheme==="cny")decor=cnyDecor(t);
+  else if(uiTheme==="cyber")decor=cyberDecor(t);
+  else if(uiTheme==="easter")decor=easterDecor(t);
+  else decor=tileDecor(t);
+  if(t.mission==="spice")
+    decor+="<circle cx='"+(t.x+27)+"' cy='"+(t.y-27)+"' r='13' fill='#fffaf0' stroke='#c0392b' stroke-width='2.4'/>"+
+      "<text x='"+(t.x+27)+"' y='"+(t.y-22.5)+"' text-anchor='middle' font-size='13' font-weight='900' fill='#c0392b' font-family='Noto Sans TC,sans-serif'>香</text>";
+  return decor;
+}
+function tileDecorThemeUnused(t){
   if(uiTheme==="classic")return classicDecor(t);
   if(uiTheme==="festive")return festiveDecor(t);
   if(uiTheme==="cny")return cnyDecor(t);
@@ -5239,7 +6752,7 @@ function renderBoard(){
   var anim=computeBoardAnim();
   var minX=1e9,minY=1e9,maxX=-1e9,maxY=-1e9;
   b.verts.forEach(function(v){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);});
-  var pad=56;
+  var pad=S.players.length>4||isSeaMode()?36:42;
   boardVB={x:minX-pad,y:minY-pad,w:maxX-minX+pad*2,h:maxY-minY+pad*2};
   var svg="<svg viewBox='"+boardVB.x+" "+boardVB.y+" "+boardVB.w+" "+boardVB.h+"' preserveAspectRatio='xMidYMid meet' role='img' aria-label='六角形島嶼棋盤'>";
   svg+="<g id='boardViewport' transform='translate("+boardView.x+" "+boardView.y+") scale("+boardView.k+")'>";
@@ -5269,12 +6782,12 @@ function renderBoard(){
     /* 島嶼紙疊底座：深投影→深沙紙→沙紙→奶油剪紙邊→白紙邊，逐層疊高 */
     [[15,"rgba(46,90,96,.38)",8],[11,"#c8a869",7],[7.5,"#e3c88f",6.2],[4,"#f3e2b8",5.4],[1.8,"#fff6e0",4.2]].forEach(function(layer){
       svg+="<g transform='translate(0 "+layer[0]+")'>";
-      b.tiles.forEach(function(t){
+      b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
         svg+="<polygon points='"+hexPoints(t,b.size+layer[2])+"' fill='"+layer[1]+"'/>";
       });
       svg+="</g>";
     });
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+3.4)+"' fill='#fffaf0' stroke='rgba(180,140,80,.5)' stroke-width='1.5'/>";
     });
   }else if(isEaster){
@@ -5289,10 +6802,10 @@ function renderBoard(){
       easterRainbow(maxX+pad-34,maxY+pad-8,0.85)+
       easterButterfly(maxX+pad-30,minY-pad+26,0.95,"#f49ac1")+
       easterButterfly(minX-pad+28,maxY+pad-24,0.9,"#b39ddb")+"</g>";
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+7)+"' fill='#ffd6e8'/>";
     });
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+4.5)+"' fill='#ffffff' stroke='#8fd0b8' stroke-width='2'/>";
     });
   }else if(isFest){
@@ -5302,7 +6815,7 @@ function renderBoard(){
       var sy2=minY-pad+((si*211)%Math.round(maxY-minY+pad*2));
       svg+="<circle cx='"+sx2+"' cy='"+sy2+"' r='"+(1.4+(si%3)*0.7)+"' fill='rgba(255,255,255,.75)' pointer-events='none'/>";
     }
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+5)+"' fill='#fff8ea' stroke='#d9b36a' stroke-width='2'/>";
     });
   }else if(isCny){
@@ -5312,10 +6825,10 @@ function renderBoard(){
       var cy2=minY-pad+((ci*211)%Math.round(maxY-minY+pad*2));
       svg+="<circle cx='"+cx2+"' cy='"+cy2+"' r='"+(1.6+(ci%3)*0.8)+"' fill='"+(ci%3?"rgba(192,39,45,.4)":"rgba(255,246,223,.85)")+"' pointer-events='none'/>";
     }
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+8)+"' fill='#b91c1c'/>";
     });
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+5)+"' fill='#fff3d6' stroke='#d9a441' stroke-width='2'/>";
     });
   }else if(isCyber){
@@ -5326,7 +6839,7 @@ function renderBoard(){
       svg+="<circle cx='"+gx+"' cy='"+gy+"' r='"+(1.2+(gi%3)*0.6)+"' fill='"+(gi%4?"rgba(34,211,238,.5)":"rgba(232,121,249,.55)")+"' pointer-events='none'/>";
       if(gi%3===0)svg+="<path d='M"+gx+" "+gy+" h18 v10' stroke='rgba(34,211,238,.3)' stroke-width='1.4' fill='none' pointer-events='none'/>";
     }
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+6)+"' fill='#0a1830' stroke='rgba(34,211,238,.65)' stroke-width='2'/>";
     });
   }else{
@@ -5336,7 +6849,7 @@ function renderBoard(){
       for(var wx2=minX-pad-52+off2;wx2<maxX+pad+52;wx2+=52)d2+=" a26 14 0 0 1 52 0";
       svg+="<path d='"+d2+"' fill='none' stroke='rgba(255,255,255,.16)' stroke-width='2.6' stroke-linecap='round'/>";
     }
-    b.tiles.forEach(function(t){
+    b.tiles.filter(function(t){return t.type!=="sea";}).forEach(function(t){
       svg+="<polygon points='"+hexPoints(t,b.size+4.5)+"' fill='#e8d8a8'/>";
     });
   }
@@ -5465,11 +6978,14 @@ function renderBoard(){
   // 地形（每格多層紙疊：深紙邊→中層→面紙→高光邊）
   b.tiles.forEach(function(t,ti){
     var isRobber=S.robber===t.id;
-    var robberPick=(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&S.robber!==t.id);
+    var isPirate=S.pirate===t.id;
+    var robberPick=(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&
+      ((S.robberKind==="pirate"&&t.type==="sea"&&S.pirate!==t.id)||
+       (S.robberKind!=="pirate"&&t.type!=="sea"&&S.robber!==t.id)));
     var delay=anim.boardClass==="tilein"?((Math.abs(t.q)+Math.abs(t.r))*70+ti*14)
       :(anim.boardClass==="tileflip"?((ti%5)*55+Math.floor(ti/5)*40):0);
     svg+="<g data-tile='"+t.id+"'"+(anim.boardClass?" class='"+anim.boardClass+"'":"")+
-      (robberPick?" role='button' aria-label='將強盜移到呢塊地形'":"")+
+      (robberPick?" role='button' aria-label='移動"+(S.robberKind==="pirate"?"海盜":"強盜")+"到呢度'":"")+
       " style='cursor:"+(robberPick?"pointer":"default")+
       (delay?";animation-delay:"+delay+"ms":"")+"'>";
     if(isPaper){
@@ -5517,6 +7033,7 @@ function renderBoard(){
       svg+="<polygon points='"+hexPoints(t,b.size-1.5)+"' fill='"+CLASSIC_FILL[t.type]+
         "' stroke='rgba(255,255,255,.55)' stroke-width='1.6'/>";
     }
+    if(t.hidden)svg+="<polygon points='"+hexPoints(t,b.size-1.5)+"' fill='#8fa8b3' stroke='rgba(38,50,56,.5)' stroke-width='1.6'/>";
     svg+=tileDecorTheme(t);
     if(isPaper)
       svg+="<polygon points='"+hexPoints(t,b.size-6.5)+"' fill='none' stroke='rgba(255,246,224,.7)' stroke-width='1.6' stroke-dasharray='4 5' pointer-events='none'/>";
@@ -5528,7 +7045,7 @@ function renderBoard(){
       svg+="<polygon points='"+hexPoints(t,b.size-6.5)+"' fill='none' stroke='rgba(217,164,65,.8)' stroke-width='1.6' stroke-dasharray='3.5 4.5' pointer-events='none'/>";
     else if(isCyber)
       svg+="<polygon points='"+hexPoints(t,b.size-6.5)+"' fill='none' stroke='"+CYBER_EDGE[t.type]+"' stroke-width='1.4' stroke-dasharray='3.5 4.5' opacity='.55' pointer-events='none'/>";
-    if(t.num){
+    if(t.num&&!t.hidden){
       var hot=(t.num===6||t.num===8);
       if(isPaper){
         svg+="<circle cx='"+t.x+"' cy='"+(t.y+26.5)+"' r='15.5' fill='rgba(74,56,38,.32)'/>";
@@ -5566,7 +7083,8 @@ function renderBoard(){
     }else{
       svg+="<text x='"+t.x+"' y='"+(t.y+27)+"' text-anchor='middle' font-size='12' font-weight='700' fill='"+
         (isCyber?"#c084fc":isCny?"#a81f24":isFest?"#2e6b4f":isEaster?"#c24a7d":"#9a7a44")+"' font-family='Noto Sans TC,sans-serif'>"+
-        (isCyber?"禁區":isCny?"福地":isFest?"雪原":isEaster?"花園":"沙漠")+"</text>";
+        (t.hidden?"探索":t.type==="sea"?(t.mission==="fish"?"魚群":"海域"):t.type==="gold"?"金礦":
+          isCyber?"禁區":isCny?"福地":isFest?"雪原":isEaster?"花園":"沙漠")+"</text>";
     }
     if(isRobber){
       var rx=t.x+27,ry=t.y-24;
@@ -5603,7 +7121,20 @@ function renderBoard(){
           "<circle cx='"+rx+"' cy='"+(ry-15.5)+"' r='2.1' fill='#d6336c'/>"+
           easterEgg(rx+12,ry+9,0.55,"#ffffff","#e7548c"):"")+"</g>";
     }
-    if(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&!isRobber)
+    if(isPirate){
+      var px=t.x+24,py=t.y-22;
+      svg+="<g><ellipse cx='"+px+"' cy='"+(py+15)+"' rx='16' ry='4' fill='rgba(38,50,56,.35)'/>"+
+        "<path d='M"+(px-16)+" "+(py+5)+" L"+(px+16)+" "+(py+5)+" L"+(px+9)+" "+(py+14)+" L"+(px-9)+" "+(py+14)+" Z' fill='#263238' stroke='#fffaf0' stroke-width='2' stroke-linejoin='round'/>"+
+        "<path d='M"+px+" "+(py+5)+" V"+(py-17)+"' stroke='#263238' stroke-width='3' stroke-linecap='round'/>"+
+        "<path d='M"+px+" "+(py-17)+" L"+(px+15)+" "+(py-12)+" L"+px+" "+(py-7)+" Z' fill='#263238' stroke='#fffaf0' stroke-width='1.6'/>"+
+        "<circle cx='"+(px+6)+"' cy='"+(py-12)+"' r='2.4' fill='#fffaf0'/>"+
+        "<text x='"+px+"' y='"+(py+12)+"' text-anchor='middle' font-size='10' font-weight='900' fill='#fffaf0' font-family='Noto Sans TC,sans-serif'>盜</text></g>";
+    }
+    if(isCK()&&S.merchantTile===t.id&&S.merchantHolder>=0){
+      svg+="<g><circle cx='"+(t.x-28)+"' cy='"+(t.y-27)+"' r='14' fill='"+playerVivid(S.merchantHolder,S.players[S.merchantHolder])+"' stroke='#fffaf0' stroke-width='2.5'/>"+
+        "<text x='"+(t.x-28)+"' y='"+(t.y-22.5)+"' text-anchor='middle' font-size='13' font-weight='900' fill='#fffaf0' font-family='Noto Sans TC,sans-serif'>商</text></g>";
+    }
+    if(S.phase==="robber"&&S.current===myIndex&&!S.pendingSteal&&robberPick)
       svg+="<polygon class='pulse' points='"+hexPoints(t,b.size-4)+"' fill='rgba(255,250,240,.35)' stroke='#fffaf0' stroke-width='2.5' stroke-dasharray='6 5'/>";
     if(prodFresh&&S.lastProduction&&S.lastProduction.tiles.indexOf(t.id)>=0)
       svg+="<polygon class='prodhl' points='"+hexPoints(t,b.size-3)+"' fill='rgba(255,228,94,.5)' stroke='#d9a441' stroke-width='4' pointer-events='none'/>";
@@ -5655,13 +7186,33 @@ function renderBoard(){
         "<circle cx='"+bb.x+"' cy='"+(bb.y-2.6)+"' r='1.7' fill='"+rcol+"'/></g>";
     });
   });
-  // 可建道路提示
+  // 船隻（航海家／探險）：船身沿航線邊，玩家色帆，唔同道路混淆
+  if(isSeaMode()){
+    S.players.forEach(function(p,pi){
+      ensurePlayerExpansion(p);
+      Object.keys(p.ships).forEach(function(eid){
+        var e=b.edges[eid],a=b.verts[e.a],bb=b.verts[e.b];
+        var mx=(a.x+bb.x)/2,my=(a.y+bb.y)/2;
+        var ang=Math.atan2(bb.y-a.y,bb.x-a.x)*180/Math.PI;
+        var col=playerVivid(pi,p),dark=playerDark(pi);
+        svg+="<g transform='translate("+mx+" "+my+") rotate("+ang+")'>"+
+          "<line x1='-24' y1='0' x2='24' y2='0' stroke='rgba(255,250,240,.75)' stroke-width='4' stroke-dasharray='5 5' stroke-linecap='round'/>"+
+          "<ellipse cx='0' cy='8' rx='19' ry='4' fill='rgba(38,50,56,.3)'/>"+
+          "<path d='M-19 1 L19 1 L11 10 L-11 10 Z' fill='"+col+"' stroke='"+dark+"' stroke-width='2.2' stroke-linejoin='round'/>"+
+          "<path d='M0 1 V-20' stroke='"+dark+"' stroke-width='2.6' stroke-linecap='round'/>"+
+          "<path d='M0 -20 L15 -4 L0 -4 Z' fill='#fffaf0' stroke='"+dark+"' stroke-width='1.7' stroke-linejoin='round'/>"+
+          "<path d='M0 -16 L-11 -4 L0 -4 Z' fill='"+col+"' stroke='"+dark+"' stroke-width='1.5' stroke-linejoin='round'/>"+
+          "<circle cx='0' cy='5' r='3' fill='#fffaf0'/></g>";
+      });
+    });
+  }
+  // 可建道路／船隻提示
   spots.edges.forEach(function(eid){
     var e=b.edges[eid],a=b.verts[e.a],bb=b.verts[e.b];
     svg+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='rgba(74,56,38,.55)' stroke-width='13.6' stroke-linecap='round'/>";
     svg+="<line x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='#fff6e0' stroke-width='12' stroke-linecap='round' opacity='.92'/>";
     svg+="<line class='valid-edge' x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='#d9a441' stroke-width='8.6' stroke-linecap='round' stroke-dasharray='8 8' opacity='.95'/>";
-    svg+="<line data-edge='"+eid+"' role='button' aria-label='可修建道路位置' x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='transparent' stroke-width='34' stroke-linecap='round' style='cursor:pointer'/>";
+    svg+="<line data-edge='"+eid+"' role='button' aria-label='可放置位置' x1='"+a.x+"' y1='"+a.y+"' x2='"+bb.x+"' y2='"+bb.y+"' stroke='transparent' stroke-width='34' stroke-linecap='round' style='cursor:pointer'/>";
   });
   // 建築（紙藝立體摺紙模型；經典平面小屋；節日雪頂掛燈飾）
   S.players.forEach(function(p,pi){
@@ -5720,7 +7271,34 @@ function renderBoard(){
       }
     });
   });
-  // 可建村莊/城市提示
+  // 城牆／大都會／騎士棋子
+  if(isCK()){
+    S.players.forEach(function(p,pi){
+      ensurePlayerExpansion(p);
+      Object.keys(p.walls).forEach(function(vid){
+        var v=b.verts[vid];
+        svg+="<g pointer-events='none'><rect x='"+(v.x-18)+"' y='"+(v.y+8)+"' width='36' height='10' rx='3' fill='#8a8f98' stroke='#fffaf0' stroke-width='2'/>"+
+          "<path d='M"+(v.x-12)+" "+(v.y+8)+" v10 M"+v.x+" "+(v.y+8)+" v10 M"+(v.x+12)+" "+(v.y+8)+" v10' stroke='#fffaf0' stroke-width='1.6'/></g>";
+      });
+      ["science","trade","politics"].forEach(function(track){
+        if(S.metropolis[track]===pi&&S.metropolisCity[track]!==undefined){
+          var v=b.verts[S.metropolisCity[track]];
+          if(v)svg+="<g pointer-events='none'><circle cx='"+(v.x+19)+"' cy='"+(v.y-22)+"' r='13' fill='"+TRACK_INFO[track].color+"' stroke='#fffaf0' stroke-width='2.5'/>"+
+            "<text x='"+(v.x+19)+"' y='"+(v.y-17.5)+"' text-anchor='middle' font-size='12' font-weight='900' fill='#fffaf0' font-family='Noto Sans TC,sans-serif'>都</text></g>";
+        }
+      });
+      (p.knightsList||[]).forEach(function(k){
+        var v=b.verts[k.vid],col=playerVivid(pi,p),dark=playerDark(pi);
+        svg+="<g pointer-events='none'>"+
+          "<ellipse cx='"+v.x+"' cy='"+(v.y+15)+"' rx='15' ry='4' fill='rgba(38,50,56,.35)'/>"+
+          "<circle cx='"+v.x+"' cy='"+v.y+"' r='16' fill='"+(k.active?col:"#e8e2d4")+"' stroke='"+dark+"' stroke-width='2.6'/>"+
+          "<circle cx='"+v.x+"' cy='"+v.y+"' r='11.5' fill='none' stroke='#fffaf0' stroke-width='1.6' stroke-dasharray='3 3'/>"+
+          "<text x='"+v.x+"' y='"+(v.y+1)+"' text-anchor='middle' font-size='13' font-weight='900' fill='"+(k.active?"#fffaf0":dark)+"' font-family='Noto Sans TC,sans-serif'>騎</text>"+
+          "<text x='"+v.x+"' y='"+(v.y+12)+"' text-anchor='middle' font-size='10' font-weight='900' fill='"+(k.active?"#fffaf0":dark)+"' font-family='Noto Sans TC,sans-serif'>"+k.strength+"</text></g>";
+      });
+    });
+  }
+  // 可建村莊/城市／騎士提示
   spots.verts.forEach(function(vid){
     var v=b.verts[vid];
     svg+="<circle class='pulse' cx='"+v.x+"' cy='"+v.y+"' r='11' fill='rgba(233,196,106,.85)' stroke='#fffaf0' stroke-width='2.4' stroke-dasharray='4 3'/>";
@@ -5777,8 +7355,14 @@ function renderBoard(){
     el.addEventListener("click",function(){
       if(Date.now()<suppressClickUntil)return;
       if(S.phase==="robber"&&S.current===myIndex){
-        var tid=Number(el.dataset.tile);
-        if(tid===S.robber){toast("強盜要移到另一塊地形");return;}
+        var tid=Number(el.dataset.tile),tile=S.board.tiles[tid];
+        if(S.robberKind==="pirate"){
+          if(tile.type!=="sea"){toast("海盜要放喺海域");return;}
+          if(tid===S.pirate){toast("海盜要移到另一格海域");return;}
+        }else{
+          if(tile.type==="sea"){toast("強盜要放喺陸地；想封船線就揀移海盜");return;}
+          if(tid===S.robber){toast("強盜要移到另一塊地形");return;}
+        }
         requestPlacement("robber",tid);
       }
     });
@@ -5802,24 +7386,36 @@ function statusText(){
         "隨機抽一位玩家先放村莊同道路，開局後亦由先手先擲骰"];
     if(S.current===myIndex&&awaitingSetup&&setupAwaitKey()===awaitingSetup.key)
       return ["已送出放置","等房主同步…"];
+    var placedMine=Object.keys(me.buildings).length;
+    var buildLabel=isCK()&&placedMine>=1?"城市":"村莊";
+    var startPts=isCK()?3:2;
     if(S.current===myIndex)
       return S.setupStep==="settlement"
-        ? ["輪到你放村莊",canRedrawIsland()?(mode==="guest"?"房主可以撳左上「重畫島嶼」換地圖；點選閃爍交叉點放村莊":"唔啱心水可撳左上「重畫島嶼」換地圖；點選閃爍交叉點，再撳「確認」"):"點選閃爍交叉點，再撳「確認」（海邊港口旁邊有兌換優惠）"]
-        : ["放一條道路","點選村莊旁邊閃爍嘅邊，再撳「確認」（先手："+firstName+"）"];
+        ? ["輪到你放"+buildLabel+"（第 "+(placedMine+1)+" 座／共 2 座）",
+           (canRedrawIsland()?(mode==="guest"?"房主可以撳左上「重畫島嶼」換地圖；":"唔啱心水可撳左上「重畫島嶼」換地圖；"):"")+
+           "點選閃爍交叉點，再撳「確認」· 蛇形次序放，人人放完都係 "+startPts+" 分起步"]
+        : ["放一條道路","點選"+buildLabel+"旁邊閃爍嘅邊，再撳「確認」（先手："+firstName+"）"];
     var sp=S.players[S.current];
     return [sp.name+" 放置緊開局建築…",
       (sp.human&&!sp.online?"對方離線，等佢重新加入，或者房主可安排 AI 接手；":"")+
-      "先手："+firstName+" · 蛇形次序："+setupOrderText(S)];
+      "蛇形次序："+setupOrderText(S)+" · 放完人人 "+startPts+" 分起步"];  
   }
   if(S.phase==="discard"){
     if(S.pendingDiscards.indexOf(myIndex)>=0)
       return ["擲到 7：你要棄牌","手牌超過 7 張，棄掉一半先可以繼續"];
     return ["等待棄牌","等 "+S.pendingDiscards.map(function(i){return S.players[i].name;}).join("、")+" 棄牌"];
   }
+  if(S.phase==="gold"){
+    var goldPid=S.pendingGold&&S.pendingGold.length?S.pendingGold[0].pid:-1;
+    return goldPid===myIndex?["金礦產出","揀 1 張你想要嘅資源"]:
+      ["等待金礦揀資源","等 "+(goldPid>=0?S.players[goldPid].name:"玩家")+" 揀資源"];
+  }
   if(S.phase==="robber"){
     if(S.current===myIndex)
-      return S.pendingSteal?["揀抽牌對象","抽對方 1 張隨機資源"]:["移動強盜","點選一塊地形，再撳「確認」封鎖產出並抽牌"];
-    return [S.players[S.current].name+" 移動緊強盜…",""];
+      return S.pendingSteal?["揀抽牌對象","抽對方 1 張隨機手牌"]:
+        [(S.robberKind==="pirate"?"移動海盜":"移動強盜"),
+         isSeaMode()?"下方可切換強盜／海盜，點選目標再撳「確認」":"點選一塊地形，再撳「確認」封鎖產出並抽牌"];
+    return [S.players[S.current].name+" 移動緊"+(S.robberKind==="pirate"?"海盜":"強盜")+"…",""];
   }
   if(S.current!==myIndex){
     var cp=S.players[S.current];
@@ -5827,23 +7423,198 @@ function statusText(){
   }
   if(localBuildMode==="freeRoad")return ["免費修路（剩 "+S.freeRoads+" 條）","點選閃爍嘅邊，再撳「確認」"];
   if(localBuildMode){
-    var buildName={road:"道路",settlement:"村莊",city:"城市"}[localBuildMode];
+    var buildName={road:"道路",settlement:"村莊",city:"城市",ship:"船隻",moveShipFrom:"要移動嘅船",
+      moveShipTo:"船隻新位置",knight:"騎士",wall:"城牆",activateKnight:"要啟動嘅騎士",
+      promoteKnight:"要晉升嘅騎士",chaseKnight:"驅趕強盜嘅騎士",moveKnightFrom:"要移動嘅騎士",
+      moveKnightTo:"騎士目的地"}[localBuildMode]||"建築";
     var hint={
       road:(canAfford(me,COSTS.settlement)&&!validSettlements(myIndex,false).length)
         ? "村莊要起喺道路末端：先點選閃爍嘅邊修路伸出去，之後就可以起村莊"
-        : "點選閃爍嘅邊（要連住自己嘅建築或道路），再撳一次「道路」取消",
-      settlement:"點選閃爍位置（自己道路末端、唔同其他建築相鄰），再撳一次「村莊」取消",
-      city:"點選自己一座村莊升級做城市，再撳一次「城市」取消"
+        : "點選閃爍嘅邊（要連住自己嘅建築或道路）",
+      settlement:"點選閃爍位置（自己道路／航線末端、唔同其他建築相鄰）",
+      city:"點選自己一座村莊升級做城市",
+      ship:"船沿海邊／海域邊起，連住海岸建築或自己船隻；路同船只經建築接駁",
+      moveShipFrom:"只可移動開放航線末端、唔係今回合建造嘅船",
+      moveShipTo:"點選合法航線邊做新位置",
+      knight:"騎士放喺自己道路連接嘅空交叉點，招募後未啟動",
+      wall:"城牆起喺城市，每幅手牌安全上限 +2",
+      activateKnight:"啟動要 1 小麥，今回合唔可以行動，但可守城",
+      promoteKnight:"晉升要羊毛+礦石；威武騎士要政治 3 級",
+      chaseKnight:"活躍騎士鄰近強盜先可以驅趕，行動後休息",
+      moveKnightFrom:"活躍騎士沿自己道路移動，可驅逐較弱對手騎士",
+      moveKnightTo:"點選目的地，行動後騎士休息"
     }[localBuildMode];
-    return ["揀位置起"+buildName,hint];
+    return ["揀位置："+buildName,hint];
   }
-  if(S.phase==="roll")return ["輪到你","撳「擲骰」開始回合"+(me.dev.some(function(d){return d==="knight";})&&!S.devPlayed?"，或者先打出騎士卡":"")];
+  if(S.phase==="roll")return ["輪到你","撳「擲骰」開始回合"+(isCK()&&me.progress.indexOf("alchemist")>=0?"，或者先打鍊金術士揀骰":(me.dev.some(function(d){return d==="knight";})&&!S.devPlayed?"，或者先打出騎士卡":""))];
   if(S.pendingTrade&&S.pendingTrade.from===myIndex)
     return ["你嘅行動階段",S.pendingTrade.to===-1?"全場交易提議等待回覆":
       "交易提議等待 "+S.players[S.pendingTrade.to].name+" 回覆"];
-  return ["你嘅行動階段","交易、建設、買發展卡，完成後結束回合"];
+  return [S.isPairedTurn?"配對回合：你建設":"你嘅行動階段",S.isPairedTurn?"建設、銀行交易、打發展卡；唔可以同玩家交易":"交易、建設"+(isCK()?"、升級城市、指揮騎士":"、買發展卡")+"，完成後結束回合"];
 }
+/* 撳唔到嗰陣講明而家係咩階段，訊息要同狀態列一致：
+   開局輪到你放村莊嗰陣，唔可以彈「未輪到你行動」。 */
+function phaseBlockToast(what){
+  if(S.over)return "對局已經完咗，撳「再嚟一局」開新局";
+  if(S.phase==="setup")
+    return S.current===myIndex
+      ?"開局放置緊：先點選閃爍交叉點放建築同道路，"+what+"要開局後先用得"
+      :"等"+S.players[S.current].name+"放緊開局建築，之後先輪到你";
+  if(S.current!==myIndex)
+    return "未輪到你，等"+S.players[S.current].name+"行動完先";
+  if(S.phase==="roll")return "先擲骰，之後先可以"+what;
+  if(S.phase==="discard")return "棄完牌先可以"+what;
+  if(S.phase==="gold")return "揀完金礦資源先可以"+what;
+  if(S.phase==="robber")return "移動完"+(S.robberKind==="pirate"?"海盜":"強盜")+"先可以"+what;
+  return null;
+}
+function humanExpansionClick(action){
+  var me=S.players[myIndex];
+  if(action==="robber"||action==="pirate"){
+    dispatchAction({type:"robberKind",kind:action});return;
+  }
+  var blocked=phaseBlockToast("做擴充行動");
+  if(blocked){toast(blocked);return;}
+  if(action==="goldCoin"){
+    if(me.goldCoins<2){toast("金幣補償要儲夠 2 枚先換到 1 張資源");return;}
+    openResourcePicker("用 2 枚金幣換 1 張資源",function(k){
+      closeModal();dispatchAction({type:"goldCoin",key:k});
+    });return;
+  }
+  if(action.indexOf("improve:")===0){
+    dispatchAction({type:"improvement",track:action.slice(8)});return;
+  }
+  var costMap={ship:COSTS.ship,knight:COSTS.knight,wall:COSTS.wall};
+  if(costMap[action]&&!canAfford(me,costMap[action])){
+    toast("仲差："+missingText(me,costMap[action]));return;
+  }
+  if(action==="ship"){humanBuildClick("ship");return;}
+  var spotsMap={
+    moveShipFrom:movableShips(myIndex),knight:validKnightSpots(myIndex),
+    wall:Object.keys(me.buildings).filter(function(v){return me.buildings[v]===2&&!me.walls[v];}),
+    activateKnight:(me.knightsList||[]).filter(function(k){return !k.active;}).map(function(k){return k.vid;}),
+    promoteKnight:(me.knightsList||[]).filter(function(k){return k.strength<3;}).map(function(k){return k.vid;}),
+    chaseKnight:(me.knightsList||[]).filter(function(k){return k.active&&S.board.verts[k.vid].hexes.indexOf(S.robber)>=0;}).map(function(k){return k.vid;}),
+    moveKnightFrom:(me.knightsList||[]).filter(function(k){return k.active&&k.activatedTurn!==S.turnSeq;}).map(function(k){return k.vid;})
+  };
+  if(spotsMap[action]&&!spotsMap[action].length){
+    toast({moveShipFrom:"冇可移動嘅船：要開放航線末端、唔係今回合建造、唔鄰近海盜",
+      knight:"冇位置招募騎士，或者基本騎士已達上限",
+      wall:"冇未起城牆嘅城市，或者城牆已達 3 幅上限",
+      activateKnight:"冇未啟動騎士",promoteKnight:"冇可晉升騎士",
+      chaseKnight:"冇活躍騎士鄰近強盜",moveKnightFrom:"冇可行動嘅活躍騎士（啟動後要等下回合）"}[action]||"暫時做唔到");
+    return;
+  }
+  if(action==="activateKnight"&&me.res.wheat<1){toast("啟動騎士要 1 張小麥");return;}
+  if(action==="promoteKnight"&&!canAfford(me,COSTS.knight)){
+    toast("晉升騎士仲差："+missingText(me,COSTS.knight));return;
+  }
+  localBuildMode=(localBuildMode===action?null:action);
+  pendingPlacement=null;render();
+}
+function renderExpansionPanel(){
+  var panel=document.getElementById("expansionPanel");
+  var bar=document.getElementById("modeBar");
+  var m=modeOf(),me=S.players[myIndex];
+  ensurePlayerExpansion(me);
+  if(bar){
+    if(m==="base"){bar.className="modebar";bar.innerHTML="";}
+    else{
+      bar.className="modebar show";
+      bar.innerHTML="<span>"+GAME_MODES[m].label+" · 先到 "+winScore()+" 分</span><span class='sp'></span>"+
+        "<button id='modeHelpBtn'>模式規則</button>";
+      var hb=document.getElementById("modeHelpBtn");
+      if(hb)hb.onclick=showModeHelp;
+    }
+  }
+  if(!panel)return;
+  if(m==="base"||m==="six"){panel.className="expansion";panel.innerHTML="";return;}
+  panel.className="expansion show";
+  var myAction=S.current===myIndex&&S.phase==="action"&&!S.over;
+  function btn(action,label,small,can){
+    return "<button class='expbtn"+(localBuildMode===action?" active":"")+((myAction&&can)?"":" cant")+
+      "' data-exp='"+action+"'>"+label+"<small>"+small+"</small></button>";
+  }
+  var html="";
+  if(isSeaMode()){
+    html+="<div class='expinfo'>船 "+shipCount(me)+"/15 · 外島獎分 +"+me.islandBonus+
+      (m==="explore"?" · 金幣 "+me.goldCoins+" · 魚群 "+me.fish+" · 香料 "+me.spice:"")+
+      " · "+(S.longestRoadHolder===myIndex?"最長貿易路線 +2":"最長貿易路線 "+longestRoadLen(myIndex)+"/5")+"</div>";
+    html+="<div class='exprow'>"+
+      btn("ship","船隻","木材+羊毛",canAfford(me,COSTS.ship)&&validShips(myIndex).length)+
+      btn("moveShipFrom","移船","每回合 1 隻",movableShips(myIndex).length)+
+      (m==="explore"?btn("goldCoin","金幣換牌","2 金幣 → 1 資源",me.goldCoins>=2):"")+
+      "</div>";
+    if(S.phase==="robber"&&S.current===myIndex){
+      html+="<div class='exprow'>"+
+        "<button class='expbtn"+(S.robberKind!=="pirate"?" active":"")+"' data-exp='robber'>移強盜<small>封陸地產出</small></button>"+
+        "<button class='expbtn"+(S.robberKind==="pirate"?" active":"")+"' data-exp='pirate'>移海盜<small>封船線建造／移動</small></button></div>";
+    }
+  }
+  if(isCK()){
+    /* 商品同基本資源一齊放喺資源行（8 格緊湊顯示），唔再另外佔一行 */
+    html+="<div class='expinfo'>蠻族船 "+S.barbarianStep+"/7 · 城市 "+totalCities()+
+      " · 活躍騎士 全場"+S.players.reduce(function(sum,_,i){return sum+activeKnightStrength(i);},0)+
+      "／你"+activeKnightStrength(myIndex)+" · 手牌上限 "+handLimit(me)+"</div>";
+    html+="<div class='exprow'>"+["science","trade","politics"].map(function(track){
+      var level=me.improvements[track],comm=TRACK_INFO[track].commodity;
+      var label=TRACK_INFO[track].name+" "+level+"/5";
+      var small=level>=5?"已滿級":("升 "+(level+1)+" 級："+RES[comm].name+"×"+improvementCost(me,track)+
+        (level+1===3?" · "+TRACK_INFO[track].ability:"")+(level+1===4?" · 大都會":""));
+      return btn("improve:"+track,label,small,level<5&&me.res[comm]>=improvementCost(me,track));
+    }).join("")+"</div>";
+    html+="<div class='exprow'>"+
+      btn("knight","招募騎士","羊毛+礦石",canAfford(me,COSTS.knight)&&validKnightSpots(myIndex).length)+
+      btn("activateKnight","啟動騎士","小麥×1",me.res.wheat>0&&(me.knightsList||[]).some(function(k){return !k.active;}))+
+      btn("promoteKnight","晉升騎士","羊毛+礦石",canAfford(me,COSTS.knight)&&(me.knightsList||[]).some(function(k){return k.strength<3;}))+
+      btn("moveKnightFrom","移動／驅逐","活躍騎士",(me.knightsList||[]).some(function(k){return k.active&&k.activatedTurn!==S.turnSeq;}))+
+      btn("chaseKnight","驅趕強盜","活躍騎士",(me.knightsList||[]).some(function(k){return k.active&&S.board.verts[k.vid].hexes.indexOf(S.robber)>=0;}))+
+      btn("wall","城牆","磚塊×2",canAfford(me,COSTS.wall)&&Object.keys(me.walls).length<3)+
+      "</div>";
+  }
+  panel.innerHTML=html;
+  panel.querySelectorAll("[data-exp]").forEach(function(b){
+    b.onclick=function(){humanExpansionClick(b.dataset.exp);};
+  });
+}
+function humanPlayProgress(idx){
+  var p=S.players[myIndex],card=p.progress[idx];
+  if(!card)return;
+  if(S.current!==myIndex){toast("未輪到你，等"+S.players[S.current].name+"行動完先");return;}
+  if(card==="alchemist"){
+    if(S.phase!=="roll"){toast("鍊金術士要擲骰前打出");return;}
+    var sums=[2,3,4,5,6,7,8,9,10,11,12];
+    showModal("<h2>鍊金術士：揀生產骰總和</h2><p>紅骰會用第一粒骰，影響進度卡抽牌。</p><div class='pickrow' style='grid-template-columns:repeat(4,1fr)'>"+
+      sums.map(function(sum){return "<button class='pick' data-sum='"+sum+"' style='background:#4a3b78'>"+sum+"</button>";}).join("")+
+      "</div><div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button></div>");
+    document.querySelectorAll("[data-sum]").forEach(function(b){
+      b.onclick=function(){
+        var sum=Number(b.dataset.sum);
+        var d1=Math.max(1,Math.min(6,sum-1)),d2=sum-d1;
+        closeModal();
+        dispatchAction({type:"playProgress",card:card,dice:[d1,d2]});
+      };
+    });
+    return;
+  }
+  if(S.phase!=="action"){toast("進度卡要擲骰後打出");return;}
+  if(p.progress.length>4&&false)return;
+  if(card==="resourceMonopoly"||card==="tradeMonopoly"){
+    var keys=card==="resourceMonopoly"?BASE_RES_KEYS:COMMODITY_KEYS;
+    showModal("<h2>"+PROGRESS_INFO[card].name+"：揀一種牌</h2><div class='pickrow'>"+
+      keys.map(function(k){
+        return "<button class='pick' data-pick='"+k+"' style='background:"+RES_TINT[k]+"'><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+RES[k].name+"</button>";
+      }).join("")+"</div><div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button></div>");
+    document.querySelectorAll("[data-pick]").forEach(function(b){
+      b.onclick=function(){closeModal();dispatchAction({type:"playProgress",card:card,pick:b.dataset.pick});};
+    });
+    return;
+  }
+  dispatchAction({type:"playProgress",card:card});
+}
+
 function render(rolling){
+  ensureStateExpansion(S);
   if(S.current!==myIndex){localBuildMode=null;pendingPlacement=null;}
   if(pendingPlacement&&S.phase==="setup"&&
      ((pendingPlacement.kind==="setupVertex"&&S.setupStep!=="settlement")||
@@ -5875,14 +7646,25 @@ function render(rolling){
     localBuildMode="freeRoad";
   if(localBuildMode==="freeRoad"&&(S.freeRoads<=0||S.current!==myIndex))
     localBuildMode=null;
-  document.getElementById("scores").innerHTML=S.players.map(function(p,i){
-    var badges=(S.longestRoadHolder===i?"路+2":"")+(S.largestArmyHolder===i?(S.longestRoadHolder===i?" 軍+2":"軍+2"):"");
+  var scoresEl=document.getElementById("scores");
+  scoresEl.className="scores"+(S.players.length>4?" six":"");
+  scoresEl.innerHTML=S.players.map(function(p,i){
+    var badges=(S.longestRoadHolder===i?(isSeaMode()?"航線+2":"路+2"):"")+
+      (!isCK()&&S.largestArmyHolder===i?(S.longestRoadHolder===i?" 軍+2":"軍+2"):"")+
+      (p.islandBonus?" 島+"+p.islandBonus:"")+(p.defenderVP?" 守+"+p.defenderVP:"");
     var tag=i===myIndex?"你":(isOnline()?(p.human?(p.online?"在線":"離線"):"AI"):"");
+    /* 開局放置期間分數只係已放建築，未放嘅人自然 0 分；
+       顯示「已放 x/2」講明係放置次序未到，唔係一開波就落後 */
+    var setupMeta=S.phase==="setup"
+      ?"<span>已放 "+Object.keys(p.buildings).length+"/2</span>":"";
     return "<div class='score"+(S.current===i&&!S.over?" turn":"")+"'>"+
       "<div class='nm'><span class='dot' style='background:"+playerVivid(i,p)+"'></span>"+
       "<span class='nmtext'>"+escHTML(p.name)+"</span>"+
       "<span class='pts' style='margin-left:auto'>"+publicScore(p,myIndex)+"★</span></div>"+
-      "<div class='meta'><span>牌"+totalRes(p)+"</span><span>騎"+p.knights+"</span>"+
+      "<div class='meta'>"+(setupMeta||"<span>牌"+totalRes(p)+"</span>")+
+      (S.phase==="setup"?"":isCK()?"<span>騎強"+activeKnightStrength(i)+"</span><span>進度"+(i===myIndex?p.progress.length:"?")+"</span>"
+        :"<span>騎"+p.knights+"</span>")+
+      (S.phase!=="setup"&&isSeaMode()?"<span>船"+shipCount(p)+"</span>":"")+
       (i===myIndex&&vpCount(p)>0&&!S.over?"<span style='color:#7a5fa8'>隱藏+"+vpCount(p)+"</span>":"")+
       (tag?"<span>"+tag+"</span>":"")+
       (i===firstPlayerOf(S)&&!firstDrawActive()&&(S.phase==="setup"||(S.phase==="roll"&&S.turnSeq===0))
@@ -5892,22 +7674,52 @@ function render(rolling){
   var st=statusText();
   document.getElementById("statusMsg").textContent=st[0];
   document.getElementById("statusSub").textContent=st[1];
-  document.getElementById("dice").innerHTML=dieHTML(S.dice[0],rolling)+dieHTML(S.dice[1],rolling);
+  document.getElementById("dice").innerHTML=dieHTML(S.dice[0],rolling)+dieHTML(S.dice[1],rolling)+
+    (isCK()&&S.eventDie?"<div class='eventdie' style='background:"+
+      (S.eventDie==="ship"?"#263238":TRACK_INFO[S.eventDie].color)+"'>"+
+      (S.eventDie==="ship"?"蠻族船":TRACK_INFO[S.eventDie].name+"城門")+"</div>":"");
   renderBoard();
   var me=S.players[myIndex];
-  document.getElementById("resRow").innerHTML=RES_KEYS.map(function(k){
-    return "<div class='res' style='background:"+RES_TINT[k]+"'><span class='ic' style='background:"+RES[k].color+"'>"+resIcon(k)+"</span> "+
+  var resKeys=isCK()?RES_KEYS:BASE_RES_KEYS;
+  var resRowEl=document.getElementById("resRow");
+  resRowEl.className="resrow"+(resKeys.length>5?" many":"");
+  resRowEl.style.gridTemplateColumns="repeat("+resKeys.length+",1fr)";
+  resRowEl.innerHTML=resKeys.map(function(k){
+    return "<div class='res' style='background:"+RES_TINT[k]+"' title='"+RES[k].name+"'><span class='ic' style='background:"+RES[k].color+"'>"+resIcon(k)+"</span> "+
       "<span class='ct'>"+me.res[k]+"</span><div class='lb'>"+RES[k].name+"</div></div>";
   }).join("");
+  /* 面板分頁：擴充模式先有第二頁；開局放置收起成個建設區俾棋盤 */
+  var panelEl=document.getElementById("panel");
+  if(panelEl)panelEl.className="panel"+(S.phase==="setup"?" setup":"");
+  var hasExpTab=isSeaMode()||isCK();
+  if(S.phase==="robber"&&S.current===myIndex&&isSeaMode()){
+    var robberKey=S.gameId+":"+S.turnSeq+":"+S.robber+":"+S.pirate;
+    if(panelTabRobberKey!==robberKey){panelTabRobberKey=robberKey;panelTab="exp";}
+  }
+  if(!hasExpTab)panelTab="build";
+  var tabsEl=document.getElementById("panelTabs");
+  if(tabsEl){
+    tabsEl.className="paneltabs"+(hasExpTab&&S.phase!=="setup"?" show":"");
+    var expLabel=isCK()?"騎士・升級":(modeOf()==="explore"?"船隻・任務":"船隻航線");
+    tabsEl.innerHTML="<button data-ptab='build' class='"+(panelTab==="build"?"sel":"")+"'>建設</button>"+
+      "<button data-ptab='exp' class='"+(panelTab==="exp"?"sel":"")+"'>"+expLabel+"</button>";
+    tabsEl.querySelectorAll("[data-ptab]").forEach(function(b){
+      b.onclick=function(){panelTab=b.dataset.ptab;render();};
+    });
+  }
   var myAction=S.current===myIndex&&S.phase==="action"&&!S.over;
   var defs=[
     ["road","道路",COSTS.road,canAfford(me,COSTS.road)&&validRoads(myIndex,null).length>0],
     ["settlement","村莊",COSTS.settlement,canAfford(me,COSTS.settlement)&&validSettlements(myIndex,false).length>0],
     ["city","城市",COSTS.city,canAfford(me,COSTS.city)&&buildingCount(me,1)>0&&buildingCount(me,2)<4],
-    ["dev","發展卡",COSTS.dev,canAfford(me,COSTS.dev)&&S.deck.length>0]
+    isCK()?["dev","進度卡",{paper:0},false]
+      :["dev","發展卡",COSTS.dev,canAfford(me,COSTS.dev)&&S.deck.length>0]
   ];
+  if(isSeaMode())defs.splice(1,0,["ship","船隻",COSTS.ship,canAfford(me,COSTS.ship)&&validShips(myIndex).length>0]);
   /* 起唔到嗰陣唔好 disabled 到撳唔到：變淡顯示，但撳落去會講明差啲乜 */
-  document.getElementById("buildRow").innerHTML=defs.map(function(d){
+  var buildRowEl=document.getElementById("buildRow");
+  buildRowEl.style.gridTemplateColumns="repeat("+defs.length+",1fr)";
+  buildRowEl.innerHTML=defs.map(function(d){
     return "<button class='act"+(localBuildMode===d[0]?" active":"")+((myAction&&d[3])?"":" cant")+
       "' data-build='"+d[0]+"' aria-label='"+d[1]+"，成本："+costLabel(d[2])+
       (d[0]==="dev"?"，牌組剩 "+S.deck.length+" 張":"")+"'>"+d[1]+"<small>"+costText(d[2])+
@@ -5917,7 +7729,28 @@ function render(rolling){
     b.onclick=function(){humanBuildClick(b.dataset.build);};
   });
   var devEl=document.getElementById("devHand");
-  if(me.dev.length){
+  if(isCK()){
+    if(me.progress.length){
+      devEl.style.display="flex";
+      devEl.innerHTML="<span class='lbl'>進度卡 "+me.progress.length+"/4</span>"+me.progress.map(function(card,i){
+        var usable=S.current===myIndex&&!S.over&&
+          (card==="alchemist"?S.phase==="roll":S.phase==="action");
+        return "<button class='devcard' data-progress='"+i+"' title='"+PROGRESS_INFO[card].desc+
+          "' aria-label='進度卡"+PROGRESS_INFO[card].name+"："+PROGRESS_INFO[card].desc+"' "+
+          (usable?"":"disabled")+">"+PROGRESS_INFO[card].name+"</button>"+
+          (me.progress.length>4&&S.current===myIndex?
+            "<button class='devcard' data-progress-discard='"+i+"' aria-label='交回"+PROGRESS_INFO[card].name+"'>交回</button>":"");
+      }).join("");
+      devEl.querySelectorAll("[data-progress]").forEach(function(b){
+        b.onclick=function(){humanPlayProgress(Number(b.dataset.progress));};
+      });
+      devEl.querySelectorAll("[data-progress-discard]").forEach(function(b){
+        b.onclick=function(){
+          dispatchAction({type:"discardProgress",card:me.progress[Number(b.dataset.progressDiscard)]});
+        };
+      });
+    }else devEl.style.display="none";
+  }else if(me.dev.length){
     devEl.style.display="flex";
     devEl.innerHTML="<span class='lbl'>發展卡</span>"+me.dev.map(function(d,i){
       var isNew=d!=="vp"&&devPlayableCount(me,d)<=0;
@@ -5932,6 +7765,11 @@ function render(rolling){
       b.onclick=function(){humanPlayDev(Number(b.dataset.dev));};
     });
   }else devEl.style.display="none";
+  renderExpansionPanel();
+  /* 一次只顯示一頁：建設頁顯示建設按鈕，專屬頁顯示擴充按鈕 */
+  buildRowEl.style.display=(hasExpTab&&panelTab==="exp")?"none":"";
+  var expPanelEl=document.getElementById("expansionPanel");
+  if(expPanelEl)expPanelEl.style.display=(hasExpTab&&panelTab!=="exp")?"none":"";
   var main=document.getElementById("mainBtn");
   if(S.over){
     if(mode==="guest"){main.textContent="等房主再開一局";main.disabled=true;main.onclick=null;}
@@ -5942,8 +7780,11 @@ function render(rolling){
     main.textContent="結束回合";main.disabled=false;
     main.onclick=function(){dispatchAction({type:"endTurn"});};
   }else{
-    main.textContent=S.phase==="setup"?"開局放置中…":
-      S.phase==="discard"?"等待棄牌…":
+    main.textContent=S.phase==="setup"
+      ?(S.current===myIndex
+        ?(S.setupStep==="road"?"放道路中…":"放"+(isCK()&&Object.keys(me.buildings).length>=1?"城市":"村莊")+"中…")
+        :"等"+S.players[S.current].name+"放置…")
+      :S.phase==="discard"?"等待棄牌…":
       (S.current===myIndex?"請跟指示操作":S.players[S.current].name+" 行動中…");
     main.disabled=true;main.onclick=null;
   }
@@ -5977,15 +7818,22 @@ function notify(pid,msg){
 function sanitizeState(seat,includeBoard){
   var copy=JSON.parse(JSON.stringify(S));
   if(!includeBoard)delete copy.board;
+  else if(copy.board&&copy.board.tiles)copy.board.tiles.forEach(function(t){
+    if(t.hidden){t.type="desert";t.num=null;if(t.mission==="spice")t.mission=null;}
+  });
   copy.players.forEach(function(pl,i){
     delete pl.clientId;
     if(i===seat)return;
     var total=RES_KEYS.reduce(function(sum,k){return sum+pl.res[k];},0);
     pl.res={wood:total,brick:0,sheep:0,wheat:0,ore:0};
     if(!copy.over)pl.dev=Array(pl.dev.length).fill("hidden");  // 勝利點卡隱藏，結算先公開
+    if(pl.progress)pl.progress=Array(pl.progress.length).fill("hidden");
     pl.newDev={};
   });
   copy.deck=Array(copy.deck.length).fill("hidden");
+  if(copy.progressDecks)Object.keys(copy.progressDecks).forEach(function(k){
+    copy.progressDecks[k]=Array(copy.progressDecks[k].length).fill("hidden");
+  });
   return copy;
 }
 var broadcastRetryTimer=null;
@@ -6040,6 +7888,8 @@ function receiveState(msg){
   var prevGameId=S?S.gameId:null;
   S=msg.state;
   if(!S.board)S.board=board;
+  ensureStateExpansion(S);
+  selectedGameMode=modeOf(S);
   normalizeFirstPlayer(S);   // 舊房主狀態冇 firstPlayer 就由 setupOrder 推返，唔好爆
   onlineStarted=true;
   setupDrawPending=false;
@@ -6092,6 +7942,17 @@ function checkPrompts(){
     }
     return;
   }
+  if(S.phase==="gold"&&S.pendingGold&&S.pendingGold.length&&S.pendingGold[0].pid===myIndex){
+    if(activePrompt!=="gold"){
+      activePrompt="gold";playAlertSound();
+      openResourcePicker("金礦產出：揀 1 張資源",function(k){
+        activePrompt=null;closeModal();
+        dispatchAction({type:"goldChoice",key:k});
+      });
+    }
+    return;
+  }
+  if(activePrompt==="gold"&&S.phase!=="gold"){activePrompt=null;closeModal();}
   if(S.phase==="discard"&&S.pendingDiscards.indexOf(myIndex)>=0){
     var key=S.gameId+":"+S.discardId+":"+myIndex;
     if(shownDiscardKey!==key){shownDiscardKey=key;playAlertSound();openDiscard();}
@@ -6166,16 +8027,16 @@ function scoreTableHTML(){
     return "<tr><td><span class='dot' style='display:inline-block;background:"+pl.color+
       ";vertical-align:-1px;margin-right:4px'></span>"+escHTML(pl.name)+"</td>"+
       "<td>"+b.settlements+"</td><td>"+b.cities*2+"</td><td>"+(b.road||"—")+"</td>"+
-      "<td>"+(b.army||"—")+"</td><td>"+(reveal?(b.vp||"—"):"？")+"</td>"+
+      "<td>"+(isCK()?(b.extra||"—"):(b.army||"—"))+"</td><td>"+(reveal?(b.vp||"—"):"？")+"</td>"+
       "<td><b>"+publicScore(pl,myIndex)+"</b></td></tr>";
   }).join("");
   return "<table class='stat-table'><tr><th>玩家</th><th>村莊</th><th>城市</th>"+
-    "<th>最長路</th><th>最大軍</th><th>勝利點</th><th>總分</th></tr>"+rows+"</table>";
+    "<th>"+(isSeaMode()?"航線":"最長路")+"</th><th>"+(isCK()?"擴充分":"最大軍")+"</th><th>勝利點</th><th>總分</th></tr>"+rows+"</table>";
 }
 function gameSummaryText(){
   var mins=S.startedAt?Math.max(1,Math.round(((S.endedAt||Date.now())-S.startedAt)/60000)):0;
   var rolls=Object.values(S.diceCounts||{}).reduce(function(a,b){return a+b;},0);
-  return "共 "+rolls+" 次擲骰 · 約 "+mins+" 分鐘 · 發展卡剩 "+S.deck.length+" 張";
+  return GAME_MODES[modeOf()].label+" · 共 "+rolls+" 次擲骰 · 約 "+mins+" 分鐘"+(isCK()?"":" · 發展卡剩 "+S.deck.length+" 張");
 }
 function showStats(){
   var diceRows=[2,3,4,5,6,7,8,9,10,11,12].map(function(n){
@@ -6207,13 +8068,14 @@ function afkWaitingHuman(){
   if(!S||S.over||lobbyOpen||firstDrawActive())return -1;
   if(S.phase==="setup")return cur().human?S.current:-1;
   if(S.phase==="discard")return S.pendingDiscards.length?S.pendingDiscards[0]:-1;
+  if(S.phase==="gold")return S.pendingGold&&S.pendingGold.length?S.pendingGold[0].pid:-1;
   if(S.phase==="robber"||S.phase==="roll"||S.phase==="action")
     return cur().human?S.current:-1;
   return -1;
 }
 function afkLimitMs(pid){
   if(!afkEnabled)return 0;
-  var base={setup:60000,discard:60000,robber:60000,roll:60000,action:120000}[S.phase]||0;
+  var base={setup:60000,discard:60000,gold:60000,robber:60000,roll:60000,action:120000}[S.phase]||0;
   if(!base)return 0;
   if(mode==="ai")base*=2;                       // 單機俾多啲時間諗
   if(isOnline()&&S.players[pid]&&!S.players[pid].online)base=Math.min(base,25000);
@@ -6266,6 +8128,11 @@ function afkAutoAct(pid){
     });
     return;
   }
+  if(S.phase==="gold"){
+    var pick=BASE_RES_KEYS.slice().sort(function(a,b){return p.res[a]-p.res[b];})[0];
+    applyGoldChoice(pid,pick);
+    return;
+  }
   if(S.phase==="robber"){
     if(S.pendingSteal){
       var t=S.pendingSteal.targets.slice()
@@ -6284,6 +8151,13 @@ function afkAutoAct(pid){
   }
   if(S.phase==="action"){
     if(S.freeRoads>0)aiPlaceFreeRoads(pid);
+    /* 進度卡多過 4 張會令 applyEndTurn 拒絕結束，逾時自動行動要先交回，
+       否則離線玩家會永遠卡住成局 */
+    if(isCK())while(p.progress.length>4){
+      var discarded=p.progress.shift();
+      progressCardReturn(discarded);
+      addLog(p.name+" 進度卡超過 4 張，交回一張。");
+    }
     applyEndTurn(pid);
   }
 }
@@ -6415,9 +8289,97 @@ function themeCardsHTML(){
   }).join("")+"</div>"+
   "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動切換即時生效並記住做手動風格，BGM 會跟住風格換；自動開住嘅話下次開啟會再跟香港日曆，想固定用手動風格就關閉上面嘅自動開關。各玩家可以各自揀，唔影響對局同連線。</p>";
 }
+function modeCardsHTML(){
+  var keys=Object.keys(GAME_MODES);
+  return "<label class='modelabel'>揀模式<span class='note'>下一局生效 · 撳「？」睇規則</span></label>"+
+    "<div class='modecards' id='modeCards' role='radiogroup' aria-label='遊戲模式'>"+
+    keys.map(function(key,i){
+      var m=GAME_MODES[key],sel=selectedGameMode===key;
+      return "<div class='modecard"+(sel?" sel":"")+(i===keys.length-1?" wide":"")+
+        "' data-mode='"+key+"' role='radio' tabindex='0' aria-checked='"+sel+
+        "' aria-label='"+m.label+"，"+m.tag+"，先到 "+m.win+" 分，"+m.players+" 位玩家'>"+
+        "<span class='mic' aria-hidden='true'>"+MODE_ICONS[key]+"</span>"+
+        "<span class='mbody'><b>"+m.label+"</b><span class='mtag'>"+m.tag+"</span>"+
+        "<span class='mbadges'><span class='mbadge'>★ "+m.win+" 分</span>"+
+        "<span class='mbadge'>"+m.players+" 人</span></span></span>"+
+        "<button type='button' class='mhelp' data-modehelp='"+key+
+        "' aria-label='"+m.label+"詳細規則'>？</button>"+
+        "<span class='mcheck' aria-hidden='true'>✓</span></div>";
+    }).join("")+"</div>";
+}
+function bindModeCards(after){
+  document.querySelectorAll("#modeCards .modecard").forEach(function(b){
+    function pick(){
+      selectedGameMode=b.dataset.mode;savePrefs();
+      document.querySelectorAll("#modeCards .modecard").forEach(function(x){
+        var sel=x.dataset.mode===selectedGameMode;
+        x.classList.toggle("sel",sel);x.setAttribute("aria-checked",sel?"true":"false");
+      });
+      if(after)after();
+    }
+    b.onclick=pick;
+    b.onkeydown=function(e){
+      if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}
+    };
+  });
+  document.querySelectorAll("#modeCards [data-modehelp]").forEach(function(b){
+    b.onclick=function(e){
+      e.stopPropagation();
+      showModeHelp(b.dataset.modehelp);
+    };
+  });
+}
+function showModeHelp(key){
+  var m=GAME_MODES[key]?key:modeOf();
+  var body="";
+  if(m==="seafarers"||m==="explore"){
+    body="<p><b>船隻：</b>木材+羊毛，沿海邊／海域邊建造，連住自己海岸建築或船隻。道路同船隻只可經自己村莊／城市接駁，同一邊唔可以同時有路同船。</p>"+
+      "<p><b>移船：</b>每回合可移動 1 隻開放航線末端嘅船（唔係今回合建造、唔鄰近海盜）到合法航線位置；封閉航線唔移動得。</p>"+
+      "<p><b>金礦：</b>數字擲中時，鄰近村莊揀 1 張、城市揀 2 張任意資源。</p>"+
+      "<p><b>海盜：</b>擲 7 或打騎士卡可揀移強盜或海盜。海盜封鎖鄰近海域邊嘅船隻建造／移動，並可抽鄰近船隻／海岸建築玩家 1 張牌。</p>"+
+      "<p><b>外島：</b>首次喺每個外島起村莊 +1 特殊分；道路加船隻計最長貿易路線。先到 "+GAME_MODES[m].win+" 分。</p>"+
+      (m==="explore"?"<p><b>探險任務：</b>外島 起初未知，船隻／建築鄰近先揭開並攞探索資源；魚群、香料任務各 +1 分；非 7 產出完全冇收入會得 1 枚金幣，2 枚換 1 張資源。</p>":"");
+  }else if(m==="ck"){
+    body="<p><b>開局：</b>1 村莊 + 1 城市，先到 13 分。冇發展卡／最大軍隊，改用進度卡同實體騎士。</p>"+
+      "<p><b>商品：</b>城市鄰近森林出木材+紙張、草原出羊毛+布料、山脈出礦石+錢幣；丘陵／麥田出 2 張資源。商品計手牌、可交易，銀行 4:1、3:1 港口 3:1。</p>"+
+      "<p><b>城市升級：</b>紙張升科學、布料升貿易、錢幣升政治，1–5 級分別付 1–5 張。3 級解鎖引水道／商會／要塞；首位 4 級拿大都會 +2 分，另一玩家先到 5 級可搶走。</p>"+
+      "<p><b>事件骰：</b>船面令蠻族船前進，7 步後入侵；城門面按紅骰同升級等級派進度卡（上限 4 張）。蠻族強度等於全場城市數，活躍騎士總強度要至少相等先守得住。</p>"+
+      "<p><b>騎士：</b>羊毛+礦石招募、小麥啟動、羊毛+礦石晉升（每等級最多 2 名，威武要政治 3 級）。啟動後下回合可沿路移動、驅逐較弱騎士或驅趕強盜，行動後休息。</p>"+
+      "<p><b>城牆：</b>2 磚起喺城市，每幅手牌安全上限 +2，最多 3 幅。蠻族首次入侵前強盜唔移動。</p>";
+  }else if(m==="six"){
+    body="<p><b>5–6人擴充：</b>30 格大島、28 個數字牌、11 個港口、6 位玩家，先到 10 分。</p>"+
+      "<p><b>配對回合：</b>第一位玩家正常擲骰、交易、建設；之後左邊第三位玩家做配對玩家，可建設、向銀行／港口交易、打一張發展卡，但唔可以同玩家交易。配對玩家要等自己做第一位玩家先可宣勝。</p>";
+  }else{
+    body="<p>基礎模式先到 10 分，同舊版朋友照常連線。開新局或者大廳入面可以揀航海家、城市與騎士、5–6人或探險任務。</p>";
+  }
+  /* 規則用蓋面彈窗：關咗就返去大廳／設定，唔會冇咗原本揀緊嘅嘢 */
+  var old=document.getElementById("modeHelpOverlay");
+  if(old)old.remove();
+  var ov=document.createElement("div");
+  ov.className="overlay open";ov.id="modeHelpOverlay";ov.style.zIndex="320";
+  ov.innerHTML="<div class='sheet' role='dialog' aria-modal='true' aria-label='"+GAME_MODES[m].label+"規則'>"+
+    "<div class='sheet-body'><h2>"+GAME_MODES[m].label+"規則</h2>"+
+    "<p style='font-size:13px;opacity:.8'>"+GAME_MODES[m].desc+"</p>"+body+
+    "<p style='font-size:12.5px;color:inherit;opacity:.75'>參考真實《卡坦》公開規則同擴充概念，手機版場景同進度卡牌組有取捨；未包括商人與蠻族五個完整場景、探險家與海盜完整運輸／海盜巢穴系統，亦唔可以混合擴充。"+
+    (m==="base"?"基礎模式同舊版朋友照常連線；擴充模式要全員更新到 "+GAME_VERSION+"。":"")+"</p>"+
+    "<p style='font-size:12.5px'>官方參考：<a href='https://www.catan.com/seafarers' target='_blank' rel='noopener'>Seafarers</a> · "+
+    "<a href='https://www.catan.com/cities-knights' target='_blank' rel='noopener'>Cities &amp; Knights</a> · "+
+    "<a href='https://www.catan.com/catan-fans/news/catan-universe-5-6-player-extension-new-rule-now-available' target='_blank' rel='noopener'>5–6人配對規則</a></p></div>"+
+    "<div class='sheet-foot'><div class='btns'><button class='btn-go' id='modeHelpClose'>明晒</button></div></div></div>";
+  document.body.appendChild(ov);
+  document.body.classList.add("modal-open");
+  function closeHelp(){
+    ov.remove();
+    if(!document.getElementById("overlay").classList.contains("open"))
+      document.body.classList.remove("modal-open");
+  }
+  ov.querySelector("#modeHelpClose").onclick=closeHelp;
+  ov.onclick=function(e){if(e.target===ov)closeHelp();};
+}
+
 function showSettings(){
   var guestNote=mode==="guest"?"<p style='font-size:13px;color:inherit;opacity:.75'>AI 難度同速度由房主決定。</p>":"";
-  showModal("<h2>設定</h2>"+
+  showModal("<h2>設定</h2>"+modeCardsHTML()+
     "<label>風格</label>"+
     "<label>跟香港日曆自動揀風格</label>"+segRowHTML("segThemeAuto",
       [["on","開（跟日曆）"],["off","關（用手動）"]],themeAuto?"on":"off")+
@@ -6451,6 +8413,7 @@ function showSettings(){
     "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>"+
     "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+
     "<br>名字、設定同自動存檔會記喺呢部機，重新整理可以續返上一局。</div>");
+  bindModeCards(null);
   document.getElementById("setName").oninput=function(e){
     if(escName(e.target.value)){myName=escName(e.target.value);savePrefs();}
   };
@@ -6529,7 +8492,7 @@ function decodeSave(code){
   var json=decodeURIComponent(escape(atob(String(code||"").trim())));
   var payload=JSON.parse(json);
   if(!payload||!payload.S||!payload.S.players||!payload.S.board||
-     payload.S.players.length!==4)throw new Error("bad save");
+     (payload.S.players.length!==4&&payload.S.players.length!==6))throw new Error("bad save");
   return payload;
 }
 function showSaveModal(){
@@ -6605,6 +8568,8 @@ function resumeFromPayload(payload){
   intentionalLeave=false;versionBlocked=false;joinRejected=false;reconnectAttempts=0;
   gameToken++;
   S=payload.S;
+  ensureStateExpansion(S);
+  selectedGameMode=modeOf(S);
   normalizeFirstPlayer(S);   // 續局保留原本先手；舊存檔冇欄位就由 setupOrder 推返
   clearFirstDraw();
   setupDrawPending=false;
@@ -6690,7 +8655,8 @@ function peerOpts(){
 }
 function lobbyListHTML(){
   var html="<div class='seatlist'>";
-  for(var i=0;i<4;i++){
+  var total=GAME_MODES[selectedGameMode].players;
+  for(var i=0;i<total;i++){
     var lp=null;
     lobbyPlayers.forEach(function(x){if(x.seat===i)lp=x;});
     if(lp){
@@ -6710,30 +8676,31 @@ function showLobby(err){
   lobbyOpen=true;activePrompt=null;lastLobbyErr=err||"";
   if(!peerReady()&&peerLoadState==="idle")ensurePeerLibrary();
   var ready=peerReady();
-  showModal("<h2>同朋友網上對戰</h2>"+
-    "<p>建立房間後將邀請連結或者房號俾朋友，朋友撳連結就會自動填好房號。2–4 人對戰，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線會自動重連返自己座位。</p>"+
+  showModal("<h2>開新局</h2>"+
+    "<p style='margin:2px 0 4px;font-size:13px;opacity:.85'>同 AI 即刻開，或者開房俾邀請連結朋友一齊玩（空位 AI 補上，斷線自動重連）。</p>"+
+    modeCardsHTML()+
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+peerStatusHTML()+
     (pendingResume?"<div class='resumebox'>呢部機有上一局自動存檔（"+savedTimeText(pendingResume.savedAt)+"）。"+
       "<div class='btns'><button class='btn-go' id='lobbyResumePendingBtn'>續返上一局</button></div></div>":"")+
     "<label for='lobbyName'>你個名</label>"+
     "<input type='text' id='lobbyName' maxlength='10' placeholder='例如：Leo' value='"+escHTML(myName)+"'>"+
-    "<div class='btns'><button class='btn-go' id='createRoomBtn'"+(ready?"":" disabled")+">"+
-      (ready?"建立房間":(peerLoadState==="loading"?"連線元件載入中…":"連線元件未載入"))+"</button></div>"+
-    "<div class='divider'>或者加入朋友嘅房間</div>"+
-    "<label for='joinCode'>房號（6 位）</label>"+
-    "<input type='text' id='joinCode' maxlength='6' placeholder='例如：K7M2QX' autocapitalize='characters' style='text-transform:uppercase;letter-spacing:3px' value='"+escHTML(urlRoomCode)+"'>"+
-    (urlRoomCode?"<p style='font-size:13px;color:#2e7d6b'>已幫你填好朋友嘅房號，撳「加入房間」就得。</p>":"")+
-    "<div class='btns'><button class='btn-alt' id='joinRoomBtn'"+(ready?"":" disabled")+">"+
-      (ready?"加入房間":(peerLoadState==="loading"?"連線元件載入中…":"連線元件未載入"))+"</button></div>"+
-    "<div class='divider'>唔使等朋友</div>"+
-    "<label>AI 難度</label>"+segRowHTML("lobbyDiff",
-      [["easy","簡單"],["normal","標準"],["hard","困難"]],aiDifficulty)+
-    "<label>AI 速度</label>"+segRowHTML("lobbySpeed",
-      [["slow","慢"],["normal","標準"],["fast","快"]],aiSpeed)+
-    "<div class='btns'><button class='btn-alt' id='aiModeBtn'>同 AI 開局</button>"+
-    "<button class='btn-alt' id='lobbyResumeBtn'>存檔碼續局</button></div>"+
-    "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+
-    "<br>名字同設定會自動記住；入唔到房嗰陣，雙方重新整理攞最新版再試。</div>");
+    "<label for='joinCode'>加入朋友房間（房號 6 位）</label>"+
+    "<div class='lobbyrow'><input type='text' id='joinCode' maxlength='6' placeholder='例如：K7M2QX' autocapitalize='characters' style='text-transform:uppercase;letter-spacing:3px' value='"+escHTML(urlRoomCode)+"'>"+
+    "<button id='joinRoomBtn'"+(ready?"":" disabled")+">"+
+      (ready?"加入房間":(peerLoadState==="loading"?"載入中…":"未載入"))+"</button></div>"+
+    (urlRoomCode?"<p style='font-size:12.5px;color:#2e7d6b;margin:3px 0 0'>已填好朋友房號，撳「加入房間」就得。</p>":"")+
+    "<div class='lobbygrid'><div><label>AI 難度</label>"+segRowHTML("lobbyDiff",
+      [["easy","簡單"],["normal","標準"],["hard","困難"]],aiDifficulty)+"</div>"+
+    "<div><label>AI 速度</label>"+segRowHTML("lobbySpeed",
+      [["slow","慢"],["normal","標準"],["fast","快"]],aiSpeed)+"</div></div>"+
+    "<div style='display:flex;align-items:center;gap:8px'>"+
+    "<button class='linkbtn' id='lobbyResumeBtn'>存檔碼續局</button>"+
+    "<span style='font-size:11.5px;opacity:.65'>卡坦 "+GAME_VERSION+" · 名字同設定會記住</span></div>"+
+    /* 最後一排按鈕會俾 showModal 固定喺彈窗底部，完整可見 */
+    "<div class='btns'><button class='btn-go' id='aiModeBtn'>同 AI 開局</button>"+
+    "<button class='btn-go' id='createRoomBtn'"+(ready?"":" disabled")+">"+
+      (ready?"建立房間":(peerLoadState==="loading"?"連線載入中…":"連線未載入"))+"</button></div>");
+  bindModeCards(null);
   bindSegRow("lobbyDiff",function(v){aiDifficulty=v;savePrefs();});
   bindSegRow("lobbySpeed",function(v){aiSpeed=v;savePrefs();});
   document.getElementById("lobbyName").oninput=function(e){
@@ -6749,14 +8716,16 @@ function showLobby(err){
     myName=escName(document.getElementById("lobbyName").value)||myName;
     savePrefs();
     lobbyOpen=false;closeModal();
-    if(setupDrawPending&&S&&S.phase==="setup"&&S.setupIdx===0){
+    if(!S||modeOf(S)!==selectedGameMode){
+      newGame({mode:selectedGameMode});
+    }else if(setupDrawPending&&S&&S.phase==="setup"&&S.setupIdx===0){
       setupDrawPending=false;
       var token=gameToken;
       beginFirstPlayerDraw(function(){
         if(token===gameToken)setupAdvance();
       });
       render();
-    }else toast("同 3 名 AI 對戰");
+    }else toast("同 AI 對戰："+GAME_MODES[selectedGameMode].label);
   };
 }
 function showHostLobby(err){
@@ -6764,7 +8733,7 @@ function showHostLobby(err){
   lobbyOpen=true;
   var humans=lobbyPlayers.filter(function(x){return x.connected;}).length;
   var link=inviteURL();
-  showModal("<h2>你嘅房間</h2>"+
+  showModal("<h2>你嘅房間</h2>"+modeCardsHTML()+
     "<p>將邀請連結 send 俾朋友，佢撳開就會自動填好房號；或者俾下面嘅房號佢手動加入。</p>"+
     "<div class='roomcode'>"+escHTML(roomCode)+"</div>"+
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+
@@ -6780,6 +8749,7 @@ function showHostLobby(err){
     "<div class='btns'><button class='btn-go' id='startOnlineBtn'>開始對局</button></div>"+
     "<p style='font-size:13px;color:inherit;opacity:.75'>未夠人都可以開始，空位由 AI 補上；朋友之後用邀請連結或者房號可以中途加入。斷線會自動重連，唔使重新入房號。</p>"+
     "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+"</div>");
+  bindModeCards(function(){sendLobby();showHostLobby();});
   document.getElementById("copyCodeBtn").onclick=copyRoomCode;
   document.getElementById("copyInviteBtn").onclick=copyInvite;
   document.getElementById("shareInviteBtn").onclick=shareInvite;
@@ -6795,7 +8765,7 @@ function showGuestLobby(err){
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+
     "<p style='color:inherit;opacity:.75'>"+escHTML(connStatus)+"</p>"+
     lobbyListHTML()+
-    "<p>等房主開始對局，開始後棋盤會自動同步到你部機。斷線會自動重連返自己座位，唔使重新入房號。</p>"+
+    "<p>模式：<b>"+GAME_MODES[selectedGameMode].label+"</b>。等房主開始對局，開始後棋盤會自動同步到你部機。斷線會自動重連返自己座位，唔使重新入房號。</p>"+
     "<div class='btns'><button class='btn-alt' id='shareInviteBtn'>分享邀請連結</button>"+
     "<button class='btn-alt' id='copyInviteBtn'>複製邀請連結</button></div>"+
     "<div class='btns'>"+(err||reconnectTimer||!guestWelcomed
@@ -7012,6 +8982,7 @@ function setupHostConn(conn){
       guestWelcomed=true;reconnectAttempts=0;
       clearReconnect();clearJoinWatchdog();
       myIndex=msg.seat;roomCode=msg.roomCode;lobbyPlayers=msg.players||[];
+      if(GAME_MODES[msg.gameMode])selectedGameMode=msg.gameMode;
       onlineStarted=!!msg.started;
       connStatus=onlineStarted?"已加入對局":"已加入房間，等房主開始";
       saveSession();updateRoomURL();
@@ -7026,6 +8997,7 @@ function setupHostConn(conn){
     }else if(msg.type==="lobby"){
       if(msg.protocol!==PROTOCOL_VERSION){handleGuestVersionMismatch(msg.version);return;}
       lobbyPlayers=msg.players||[];
+      if(GAME_MODES[msg.gameMode])selectedGameMode=msg.gameMode;
       saveSession();
       if(!onlineStarted)showGuestLobby();
       else if(lobbyOpen){lobbyOpen=false;closeModal();render();}
@@ -7110,6 +9082,14 @@ function hostAcceptGuest(conn,msg){
   var name=escName(msg&&msg.name)||"朋友";
   var clientId=msg&&msg.clientId?String(msg.clientId):null;
   /* 版本握手：舊版冇協議編號，一律擋住並叫對方重新整理，唔好入到嚟先同步出錯 */
+  if(onlineStarted&&modeOf(S)!=="base"&&msg&&msg.version!==GAME_VERSION){
+    try{conn.send({type:"reject",code:"version-mismatch",
+      version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+      msg:"呢局係擴充模式，要更新到 "+GAME_VERSION+" 先加入到。"});}catch(e){}
+    setTimeout(function(){try{conn.close();}catch(e){}},600);
+    toast(name+" 版本未更新，擴充模式唔俾加入");
+    return;
+  }
   if(!msg||msg.protocol!==PROTOCOL_VERSION){
     try{conn.send({type:"reject",code:"version-mismatch",
       version:GAME_VERSION,protocol:PROTOCOL_VERSION,
@@ -7125,7 +9105,7 @@ function hostAcceptGuest(conn,msg){
       if(seat===null&&lp.seat>0&&lp.clientId===clientId){seat=lp.seat;reclaim=true;}
     });
     if(seat===null&&onlineStarted){
-      for(var ci=1;ci<4;ci++){
+      for(var ci=1;ci<S.players.length;ci++){
         if(S.players[ci].human&&S.players[ci].clientId===clientId){seat=ci;reclaim=true;break;}
       }
     }
@@ -7136,20 +9116,20 @@ function hostAcceptGuest(conn,msg){
     });
   }
   if(seat===null&&onlineStarted){
-    for(var i=1;i<4;i++){
+    for(var i=1;i<S.players.length;i++){
       if(S.players[i].human&&S.players[i].name===name&&!S.players[i].online){seat=i;reclaim=true;break;}
     }
   }
   if(seat===null&&!onlineStarted){
     var used={};lobbyPlayers.forEach(function(lp){used[lp.seat]=true;});
-    for(var j=1;j<4;j++)if(!used[j]){seat=j;break;}
+    for(var j=1;j<GAME_MODES[selectedGameMode].players;j++)if(!used[j]){seat=j;break;}
   }
   if(seat===null&&onlineStarted){
-    for(var k=1;k<4;k++)if(!S.players[k].human){seat=k;break;}
+    for(var k=1;k<S.players.length;k++)if(!S.players[k].human){seat=k;break;}
   }
   if(seat===null){
     try{conn.send({type:"reject",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
-      msg:"房間已經滿人（4 位真人玩家）。"});}catch(e){}
+      msg:"房間已經滿人。"});}catch(e){}
     setTimeout(function(){try{conn.close();}catch(e){}},400);
     return;
   }
@@ -7160,11 +9140,12 @@ function hostAcceptGuest(conn,msg){
   guestConns[seat]=conn;sentBoard[seat]=false;noticeQueues[seat]=[];
   var existing=null;
   lobbyPlayers.forEach(function(lp){if(lp.seat===seat)existing=lp;});
-  if(existing){existing.name=name;existing.connected=true;existing.clientId=clientId;}
-  else lobbyPlayers.push({seat:seat,name:name,connected:true,clientId:clientId});
+  if(existing){existing.name=name;existing.connected=true;existing.clientId=clientId;existing.version=msg.version||"";}
+  else lobbyPlayers.push({seat:seat,name:name,connected:true,clientId:clientId,version:msg.version||""});
   lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
   var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
-    seat:seat,roomCode:roomCode,started:onlineStarted,players:publicLobbyPlayers()};
+    seat:seat,roomCode:roomCode,started:onlineStarted,players:publicLobbyPlayers(),
+    gameMode:onlineStarted?modeOf(S):selectedGameMode};
   try{conn.send(welcomeMsg);}catch(e){}
   if(!conn.open){   // PeerJS 未開通時 send 會直接丟棄，開通後補送 welcome 同完整狀態
     conn.on("open",function(){
@@ -7197,15 +9178,15 @@ function sendLobby(){
     var conn=guestConns[k];
     if(conn&&conn.open){
       try{conn.send({type:"lobby",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
-        players:publicLobbyPlayers(),started:onlineStarted});}catch(e){}
+        players:publicLobbyPlayers(),started:onlineStarted,gameMode:selectedGameMode});}catch(e){}
     }
   });
 }
 function seatDefs(){
-  var pool=["阿藍","小橙","紫君","小綠"],used={};
+  var pool=["阿藍","小橙","紫君","小綠","阿啡","小粉"],used={};
   lobbyPlayers.forEach(function(lp){used[lp.name]=true;});
   var defs=[];
-  for(var i=0;i<4;i++){
+  for(var i=0;i<GAME_MODES[selectedGameMode].players;i++){
     var lp=null;
     lobbyPlayers.forEach(function(x){if(x.seat===i)lp=x;});
     if(lp)defs.push({name:lp.name,human:true,online:lp.connected,clientId:lp.clientId||null});
@@ -7219,16 +9200,25 @@ function seatDefs(){
 }
 function startOnlineGame(){
   if(mode!=="host")return;
+  if(selectedGameMode!=="base"){
+    var oldGuest=lobbyPlayers.filter(function(lp){
+      return lp.seat>0&&lp.connected&&lp.version&&lp.version!==GAME_VERSION;
+    })[0];
+    if(oldGuest){
+      showHostLobby(oldGuest.name+" 用緊 "+oldGuest.version+"，擴充模式要全員更新到 "+GAME_VERSION+"；或者改玩基礎模式。");
+      return;
+    }
+  }
   onlineStarted=true;connStatus="對局進行中";
   lobbyOpen=false;closeModal();
-  newGame({players:seatDefs(),online:true});
+  newGame({players:seatDefs(),online:true,mode:selectedGameMode});
   sendLobby();updateOnlineBar();saveSession();saveAutosaveNow();
   toast("對局開始，朋友用邀請連結或者房號 "+roomCode+" 仍可中途加入");
 }
 function rematchClick(){
   if(mode==="guest"){toast("要等房主開新局");return;}
   if(mode==="host")startOnlineGame();
-  else newGame();
+  else newGame({mode:selectedGameMode});
 }
 function takeoverAI(seat){
   if(mode!=="host"||!onlineStarted)return;
@@ -7332,7 +9322,8 @@ function toast(msg){
 }
 function showHelp(){
   showModal("<h2>點玩？</h2>"+
-    "<p><b>目標：</b>最先取得 "+WIN_SCORE+" 分。村莊 1 分、城市 2 分、最長道路同最大軍隊各 2 分、勝利點卡 1 分。</p>"+
+    "<p><b>目標：</b>而家模式係「"+GAME_MODES[modeOf()].label+"」，最先取得 "+winScore()+" 分。村莊 1 分、城市 2 分、最長道路／貿易路線 2 分"+(isCK()?"、大都會 2 分、守護者／進度勝利點 1 分":"、最大軍隊 2 分、勝利點卡 1 分")+"。</p>"+
+    "<p><b>可選模式：</b>開新局、大廳或 ⚙ 設定可揀基礎、航海家·新海岸（船隻／海盜／金礦／外島）、城市與騎士（商品／升級／進度卡／騎士／蠻族）、5–6人擴充（30格大島／配對回合）、探險任務（未知外島／魚群香料／金幣）。基礎模式同舊版照常連線，擴充模式要全員更新。撳棋盤上方「模式規則」睇詳細。</p>"+
     "<p><b>開局：</b>每局先隨機抽籤一位玩家先放，之後按蛇形次序（順序輪一圈、逆序返嚟）每人放 2 座村莊同 2 條道路，開局後正式回合亦由先手開始擲骰。村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。開局放置前，房主／單機可以撳棋盤左上「✂ 重畫島嶼」重新生成地圖（先手不變，唔重新抽籤），客人會同步收到新地圖；第一座村莊放落之後就唔可以再重畫。</p>"+
     "<p><b>每回合：</b>擲兩粒骰，數字對應嘅地形旁邊有村莊嘅玩家攞 1 張資源，城市攞 2 張。森林=木材、丘陵=磚塊、草原=羊毛、麥田=小麥、山脈=礦石。數字下面嘅點越多，出現機會越大。</p>"+
     "<p><b>擲到 7：</b>手牌超過 7 張嘅人棄掉一半；擲骰者移動強盜封鎖一塊地形，並抽相鄰玩家 1 張資源。</p>"+
@@ -7353,6 +9344,27 @@ function showHelp(){
      "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。風格預設跟香港日曆自動揀：聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格；⚙ 設定入面可以關閉自動，改用記住嘅手動風格，手動切換即時生效、唔會即刻彈返。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "<div class='btns'><button class='btn-go' onclick='closeModal()'>明晒，開始玩</button></div>");
 }
+/* 對局紀錄：置中彈窗顯示全部紀錄，內容區可碌、關閉掣固定喺彈窗底；
+   唔再用底部面板入面嘅抽屜（俾面板遮住、顯示唔晒、碌唔到） */
+function showLogModal(){
+  var items=(S&&S.log&&S.log.length)
+    ? "<ul class='logfull'>"+S.log.map(function(m){return "<li>"+escHTML(m)+"</li>";}).join("")+"</ul>"
+    : "<p>暫時未有紀錄。</p>";
+  showModal("<h2>對局紀錄</h2>"+
+    "<p class='loghint'>最新喺最上，共 "+(S&&S.log?S.log.length:0)+" 條；上下碌可以睇晒全部。</p>"+
+    items+
+    "<div class='btns'><button class='btn-go' onclick='closeModal()'>關閉</button></div>");
+}
+var logSummary=document.querySelector(".log summary");
+if(logSummary){
+  logSummary.setAttribute("aria-haspopup","dialog");
+  logSummary.addEventListener("click",function(e){
+    e.preventDefault();
+    var d=logSummary.parentElement;
+    if(d)d.removeAttribute("open");
+    showLogModal();
+  });
+}
 document.getElementById("helpBtn").onclick=showHelp;
 document.getElementById("settingsBtn").onclick=showSettings;
 initBoardGestures();
@@ -7370,13 +9382,14 @@ try{
 }catch(e){}
 document.getElementById("newBtn").onclick=function(){
   if(mode==="guest"){toast("要等房主開新局；想自己開房可以撳上面「離開」");return;}
-  showModal("<h2>"+(mode==="host"?"喺房間重新開局？":"開始新局？")+"</h2><p>"+
+  showModal("<h2>"+(mode==="host"?"喺房間重新開局？":"開始新局？")+"</h2>"+modeCardsHTML()+"<p>"+
     (mode==="host"
       ? "而家呢局會結束，地圖重新隨機生成，朋友會自動同步新對局。"
       : "而家呢局會結束，地圖會重新隨機生成。想同朋友玩，可以離開去大廳建立房間。")+"</p>"+
     "<div class='btns'><button class='btn-alt' onclick='closeModal()'>取消</button>"+
     (mode==="ai"?"<button class='btn-alt' onclick='showLobby()'>同朋友玩</button>":"")+
     "<button class='btn-go' onclick='rematchClick()'>開始新局</button></div>");
+  bindModeCards(null);
 };
 document.getElementById("tradeBtn").onclick=openTrade;
 document.getElementById("bgmBtn").onclick=function(){
