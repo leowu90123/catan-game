@@ -2380,6 +2380,148 @@
   .spectag{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;
     background:#5b4680;color:#fff;vertical-align:middle}
 
+  /* ============ v29：框邊收幼＋減影＋行距收緊，交易彈窗手機一版見晒 ============
+     根源：v12 立體紙疊俾卡片加咗三層底影（0 3px 0＋2px 6px 0＋大模糊），
+     經典／Cyber 主題冇重置 traderow／seatrow 等卡嘅 box-shadow，
+     深色底上面條奶油色厚邊特別礙眼（交易彈窗截圖啲框框）。
+     修法：全部彈窗／卡片邊框統一 1px、陰影收成一層淡影（影色跟主題）、
+     段落行距收緊；交易資源行壓矮（副行一行過）、手機彈窗內距收細，
+     交易一版見晒唔使碌。選中狀態唔靠粗邊，改 1px 邊＋一圈淡色 ring。 */
+  body{--card-shadow:0 1px 3px rgba(90,64,30,.15);
+    --box-shadow:0 2px 10px rgba(90,64,30,.18);--sel-ring:rgba(217,164,65,.65)}
+  body[data-theme="classic"]{--card-shadow:0 1px 4px rgba(0,0,0,.35);
+    --box-shadow:0 4px 16px rgba(0,0,0,.4)}
+  body[data-theme="cyber"]{--card-shadow:0 0 8px rgba(34,211,238,.16);
+    --box-shadow:0 0 18px rgba(34,211,238,.22);--sel-ring:rgba(232,121,249,.6)}
+  body[data-theme="festive"],body[data-theme="cny"]{
+    --card-shadow:0 1px 3px rgba(0,0,0,.28);--box-shadow:0 2px 10px rgba(0,0,0,.35)}
+  body[data-theme="easter"]{--sel-ring:rgba(231,84,140,.55)}
+  /* 大盒：彈窗、狀態、面板、棋盤、幼列、浮標籤 */
+  body[data-theme] .sheet,body[data-theme] .status,body[data-theme] .panel,
+  body[data-theme] .boardwrap,body[data-theme] .roomvoice,body[data-theme] .modebar,
+  body[data-theme] .onlinebar,body[data-theme] .voicebar,body[data-theme] .confirmbar,
+  body[data-theme] .tradebar,body[data-theme] .toast,body[data-theme] .firstdraw,
+  body[data-theme] .tutprompt,body[data-theme] .probchip,body[data-theme] .log ul{
+    border-width:1px;outline-width:1px;box-shadow:var(--box-shadow)}
+  body[data-theme] .sheet-foot{border-top-width:1px}
+  /* 卡片／行／掣 */
+  body[data-theme] .score,body[data-theme] .res,body[data-theme] .act,
+  body[data-theme] .expbtn,body[data-theme] .devcard,body[data-theme] .pick,
+  body[data-theme] .target,body[data-theme] .seatrow,body[data-theme] .traderow,
+  body[data-theme] .modecard,body[data-theme] .themecard,body[data-theme] .helpwin,
+  body[data-theme] .helpstep,body[data-theme] .helpcard,body[data-theme] .helpcost,
+  body[data-theme] .pdtile,body[data-theme] .achrow,body[data-theme] .dailybox,
+  body[data-theme] .bundle .bitem,body[data-theme] .segrow button,
+  body[data-theme] .stepbtn,body[data-theme] .quickrow button,
+  body[data-theme] .emotegrid button,body[data-theme] .maptools button,
+  body[data-theme] .tutchip,body[data-theme] .helpdetail summary,
+  body[data-theme] .tutstage,body[data-theme] .iconbtn,body[data-theme] .secondary,
+  body[data-theme] .audiobtn,body[data-theme] .btn-alt,body[data-theme] .roomcode,
+  body[data-theme] .invitecode,body[data-theme] .lobbyerr,body[data-theme] .peerstatus,
+  body[data-theme] .resumebox,body[data-theme] .voicerow,body[data-theme] .vchip,
+  body[data-theme] .timerbadge,body[data-theme] .die,body[data-theme] .eventdie,
+  body[data-theme] .zoomctl button,body[data-theme] .boardtools button,
+  body[data-theme] .redrawbtn,body[data-theme] .log summary,
+  body[data-theme] .onlinebar button,body[data-theme] .voicebar button,
+  body[data-theme] .modebar button,body[data-theme] .roomvoice button,
+  body[data-theme] .tradebar button,body[data-theme] .confirmbar .cno,
+  body[data-theme] .sheet input[type=text],body[data-theme] .sheet select,
+  body[data-theme] .sheet textarea,body[data-theme] .dot{
+    border-width:1px;box-shadow:var(--card-shadow)}
+  body[data-theme] .modecard .mhelp,body[data-theme] .modecard .mcheck{border-width:1px}
+  body[data-theme] .tutnav{border-width:1px!important;box-shadow:var(--card-shadow)}
+  body[data-theme] .cost-table td,body[data-theme] .stat-table th,
+  body[data-theme] .stat-table td{border-bottom-width:1px}
+  body[data-theme] .divider:before,body[data-theme] .divider:after{border-top-width:1px}
+  /* 主掣：底影收成一層淡影，唔再有厚紙邊 */
+  body[data-theme] .primary,body[data-theme] .btn-go,body[data-theme] .tutbtn,
+  body[data-theme] .lobbyrow button,body[data-theme] .confirmbar .cyes{
+    box-shadow:0 2px 5px rgba(60,40,10,.22)}
+  body[data-theme] .primary:disabled{box-shadow:var(--card-shadow)}
+  /* 選中／回合：1px 邊＋淡色 ring 代替粗邊 */
+  body[data-theme] .target.sel,body[data-theme] .pick.sel,
+  body[data-theme] .segrow button.sel,body[data-theme] .modecard.sel,
+  body[data-theme] .themecard.sel,body[data-theme] .score.turn{
+    border-width:1px;box-shadow:0 0 0 1.5px var(--sel-ring),var(--card-shadow)}
+  body[data-theme] .act.active,body[data-theme] .expbtn.active{outline-width:2px}
+  body[data-theme] .paneltabs button{box-shadow:inset 0 0 0 1px var(--sel-ring)}
+  body[data-theme] .paneltabs button.sel{
+    box-shadow:inset 0 0 0 1px var(--sel-ring),var(--card-shadow)}
+  /* 行距收緊 */
+  .sheet p{line-height:1.45;margin:4px 0}
+  .sheet h2{margin-bottom:6px}
+  .sheet label{margin:10px 0 4px}
+  .sheet p.tradehead{margin:5px 0 2px}
+  .sheet p.quickhead{margin:7px 0 2px;font-weight:700}
+  .sheet p.tradenote{font-size:12px;line-height:1.45;opacity:.78;margin:5px 0 0}
+  .helpdetail-body p{line-height:1.6;margin:8px 0}
+  .helpcard span.line{line-height:1.45}
+  .logfull li{line-height:1.45;margin:5px 0}
+  .pdbreak{line-height:1.45}
+  .pdnote{line-height:1.4}
+  .peerstatus{line-height:1.45}
+  .resumebox{line-height:1.5}
+  .tutcap span{line-height:1.45}
+  /* 卡內距收細少少 */
+  .target{padding:6px 2px;line-height:1.35}
+  .pick{padding:7px 2px;line-height:1.35}
+  .seatrow{padding:7px 10px}
+  .segrow button{padding:8px 4px}
+  /* 交易資源行壓矮：副行（有幾張·銀行幾比幾）一行過，唔再疊兩行 */
+  .traderow{gap:6px;padding:3px 7px;margin:4px 0}
+  .traderow .tname{line-height:1.3;min-width:0}
+  .traderow .tname .n{line-height:1.3;white-space:nowrap}
+  .stepbtn{width:32px;height:32px}
+  .stepct{min-width:22px}
+  /* 手機：彈窗內距＋交易行再壓，成個交易一版見晒唔使碌 */
+  @media (max-width:959px){
+    .overlay{padding:calc(8px + env(safe-area-inset-top,0px)) 8px
+      calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .sheet-body{padding:11px 12px 8px}
+    .sheet-body:last-child{padding-bottom:11px}
+    .sheet-foot{padding:8px 12px 10px}
+    .sheet-foot .btns button{padding:9px 5px}
+    .sheet h2{font-size:17px;margin-bottom:3px}
+    .sheet p{margin:3px 0}
+    .sheet label{margin:7px 0 3px}
+    .sheet p.tradehead{margin:3px 0 1px;font-size:13px}
+    .sheet p.quickhead{margin:6px 0 2px;font-size:13px}
+    .sheet p.tradenote{font-size:11.5px;margin-top:4px}
+    .tradecols{gap:7px}
+    .traderow{gap:3px;padding:2px 5px;margin:3px 0;border-radius:9px}
+    .traderow .tname{font-size:12.5px;line-height:1.25}
+    .traderow .tname .n{font-size:9.5px;line-height:1.25}
+    .stepbtn{width:28px;height:28px;font-size:15px}
+    .stepct{min-width:17px;font-size:14.5px}
+    .targetrow,.targetrow4{gap:5px;margin:3px 0}
+    .target{padding:4px 2px;font-size:12px;line-height:1.3}
+    .target .n{font-size:10px;line-height:1.3}
+    .quickrow{gap:5px;margin:3px 0}
+    .quickrow button{padding:4px 8px;font-size:11.5px;min-height:28px}
+    .pick{padding:5px 1px}
+    .segrow button{padding:6px 4px}
+    .seatrow{padding:5px 9px}
+    .roomcode{font-size:30px;padding:6px 2px 6px 8px;margin:6px 0}
+  }
+  /* 玩家資訊卡公開資訊（圖示＋數字）顏色對比：寫死每種風格嘅字色，
+     圖示 stroke 用 currentColor 跟住轉。根源係第一格 class 以前叫 res，
+     撞咗資源卡 .res 嘅深啡字＋邊框，經典深色底上面深色黐底；
+     已改名 cards，呢度再確保深色主題用亮色、淺色主題用深色。
+     獎項格金底深字照舊。版面同字體大小不變。 */
+  body[data-theme] .pubstat{color:#3d2c12}
+  body[data-theme="classic"] .pubstat{color:#fff8e7}
+  body[data-theme="cyber"] .pubstat{color:#e0faff}
+  body[data-theme="festive"] .pubstat{color:#43301e}
+  body[data-theme="cny"] .pubstat{color:#4a2410}
+  body[data-theme="easter"] .pubstat{color:#4a3550}
+  body[data-theme] .pubstat.award{color:#7a4d00}
+  /* 震動替代閃光：iOS Safari 冇 navigator.vibrate，
+     輪到你／交易／擲骰嗰陣用畫面邊閃金光代替震動 */
+  .alertflash{position:fixed;inset:0;z-index:350;pointer-events:none;opacity:0;
+    box-shadow:inset 0 0 0 4px rgba(242,193,78,.95),inset 0 0 46px rgba(242,193,78,.55)}
+  .alertflash.show{animation:alertflash .65s ease-out}
+  @keyframes alertflash{0%{opacity:0}18%{opacity:1}45%{opacity:.25}70%{opacity:.85}100%{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.alertflash{display:none}}
 </style>
 </head>
 <body>
@@ -2422,8 +2564,8 @@
       <button id="zoomResetBtn" aria-label="棋盤回中，還原原大小" title="棋盤回中，還原原大小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></button>
     </div>
     <button class="redrawbtn" id="redrawBtn" aria-label="重畫島嶼，重新生成地圖"><span class="scissors" aria-hidden="true">✂</span>重畫島嶼</button>
+    <!-- 機率提示開關收埋入設定（擲骰機率提示），棋盤右邊唔再放 % 掣 -->
     <div class="boardtools" id="boardTools">
-      <button id="probBtn" aria-label="擲骰機率提示開關" title="機率提示：邊格最旺">％</button>
       <button id="chatBtn" aria-label="快捷訊息同表情貼圖" title="快捷訊息／表情">💬</button>
       <button id="nudgeBtn" aria-label="催促對方行動" title="催促對方行動" style="display:none">⏰</button>
     </div>
@@ -2451,6 +2593,7 @@
 <div id="voiceAudios" style="display:none" aria-hidden="true"></div>
 <div class="overlay" id="overlay"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"></div>
+<div class="alertflash" id="alertFlash" aria-hidden="true"></div>
 
 <script>
 "use strict";
@@ -2622,9 +2765,10 @@ var firstDrawGameId = null, firstDrawSeenGameId = null, setupDrawPending = false
 
 /* ============ 第一期：版本／邀請連結／自動重連／記住設定／自動存檔 ============ */
 var GAME_VERSION = "v25";   // v25：三期功能（交易一撳接受／還價條、機率提示、催促、觀戰、房主轉移、戰績成就每日挑戰、快捷訊息表情、自訂地圖、隨機事件卡、AI 交易加強）＋玩家公開資訊 pill；連線協議升 3，朋友要全員更新 v25 先入到房，舊版會被擋並提示更新，單機唔受影響。v24：語音加密加強（邀請碼驗證入房、語音只接同房已驗證玩家、DTLS-SRTP 狀態即時驗證同顯示 🔒、離房即停咪清 stream）；v23：Online 房即時語音 chat room（WebRTC mesh，撳開咪先攞權限，語音要全員同一最新版）；v22：各模式公平／bug 修復（航海家數字牌組成固定、港口按島分配、數字唔同號相鄰、最長道路平手懸空、AI 唔偷睇手牌）＋手機版面棋盤做主體、面板分頁；基礎模式連線協議 2 不變，同舊版照常玩，擴充模式要全員更新
-var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，各玩家各自揀，唔入對局狀態、唔經連線同步
+var uiTheme = "paper";      // paper 紙藝 | classic 經典 | festive 節日聖誕 | cny 農曆新年 | cyber Cyber | easter 復活節；純視覺，唔入對局狀態；Online 房跟房主主題同步（roomTheme）
 var manualTheme = "paper";  // 用戶手動揀過嘅風格（記住；自動關閉時用呢個）
 var themeAuto = true;       // 跟香港日曆自動揀風格（預設開；手動切換即時生效，唔會即刻彈返，下次開啟先再跟日曆）
+var roomTheme = null;       // Online 房主題（房主權威）：房主轉主題廣播全房即時套用；客人離房還原自己主題
 var THEME_LABEL = {paper:"紙藝風格",classic:"經典風格",festive:"節日風格",cny:"農曆新年風格",cyber:"Cyber 風格",easter:"復活節風格"};
 var CALENDAR_THEME_LABEL = {paper:"紙藝風格",festive:"聖誕風格",cny:"農曆新年風格",easter:"復活節風格"};
 var THEME_KEYS = ["paper","classic","festive","cny","cyber","easter"];
@@ -2786,6 +2930,12 @@ function savePrefs(){
    manual=true 係用戶手動揀，記住做手動風格，今次開啟期間唔會俾自動彈返 */
 function applyTheme(v,announce,manual){
   if(THEME_KEYS.indexOf(v)<0)v="paper";
+  /* Online 房主題跟房主：客人手動轉會俾房主主題蓋返，講明唔好以為壞咗；
+     客人自己嘅手動主題唔會俾覆寫，離房還原 */
+  if(mode==="guest"&&roomTheme&&v!==roomTheme){
+    if(manual)toast("房間主題跟房主（"+THEME_LABEL[roomTheme]+"），轉主題要房主轉");
+    v=roomTheme;manual=false;
+  }
   uiTheme=v;
   if(manual)manualTheme=v;
   document.body.setAttribute("data-theme",v);
@@ -2794,6 +2944,30 @@ function applyTheme(v,announce,manual){
   if(typeof applySky==="function")applySky();
   if(S)render();
   if(announce)toast("風格："+THEME_LABEL[v]+" · "+({paper:"木琴／鋼片琴 BGM",classic:"民謠結他 BGM",festive:"《鈴鐺響叮噹》BGM",cny:"新年祝福 BGM",cyber:"合成器琶音 BGM",easter:"春日八音盒 BGM"}[v]||""));
+  /* 房主轉主題（手動或者跟日曆自動）：廣播全房，客人同觀戰者即時套用 */
+  if(mode==="host"){roomTheme=v;broadcastTheme();}
+}
+/* 房主廣播主題俾全房（客人＋觀戰者） */
+function broadcastTheme(){
+  if(mode!=="host")return;
+  var msg={type:"theme",theme:uiTheme};
+  Object.keys(guestConns).forEach(function(k){
+    var conn=guestConns[k];
+    if(conn&&conn.open){try{conn.send(msg);}catch(e){}}
+  });
+  Object.keys(spectatorConns).forEach(function(k){
+    var conn=spectatorConns[k];
+    if(conn&&conn.open){try{conn.send(msg);}catch(e){}}
+  });
+}
+/* 客人套用房主主題：唔覆寫自己手動主題，離房還原 */
+function applyRoomTheme(theme,announce){
+  if(THEME_KEYS.indexOf(theme)<0)return;
+  roomTheme=theme;
+  if(uiTheme!==theme){
+    applyTheme(theme,false);
+    if(announce)toast("房主轉咗主題："+THEME_LABEL[theme]);
+  }
 }
 function saveSession(){
   if(mode==="ai"||!roomCode)return;
@@ -3629,10 +3803,11 @@ function switchBGMTheme(theme){
   scheduleBGM();
 }
 function playDiceSound(){
-  if(!sfxOn||!ensureAudio())return;
   var nowMs=Date.now();
   if(nowMs-lastDiceSoundAt<650)return;   // 同一次擲骰唔好重複播（本機+同步）
   lastDiceSoundAt=nowMs;
+  buzz(70);   // 擲骰短震；iOS 冇震動就閃光代替（同音效開關分開）
+  if(!sfxOn||!ensureAudio())return;
   var t=audioCtx.currentTime+0.01;
   [0,0.055,0.11,0.17,0.235,0.305,0.375,0.45].forEach(function(dt,i,arr){
     var last=i===arr.length-1,when=t+dt;
@@ -3656,8 +3831,33 @@ function playDiceSound(){
     click.start(when);click.stop(when+0.12);
   });
 }
+/* 震動支援偵測：Android Chrome 有 navigator.vibrate，真震到；
+   iOS Safari 完全冇呢個 API，開咗震動都唔會震，改用閃光＋提示音代替，
+   設定入面會講明，唔好俾人以為開咗就會震 */
+var canVibrate=typeof navigator!=="undefined"&&typeof navigator.vibrate==="function";
+var isIOSDevice=/iPhone|iPad|iPod/.test(navigator.userAgent||"")||
+  (navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function flashAlert(){
+  var el=document.getElementById("alertFlash");if(!el)return;
+  el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+}
+function buzz(pattern){
+  if(!vibrateOn)return false;
+  if(canVibrate){
+    try{return navigator.vibrate(pattern||[120,60,120]);}catch(e){return false;}
+  }
+  flashAlert();   // 冇震動支援（例如 iOS）：閃光代替
+  return false;
+}
+function vibrateSupportText(){
+  if(canVibrate)
+    return "呢部機支援震動：擲骰、輪到你、收到交易／被抽牌嗰陣會震。";
+  if(isIOSDevice)
+    return "呢部機係 iOS，Safari 唔支援網頁震動，開咗都唔會震；會改用閃光＋提示音代替。";
+  return "呢部機／瀏覽器唔支援網頁震動，開咗都唔會震；會改用閃光＋提示音代替。";
+}
 function playAlertSound(){
-  if(vibrateOn&&navigator.vibrate){try{navigator.vibrate([90,60,90]);}catch(e){}}
+  buzz([120,60,120]);   // 輪到你／交易／被抽牌：Android 真震，iOS 閃光代替
   if(!sfxOn||!ensureAudio())return;
   var t=audioCtx.currentTime+0.01;
   [880,1174].forEach(function(freq,i){
@@ -4455,6 +4655,8 @@ function publicInfo(i,lens){
     pubScore:publicScore(p,myIndex)
   };
 }
+/* 玩家卡公開資訊：圖示＋數字。cls 唔可以用 res——會撞資源卡 .res 嘅
+   深啡字＋邊框，經典深色底上面第一格（資源牌數）深色黐底睇唔清 */
 function pubStat(cls,icon,val,award){
   return "<span class='pubstat "+cls+(award?" award":"")+"'>"+PUB_ICONS[icon]+
     "<span>"+val+"</span></span>";
@@ -6824,7 +7026,7 @@ function openResourcePicker(title,cb){
   });
 }
 function quickMsgRowHTML(target){
-  return "<p style='margin:8px 0 2px;font-weight:700'>快速訊息</p><div class='quickrow'>"+
+  return "<p class='quickhead'>快速訊息</p><div class='quickrow'>"+
     QUICK_MSGS.map(function(m,i){
       return "<button data-quick='"+i+"'>"+escHTML(m)+"</button>";
     }).join("")+"</div>";
@@ -6879,7 +7081,7 @@ function openTrade(preset){
       var n=bundle[k]||0;
       var max=attr==="give"?p.res[k]:9;
       return "<div class='traderow'><span class='tname'><span style='color:"+RES[k].color+"'>"+resIcon(k)+"</span> "+
-        RES[k].name+"<span class='n'><span style='white-space:nowrap'>你有 "+p.res[k]+" 張</span> <span style='white-space:nowrap'>銀行 "+bankRate(myIndex,k)+":1</span></span></span>"+
+        RES[k].name+"<span class='n'>有 "+p.res[k]+" 張 · 銀行 "+bankRate(myIndex,k)+":1</span></span>"+
         "<button class='stepbtn' data-"+attr+"-minus='"+k+"' "+(n<=0?"disabled":"")+" aria-label='減少"+RES[k].name+"'>−</button>"+
         "<span class='stepct'>"+n+"</span>"+
         "<button class='stepbtn' data-"+attr+"-plus='"+k+"' "+(n>=max?"disabled":"")+" aria-label='增加"+RES[k].name+"'>＋</button></div>";
@@ -6899,7 +7101,7 @@ function openTrade(preset){
       : "未有港口：銀行固定 4:1。起村莊喺海邊港口旁邊可以 3:1 或指定資源 2:1。";
     var targets="";
     if(!isCounter){
-      targets="<p style='margin:8px 0 2px;font-weight:700'>交易對象</p><div class='targetrow4'>"+
+      targets="<p class='tradehead'>交易對象</p><div class='targetrow4'>"+
         "<button class='target"+(target===-1?" sel":"")+"' data-target='-1'>全場<span class='n'>邊個接受先成交</span></button>";
       S.players.forEach(function(pl,i){
         if(i===myIndex)return;
@@ -6917,7 +7119,7 @@ function openTrade(preset){
       "<div class='tradecol'><p class='tradehead'>我付出</p>"+stepperRows(give,"give")+"</div>"+
       "<div class='tradecol'><p class='tradehead'>我想換取</p>"+stepperRows(get,"get")+"</div></div>"+
       targets+
-      "<p style='font-size:13px;color:inherit;opacity:.75'>"+portNote+
+      "<p class='tradenote'>"+portNote+
       (overlap?"<br><b style='color:#c0392b'>同一種資源唔可以同時付出又換取。</b>":"")+
       (!isCounter?"<br>銀行兌換：付出啱啱兌換率咁多張同一資源，換 1 張其他資源。":"")+
       (S.isPairedTurn?"<br><b>配對回合：只可向銀行／港口交易。</b>":"")+"</p>"+
@@ -8946,8 +9148,7 @@ function expectedProduction(pid){
   return sum;
 }
 function updateProbUI(){
-  var btn=document.getElementById("probBtn"),chip=document.getElementById("probChip");
-  if(btn)btn.classList.toggle("on",probOn);
+  var chip=document.getElementById("probChip");
   if(!chip)return;
   if(!probOn||!S){chip.style.display="none";return;}
   var byNum={};
@@ -9231,7 +9432,7 @@ function render(rolling){
     /* 公開資訊一行圖示＋數字：資源牌總數／發展卡張數／已出騎士／最長路長，
        獎項持有者嗰格金色；撳 pill 開詳情（村莊城市、獎項、自己明細） */
     var pubHTML="<div class='pubrow' aria-hidden='true'>"+
-      pubStat("res","res",info.resTotal,false)+
+      pubStat("cards","res",info.resTotal,false)+
       pubStat("dev","dev",info.devCount,false)+
       pubStat("knight","knight",info.knightsPlayed,info.armyAward)+
       pubStat("road","road",info.roadLen,info.roadAward)+"</div>";
@@ -9446,7 +9647,7 @@ function broadcastToSeat(seat,forceBoard,rolling){
   var notice=(noticeQueues[seat]||[]).join("；");
   noticeQueues[seat]=[];
   try{
-    conn.send({type:"state",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+    conn.send({type:"state",version:GAME_VERSION,protocol:PROTOCOL_VERSION,theme:uiTheme,
       seq:++broadcastSeq,session:broadcastSession,
       state:sanitizeState(seat,forceBoard||!sentBoard[seat]),
       rolling:!!rolling,notice:notice||null,serverNow:Date.now()});
@@ -9899,7 +10100,7 @@ function themeCardsHTML(){
       "' data-theme='"+c[0]+"' aria-pressed='"+(uiTheme===c[0])+"'>"+c[1]+
       "<span class='tname'>"+c[2]+"</span><span class='tdesc'>"+c[3]+"</span></button>";
   }).join("")+"</div>"+
-  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動揀即時生效，會記住。各人揀自己嘅，唔影響對局。</p>";
+  "<p style='font-size:12.5px;color:inherit;opacity:.75;margin:4px 0 0'>手動揀即時生效，會記住。Online 房入面主題跟房主：房主轉，全房一齊即時轉；離房還原自己主題。</p>";
 }
 function modeCardsHTML(){
   var keys=Object.keys(GAME_MODES);
@@ -10629,6 +10830,8 @@ function showSettings(){
     "<p style='font-size:13px;color:inherit;opacity:.75'>逾時會自動行動，唔會卡死成局。</p>"+
     "<label>震動提示</label>"+segRowHTML("segVib",
       [["on","開"],["off","關"]],vibrateOn?"on":"off")+
+    "<p style='font-size:13px;color:inherit;opacity:.75;margin:2px 0 0'>"+
+      vibrateSupportText()+"</p>"+
     "<label>背景音樂 / 音效</label>"+segRowHTML("segBgm",
       [["on","音樂開"],["off","音樂關"]],bgmOn?"on":"off")+
     segRowHTML("segSfx",[["on","音效開"],["off","音效關"]],sfxOn?"on":"off")+
@@ -10677,7 +10880,10 @@ function showSettings(){
   });
   bindSegRow("segThemeAuto",function(v){
     themeAuto=v==="on";
-    if(themeAuto){
+    if(mode==="guest"&&roomTheme){
+      /* 房入面主題跟房主，自動／手動設定離房先再生效 */
+      toast("房間主題跟房主（"+THEME_LABEL[roomTheme]+"），離房後用返自己設定");
+    }else if(themeAuto){
       var info=hkCalendarInfo();
       applyTheme(info.theme,false);
       toast("跟香港日曆自動："+CALENDAR_THEME_LABEL[info.theme]);
@@ -10694,7 +10900,9 @@ function showSettings(){
     afkEnabled=v==="on";savePrefs();afkSignature="";afkDeadlineAt=0;
     if(S)S.deadlineAt=0;updateTimerBadge();
   });
-  bindSegRow("segVib",function(v){vibrateOn=v==="on";savePrefs();if(vibrateOn)playAlertSound();});
+  bindSegRow("segVib",function(v){vibrateOn=v==="on";savePrefs();
+    if(vibrateOn){playAlertSound();   // 即刻試一次：Android 震、iOS 閃光＋提示音
+      if(!canVibrate)toast(isIOSDevice?"iOS 唔支援震動，已改用閃光＋提示音":"呢部機唔支援震動，已改用閃光＋提示音");}});
   bindSegRow("segBgm",function(v){
     bgmOn=v==="on";savePrefs();updateAudioButtons();
     if(bgmOn){audioUnlocked=true;ensureAudio();startBGM();}else stopBGM();
@@ -10706,7 +10914,8 @@ function showSettings(){
     if(bgmOn){audioUnlocked=true;ensureAudio();startBGM();applyBGMVolume();}
   };
   bindSegRow("segSfx",function(v){sfxOn=v==="on";savePrefs();updateAudioButtons();});
-  bindSegRow("segProb",function(v){probOn=v==="on";savePrefs();render();});
+  bindSegRow("segProb",function(v){probOn=v==="on";savePrefs();render();
+    toast(probOn?"機率提示開：紅圈係最旺格（6／8）":"機率提示關");});
   bindSegRow("segEvents",function(v){eventsOn=v==="on";savePrefs();
     toast(eventsOn?"隨機事件卡開（下一局生效）":"隨機事件卡關（下一局生效）");});
   document.getElementById("setStats").onclick=showStats;
@@ -10863,7 +11072,7 @@ function resumeHostSave(payload,retried){
   }
   cleanupPeer();clearReconnect();
   intentionalLeave=false;versionBlocked=false;
-  mode="host";myIndex=0;onlineStarted=true;roomCode=payload.roomCode;
+  mode="host";myIndex=0;onlineStarted=true;roomCode=payload.roomCode;roomTheme=uiTheme;
   roomToken=normalizeToken(payload.roomToken).length>=16?normalizeToken(payload.roomToken):genRoomToken();
   hostWantedCode=roomCode;createAttempts=0;hostPeerOpen=false;
   lobbyPlayers=[{seat:0,name:myName,connected:true,clientId:ensureClientId()}];
@@ -11147,7 +11356,7 @@ function createRoom(opts){
   cleanupPeer();clearReconnect();clearJoinWatchdog();
   intentionalLeave=false;versionBlocked=false;joinRejected=false;
   voiceRoster={};
-  mode="host";myIndex=0;spectator=false;onlineStarted=false;createAttempts=0;hostPeerOpen=false;
+  mode="host";myIndex=0;spectator=false;onlineStarted=false;createAttempts=0;hostPeerOpen=false;roomTheme=uiTheme;
   var wantedCode=String(opts.code||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
   roomCode=wantedCode.length===6?wantedCode:randomCode();
   roomToken=normalizeToken(opts.token).length>=16?normalizeToken(opts.token):genRoomToken();
@@ -11281,6 +11490,7 @@ function setupHostConn(conn){
       if(takeoverTimer){clearTimeout(takeoverTimer);takeoverTimer=null;}
       lastHostBackup=null;
       spectator=!!msg.spectator;
+      applyRoomTheme(msg.theme,false);
       myIndex=msg.seat;roomCode=msg.roomCode;lobbyPlayers=msg.players||[];
       window.__lobbySpectators=msg.spectators||[];
       if(msg.voice)applyVoiceRoster(msg.voice);
@@ -11304,8 +11514,11 @@ function setupHostConn(conn){
       scheduleTakeover(1200);
     }else if(msg.type==="voice"){
       applyVoiceRoster(msg.players||[]);
+    }else if(msg.type==="theme"){
+      applyRoomTheme(msg.theme,true);   // 房主轉主題，全房即時套用
     }else if(msg.type==="lobby"){
       if(msg.protocol!==PROTOCOL_VERSION){handleGuestVersionMismatch(msg.version);return;}
+      applyRoomTheme(msg.theme,false);
       lobbyPlayers=msg.players||[];
       window.__lobbySpectators=msg.spectators||[];
       if(GAME_MODES[msg.gameMode])selectedGameMode=msg.gameMode;
@@ -11315,6 +11528,7 @@ function setupHostConn(conn){
       updateOnlineBar();
     }else if(msg.type==="state"){
       connStatus="對局同步中";
+      applyRoomTheme(msg.theme,false);
       receiveState(msg);
     }else if(msg.type==="reject"){
       clearJoinWatchdog();
@@ -11498,7 +11712,7 @@ function hostAcceptGuest(conn,msg){
   else lobbyPlayers.push({seat:seat,name:name,connected:true,clientId:clientId,version:msg.version||"",
     peerId:connPeerId,voiceOn:!!msg.voiceOn,voiceMuted:!!msg.voiceMuted});
   lobbyPlayers.sort(function(a,b){return a.seat-b.seat;});
-  var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+  var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,theme:uiTheme,
     seat:seat,roomCode:roomCode,started:onlineStarted,players:publicLobbyPlayers(),
     voice:hostVoiceRoster(),
     gameMode:onlineStarted?modeOf(S):selectedGameMode};
@@ -11540,7 +11754,7 @@ function acceptSpectator(conn,msg,name,clientId){
     try{spectatorConns[conn._clientId].close();}catch(e){}
   }
   spectatorConns[conn._clientId]=conn;
-  var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+  var welcomeMsg={type:"welcome",version:GAME_VERSION,protocol:PROTOCOL_VERSION,theme:uiTheme,
     seat:-1,spectator:true,roomCode:roomCode,started:onlineStarted,
     players:publicLobbyPlayers(),spectators:spectatorNames(),
     gameMode:onlineStarted?modeOf(S):selectedGameMode};
@@ -11558,7 +11772,7 @@ function acceptSpectator(conn,msg,name,clientId){
 function broadcastToSpectator(conn,forceBoard){
   if(!conn||!conn.open||!onlineStarted)return false;
   try{
-    conn.send({type:"state",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+    conn.send({type:"state",version:GAME_VERSION,protocol:PROTOCOL_VERSION,theme:uiTheme,
       seq:++broadcastSeq,session:broadcastSession,
       state:sanitizeState(-1,forceBoard||!conn._sentBoard),
       rolling:false,notice:null,serverNow:Date.now()});
@@ -11615,7 +11829,7 @@ function becomeHost(){
   clearReconnect();clearJoinWatchdog();
   leaveVoice(true);
   cleanupPeer();
-  mode="host";spectator=false;
+  mode="host";spectator=false;roomTheme=uiTheme;   // 接任房主：自己主題做全房主題，客人重連 welcome 會收到
   onlineStarted=!!backup.onlineStarted;
   selectedGameMode=GAME_MODES[backup.gameMode]?backup.gameMode:selectedGameMode;
   lobbyPlayers=(backup.lobbyPlayers||[]).map(function(lp){
@@ -11648,7 +11862,7 @@ function becomeHost(){
 }
 function sendLobby(){
   if(mode!=="host")return;
-  var msg={type:"lobby",version:GAME_VERSION,protocol:PROTOCOL_VERSION,
+  var msg={type:"lobby",version:GAME_VERSION,protocol:PROTOCOL_VERSION,theme:uiTheme,
     players:publicLobbyPlayers(),spectators:spectatorNames(),
     started:onlineStarted,gameMode:selectedGameMode};
   Object.keys(guestConns).forEach(function(k){
@@ -11732,6 +11946,8 @@ function leaveOnline(){
   pendingResume=null;clearAutosave();clearSession();
   cleanupPeer();clearSetupRetry();
   mode="ai";myIndex=0;spectator=false;lastHostBackup=null;
+  roomTheme=null;
+  applyTheme(themeAuto?hkCalendarInfo().theme:manualTheme,false);   // 離房還原自己主題
   onlineStarted=false;roomCode="";roomToken="";lobbyPlayers=[];
   connStatus="";localBuildMode=null;activePrompt=null;
   updateRoomURL();
@@ -12340,7 +12556,7 @@ function showHelp(){
     "<p><b>起村莊：</b>村莊要起喺自己道路嘅末端，而且唔可以同其他村莊／城市相鄰。如果「村莊」掣變淡，撳落去會話你知係差資源定差位置；差位置嗰陣會帶你先修一條道路伸出去。</p>"+
     "<p><b>港口：</b>海邊有 9 個港口——4 個 3:1、5 個指定資源 2:1。村莊／城市起喺港口旁邊兩個交叉點之一，向銀行兌換嗰陣就平啲（未有港口固定 4:1）。開局選位記得留意港口。</p>"+
     "<p><b>交易：</b>可以付出／換取多張資源，揀單一對象或者向全場開價（邊個接受先成交）；對方可以接受、拒絕或者還價，AI 亦會主動開價同還價。交易提議 30 秒自動取消。交易介面仲有快速訊息。</p>"+
-    "<p><b>操作：</b>點選放置位置後要撳「確認」先生效，唔怕誤觸；拖動可以移動棋盤，雙指捏合、雙擊或者右上角掣可以放大，⟲ 還原。擲骰產出嘅地格會高亮，仲有浮動資源提示；輪到你、被抽牌或者收到交易提議會有提示音同震動。</p>"+
+    "<p><b>操作：</b>點選放置位置後要撳「確認」先生效，唔怕誤觸；拖動可以移動棋盤，雙指捏合、雙擊或者右上角掣可以放大，⟲ 還原。擲骰產出嘅地格會高亮，仲有浮動資源提示；輪到你、被抽牌或者收到交易提議會有提示音同震動（iOS Safari 唔支援網頁震動，會改用閃光＋提示音）。</p>"+
     "<p><b>同朋友網上對戰：</b>撳「新局」或者重新整理後揀「建立房間」，用「分享邀請連結」直接傳俾朋友，佢撳開就會自動填好房號同邀請碼；亦可以俾 6 位房號＋24 位邀請碼佢手動加入，淨知房號入唔到房，邀請連結唔好公開貼。2–4 位真人玩家，空位由 AI 補上，朋友亦可以中途加入接手 AI 座位。斷線會自動重連返自己座位，唔使重新入房號；如果提示版本唔一致，雙方重新整理頁面攞最新版再入房。部分流動網絡會阻擋玩家直連，連唔到嗰陣試下轉 Wi-Fi／流動數據。</p>"+
     "<p><b>語音傾偈：</b>入咗 Online 房之後，棋盤上方房號旁邊有開咪圖示掣，咪預設關，撳開咪掣先會攞咪高峰權限，之後可以靜音／開咪、調音量、睇邊個講緊（綠色光圈），離開語音或者離開房間即刻停咪。大廳等開局嗰陣都可以開咪傾。語音要全員同一最新版先互通，舊版朋友要重新整理頁面更新；戴耳機效果更好，唔會回音。iPhone Safari 如果撳開咪冇反應或者拒絕咗權限，去「設定 → Safari → 咪高峰」或者網址列 aA → 網站設定，允許咪高峰再撳過。</p>"+
     "<p><b>🔒 語音加密：</b>聲音經 WebRTC 內置 DTLS-SRTP 喺玩家裝置之間直接加密傳送，連線伺服器只幫手接線、聽唔到內容；房號旁邊嘅鎖掣會即時驗證每條通話嘅 DTLS 狀態，撳鎖掣睇「🔒 加密通話 · DTLS-SRTP 已驗證」詳情。入房要房號＋邀請碼，語音只接同房已驗證玩家，陌生來電會拒絕；唔錄音、唔儲存語音。邀請連結等同密碼，唔好公開貼。</p>"+
@@ -12351,7 +12567,7 @@ function showHelp(){
     "<tr><td>城市</td><td>"+costText(COSTS.city)+"（2 小麥+3 礦石，升級村莊）</td></tr>"+
     "<tr><td>發展卡</td><td>"+costText(COSTS.dev)+"（羊毛+小麥+礦石）</td></tr></table>"+
     "<p><b>發展卡：</b>牌組共 25 張——騎士 14 張、勝利點 5 張、道路建設／豐年／壟斷各 2 張。騎士（移強盜+抽牌）、道路建設（免費 2 條路）、豐年（揀 2 張資源）、壟斷（收走全場一種資源）、勝利點（自動 +1 分）。洗牌時唔會連續 3 張都係騎士，「發展卡」掣亦會顯示牌組剩幾多張。每回合只可打一張，買入嗰回合唔打得（勝利點卡除外，自動計分而且其他玩家睇唔到，結算先公開）。</p>"+
-     "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。各玩家可以各自揀，唔影響對局同連線。</p>"+
+     "<p><b>風格：</b>⚙ 設定入面可以即時切換六種風格並記住選擇——紙藝風格（立體紙疊，連日夜天氣）、經典風格（平面清爽地形同原色海洋）、節日風格（聖誕雪地、聖誕樹、彩燈、禮物同落雪）、農曆新年（紅金、燈籠、梅花、祥雲、福字同舞獅，村莊掛紅燈籠）、Cyber 風格（霓虹深色底、電路紋、發光道路建築同全息數字牌）、復活節風格（粉彩春色、彩蛋、兔仔、春花同彩虹）。Online 房入面主題跟房主，房主轉全房一齊轉；單機／離房後用返自己揀嘅主題。</p>"+
     "<p><b>日夜同天氣：</b>每局開局會隨機抽日夜時段（黎明／日／黃昏／夜）同天氣（晴／紙雲／紙雨／紙雪／海浪），之後跟回合同時間慢慢演變，夜晚村莊、城市同港口紙燈會亮起；重畫島嶼或者開新局會重新隨機。全部都係裝飾，唔會遮棋盤或者影響玩法，網上對戰每位玩家畫面各自隨機。</p>"+
      "<p><b>音樂同音效：</b>第一次點按畫面後會開始播放背景音樂，每種風格有唔同 BGM——紙藝木琴／鋼片琴、經典民謠結他、聖誕《鈴鐺響叮噹》（公有領域旋律，鈴鐺聲合成）、農曆新年《新年祝福》（原創賀年旋律，笛子／嗩吶、鑼鼓鈸、鞭炮點綴，即時合成）、Cyber 合成器琶音、復活節春日八音盒；切換風格會即時換歌。風格預設跟香港日曆自動揀：聖誕期（12月1日至26日）聖誕風格、農曆新年期（年廿八至正月十五）農曆新年風格、復活節期（耶穌受難日至復活節星期一）復活節風格、其他日子紙藝風格；⚙ 設定入面可以關閉自動，改用記住嘅手動風格，手動切換即時生效、唔會即刻彈返。擲骰嗰陣有骰仔聲；面板右邊兩個掣可以分別開關背景音樂同骰仔音效，⚙ 設定入面可以調音樂音量，開關同音量都會記住。</p>"+
     "</div></details>"+
@@ -12413,10 +12629,6 @@ document.getElementById("newBtn").onclick=function(){
   bindModeCards(null);
 };
 document.getElementById("tradeBtn").onclick=openTrade;
-document.getElementById("probBtn").onclick=function(){
-  probOn=!probOn;savePrefs();render();
-  toast(probOn?"機率提示開：紅圈係最旺格（6／8）":"機率提示關");
-};
 document.getElementById("chatBtn").onclick=openChatSheet;
 document.getElementById("nudgeBtn").onclick=function(){
   dispatchAction({type:"nudge"});
