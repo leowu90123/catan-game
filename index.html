@@ -2251,14 +2251,17 @@
     .pubstat svg{width:12px;height:12px}
   }
   /* 詳情彈窗 */
-  .pdhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  /* 名字唔截斷：分數說明另起一行，唔同名字爭闊度；名太長就換行／標籤落下一行 */
+  .pdhead{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px}
   .pdhead .dot{width:16px;height:16px;flex:none}
-  .pdhead h2{margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sheet .pdhead h2{margin:0;flex:0 1 auto;min-width:0;white-space:normal;
+    overflow-wrap:anywhere;line-height:1.25}
   .pdtag{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;
     background:rgba(217,164,65,.2);color:inherit}
   .pdscore{margin-left:auto;text-align:right;flex:none}
   .pdscore b{font-size:27px;color:#b5761f;line-height:1;font-variant-numeric:tabular-nums}
-  .pdscore span{display:block;font-size:11px;font-weight:700;opacity:.75;margin-top:2px}
+  .pdscoresub{text-align:right;font-size:11.5px;font-weight:700;opacity:.8;
+    line-height:1.4;margin:2px 0 6px}
   body[data-theme="classic"] .pdscore b{color:#d9a441}
   body[data-theme="cyber"] .pdscore b{color:#22d3ee}
   body[data-theme="festive"] .pdscore b,body[data-theme="cny"] .pdscore b{color:#c0392b}
@@ -2278,9 +2281,16 @@
     background:rgba(242,193,78,.24);border-color:#d9a441}
   .pdsec{font-size:13px;font-weight:900;margin:10px 0 4px}
   .pdchips{display:flex;flex-wrap:wrap;gap:5px}
+  /* bitem 底色永遠係 inline 淺色 tint（資源／發展卡），字固定深色，
+     唔跟深色主題嘅淺字，否則淺底淺字睇唔清 */
   .pdchips .bitem{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;
-    border-radius:999px;font-size:13px;font-weight:800}
-  .pdchips .bitem.zero{opacity:.42}
+    border-radius:999px;font-size:13px;font-weight:800;color:#3d2c17;
+    border:1px solid rgba(90,64,32,.28)}
+  .bundle .bitem{color:#3d2c17}
+  /* 零張：淺灰底＋深灰字（唔用 opacity，唔會同深色底溝到灰底灰字） */
+  .pdchips .bitem.zero{background:#d9d6cf!important;color:#5c554a;
+    border-color:rgba(90,80,64,.3)}
+  .pdchips .bitem.zero>span{color:#8a8172!important}
   .pdchips .ric svg{width:15px;height:15px;display:block}
   .pdbreak{font-size:13.5px;font-weight:700;line-height:1.6;margin:8px 0 0}
   .pdnote{font-size:12.5px;opacity:.75;line-height:1.5;margin:8px 0 0}
@@ -2322,29 +2332,34 @@
     box-shadow:0 3px 10px rgba(60,40,10,.25);max-width:calc(100% - 60px)}
   body[data-theme="classic"] .probchip,body[data-theme="cyber"] .probchip{
     background:rgba(10,30,44,.9);color:#d9f6ff;border-color:rgba(94,234,212,.5)}
-  /* 交易一撳條：浮喺棋盤底，唔阻睇棋盤，接受／還價／拒絕一撳搞掂 */
-  .tradebar{position:absolute;left:6px;right:6px;bottom:6px;z-index:9;display:none;
-    align-items:center;gap:6px;padding:7px 8px;border-radius:14px 6px 14px 6px;
-    background:linear-gradient(180deg,#fffaf0,#fdf3d7);border:2px dashed #d9a441;
-    box-shadow:0 8px 22px rgba(60,40,10,.35);color:#4a3826}
-  .tradebar.show{display:flex}
-  .tradebar .tbinfo{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.35}
-  .tradebar .tbinfo .bundle{display:inline-flex;flex-wrap:wrap;gap:3px;vertical-align:middle}
-  .tradebar .tbinfo .bitem{padding:2px 6px;font-size:12px}
-  .tradebar button{flex:none;min-height:38px;padding:6px 10px;border-radius:11px 5px 11px 5px;
-    font-size:13.5px;font-weight:900;border:1.5px solid #c99327;background:#fffdf6;color:#5d4a33}
-  .tradebar button.tbaccept{background:linear-gradient(180deg,#f7d774,#e8b93e);color:#5c3a00;border-color:#b5761f}
-  .tradebar button:disabled{opacity:.45}
-  body[data-theme="classic"] .tradebar,body[data-theme="cyber"] .tradebar{
-    background:linear-gradient(180deg,rgba(16,52,72,.97),rgba(10,34,50,.97));color:#f3ead2}
-  body[data-theme="classic"] .tradebar button,body[data-theme="cyber"] .tradebar button{
-    background:rgba(255,255,255,.12);color:#f3ead2;border-color:rgba(242,193,78,.6)}
-  body[data-theme="classic"] .tradebar button.tbaccept,body[data-theme="cyber"] .tradebar button.tbaccept{
-    background:linear-gradient(180deg,#f7d774,#e8b93e);color:#5c3a00}
+  /* 交易提示：螢幕中間 pop-up（唔再用棋盤底一撳條）。
+     沿用 .overlay/.sheet 彈窗，加 centerpop 之後手機都置中、四邊圓角，
+     唔貼底；其他彈窗照舊底部 sheet，showModal 會清走 centerpop。 */
+  .overlay.centerpop{align-items:center;justify-content:center}
+  .overlay.centerpop .sheet{width:min(92vw,460px);max-width:460px;border-radius:18px;
+    border-bottom-width:1px;max-height:calc(100dvh - 40px -
+      env(safe-area-inset-top,0px) - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    animation:tradepop .22s ease-out}
+  .overlay.centerpop .sheet-foot{padding-bottom:12px;border-radius:0 0 18px 18px}
+  .overlay.centerpop .sheet h2{text-align:center;font-size:19px}
+  .overlay.centerpop .sheet p.tradehead,.overlay.centerpop .sheet p.quickhead{text-align:center}
+  .overlay.centerpop .bundle{justify-content:center}
+  .overlay.centerpop .bundle .bitem{font-size:15px;padding:6px 11px}
+  .overlay.centerpop .quickrow{justify-content:center}
+  .overlay.centerpop .tradepop-note{text-align:center}
+  .overlay.centerpop #trSecs{display:inline-block;min-width:52px;padding:1px 9px;border-radius:999px;
+    background:rgba(217,164,65,.22);font-weight:900}
+  .overlay.centerpop #trSecs.urgent{background:rgba(207,75,58,.25);color:#c0392b}
+  body[data-theme="classic"] .overlay.centerpop #trSecs.urgent,
+  body[data-theme="cyber"] .overlay.centerpop #trSecs.urgent{color:#ffb3a3}
+  /* 接受掣金色，同之前底部條嘅接受掣一樣一眼認到 */
+  .overlay.centerpop .btn-go{background:linear-gradient(180deg,#f7d774,#e8b93e);color:#5c3a00}
+  .overlay.centerpop .btn-go:disabled{opacity:.45}
+  @keyframes tradepop{from{opacity:0;transform:translateY(10px) scale(.96)}
+    to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.overlay.centerpop .sheet{animation:none}}
   @media (max-width:959px) and (orientation:portrait){
     .boardtools button{width:32px;height:32px;min-height:32px;font-size:14px}
-    .tradebar button{min-height:36px;padding:5px 8px;font-size:13px}
-    .tradebar .tbinfo{font-size:11.5px}
   }
   /* 表情貼圖浮泡 */
   .emotefloat{position:absolute;z-index:10;pointer-events:none;font-size:34px;line-height:1;
@@ -2419,7 +2434,7 @@
   body[data-theme] .sheet,body[data-theme] .status,body[data-theme] .panel,
   body[data-theme] .boardwrap,body[data-theme] .roomvoice,body[data-theme] .modebar,
   body[data-theme] .onlinebar,body[data-theme] .voicebar,body[data-theme] .confirmbar,
-  body[data-theme] .tradebar,body[data-theme] .toast,body[data-theme] .firstdraw,
+  body[data-theme] .toast,body[data-theme] .firstdraw,
   body[data-theme] .tutprompt,body[data-theme] .probchip,body[data-theme] .log ul{
     border-width:1px;outline-width:1px;box-shadow:var(--box-shadow)}
   body[data-theme] .sheet-foot{border-top-width:1px}
@@ -2443,7 +2458,7 @@
   body[data-theme] .redrawbtn,body[data-theme] .log summary,
   body[data-theme] .onlinebar button,body[data-theme] .voicebar button,
   body[data-theme] .modebar button,body[data-theme] .roomvoice button,
-  body[data-theme] .tradebar button,body[data-theme] .confirmbar .cno,
+  body[data-theme] .confirmbar .cno,
   body[data-theme] .sheet input[type=text],body[data-theme] .sheet select,
   body[data-theme] .sheet textarea,body[data-theme] .dot{
     border-width:1px;box-shadow:var(--card-shadow)}
@@ -2541,15 +2556,160 @@
   .alertflash.show{animation:alertflash .65s ease-out}
   @keyframes alertflash{0%{opacity:0}18%{opacity:1}45%{opacity:.25}70%{opacity:.85}100%{opacity:0}}
   @media (prefers-reduced-motion:reduce){.alertflash{display:none}}
+
+  /* ============ 彈窗／浮泡跟主題（六主題逐個對齊卡面色） ============
+     根源：開局抽籤 .firstdraw 係早期寫死深藍黑底＋淺字，紙藝／節日／
+     新年／復活節淺色主題都冇覆蓋，變成淺版面中間一嚿深色；教學浮泡
+     .tutprompt、交易飛字 .tradefly、表情名牌 .emotefloat .who 就相反，
+     寫死淺底，經典／Cyber 深色主題唔跟。邀請碼亦係深底寫死。
+     修法：每種主題定義一組彈窗色票（底／字／副字／邊／內卡／強調），
+     取自該主題本身嘅卡面色；全部彈窗（.sheet 連交易中央 pop-up、
+     玩家詳情、大廳、設定、說明、事件卡）、浮泡（toast、抽籤、確認列、
+     教學浮泡、交易飛字、表情名牌、機率標籤、狀態浮標、紀錄抽屜）
+     同彈窗內卡一律用色票，唔再寫死深／淺。淺主題淺底深字、
+     深主題（經典／Cyber）深底亮字。邊框粗幼跟 v29（1px）不變，
+     選中／獎項／主掣等強調色保留。純 CSS，連線協議不變。 */
+  body{--pop-bg:#fffaf0;--pop-ink:#4a3826;--pop-sub:#7a6248;--pop-line:#e0cda4;
+    --pop-chip:#fffdf6;--pop-chip-line:#eadfc6;--pop-accent:#8a5a12;
+    --pop-active:#fdf3d7;--pop-win-bg:linear-gradient(180deg,#ffe9a8,#f7d774);
+    --pop-win-ink:#5c3a00;--pop-win-line:#d9a441;--pop-foot:#fdf6e3;
+    --pop-urgent:#c0392b;--pop-award-bg:linear-gradient(180deg,#fff3cf,#ffe9a8);
+    --pop-award-ink:#7a4d00;--pop-sel-bg:linear-gradient(180deg,#ffedb5,#ffe39a);
+    --pop-sel-ink:#3d2c12;--pop-sel-line:#c99327}
+  body[data-theme="classic"]{--pop-bg:linear-gradient(180deg,#123c50,#0c2c3e);
+    --pop-ink:#f3ead2;--pop-sub:#b9cdd4;--pop-line:rgba(242,193,78,.45);
+    --pop-chip:rgba(255,255,255,.08);--pop-chip-line:rgba(255,255,255,.24);
+    --pop-accent:#f2d492;--pop-active:rgba(242,193,78,.22);
+    --pop-win-bg:rgba(242,193,78,.3);--pop-win-ink:#fff8e7;--pop-win-line:#f2c14e;
+    --pop-foot:rgba(6,28,41,.6);--pop-urgent:#ffb4a2;
+    --pop-award-bg:rgba(242,193,78,.24);--pop-award-ink:#fff8e7;
+    --pop-sel-bg:linear-gradient(180deg,#ffedb5,#ffe39a);--pop-sel-ink:#3d2c12;
+    --pop-sel-line:#c99327}
+  body[data-theme="festive"]{--pop-bg:#fff8ea;--pop-ink:#43301e;--pop-sub:#6b543a;
+    --pop-line:#d9b36a;--pop-chip:#fffdf6;--pop-chip-line:#e8d9b0;
+    --pop-accent:#b03024;--pop-active:#fff3d9;--pop-foot:#f7ead0}
+  body[data-theme="cny"]{--pop-bg:#fff6df;--pop-ink:#4a2410;--pop-sub:#6b4a2a;
+    --pop-line:#d9a441;--pop-chip:#fffdf6;--pop-chip-line:#ecd9a8;
+    --pop-accent:#a81f24;--pop-active:#ffeec9;--pop-foot:#f7e3b8}
+  body[data-theme="cyber"]{--pop-bg:linear-gradient(180deg,#0d2138,#081426);
+    --pop-ink:#d9f6ff;--pop-sub:#8fb8cc;--pop-line:rgba(34,211,238,.55);
+    --pop-chip:rgba(34,211,238,.08);--pop-chip-line:rgba(34,211,238,.35);
+    --pop-accent:#67e8f9;--pop-active:rgba(232,121,249,.25);
+    --pop-win-bg:rgba(217,70,239,.32);--pop-win-ink:#fdf4ff;--pop-win-line:#e879f9;
+    --pop-foot:rgba(5,12,26,.75);--pop-urgent:#f5d0fe;
+    --pop-award-bg:rgba(242,193,78,.24);--pop-award-ink:#fff8e7;
+    --pop-sel-bg:linear-gradient(180deg,#a5f3fc,#67e8f9);--pop-sel-ink:#06202e;
+    --pop-sel-line:#22d3ee}
+  body[data-theme="easter"]{--pop-bg:#fffaf5;--pop-ink:#4a3550;--pop-sub:#8a6a7a;
+    --pop-line:#f0b8d0;--pop-chip:#ffffff;--pop-chip-line:#f3d3e2;
+    --pop-accent:#b02a5e;--pop-active:#fff0f6;--pop-foot:#fff0f6;
+    --pop-win-bg:linear-gradient(180deg,#ffd6e8,#f9a8c9);--pop-win-ink:#4a1f38;
+    --pop-win-line:#e7548c;--pop-award-bg:linear-gradient(180deg,#fff3cf,#ffe9a8);
+    --pop-award-ink:#7a4d00;--pop-sel-bg:linear-gradient(180deg,#ffe3ee,#ffd6e8);
+    --pop-sel-ink:#4a1f38;--pop-sel-line:#e7548c}
+
+  /* 彈窗本體（所有 .sheet，包交易中央 pop-up）＋底部掣列 */
+  body[data-theme] .sheet{background:var(--pop-bg);color:var(--pop-ink);
+    border-color:var(--pop-line)}
+  body[data-theme] .sheet-foot{background:var(--pop-foot);
+    border-top-color:var(--pop-line)}
+  body[data-theme] .sheet h2{color:var(--pop-ink)}
+  body[data-theme] .sheet p{color:var(--pop-ink)}
+  body[data-theme] .sheet label,body[data-theme] .versionline,
+  body[data-theme] .divider{color:var(--pop-sub)}
+  body[data-theme] .divider:before,body[data-theme] .divider:after{
+    border-top-color:var(--pop-chip-line)}
+  body[data-theme] .cost-table td,body[data-theme] .stat-table th,
+  body[data-theme] .stat-table td{border-bottom-color:var(--pop-chip-line)}
+
+  /* 彈窗內卡／行／選項掣（選中狀態強調色保留，權重高過呢度） */
+  body[data-theme] .seatrow,body[data-theme] .traderow,body[data-theme] .target,
+  body[data-theme] .segrow button,body[data-theme] .stepbtn,
+  body[data-theme] .themecard,body[data-theme] .modecard,
+  body[data-theme] .helpstep,body[data-theme] .helpcard,
+  body[data-theme] .pdtile,body[data-theme] .achrow,
+  body[data-theme] .emotegrid button,body[data-theme] .maptools button,
+  body[data-theme] .tutchip,body[data-theme] .tutnav,
+  body[data-theme] .btn-alt,body[data-theme] .boardtools button,
+  body[data-theme] .sheet input[type=text],body[data-theme] .sheet select,
+  body[data-theme] .sheet textarea{
+    background:var(--pop-chip);color:var(--pop-ink);
+    border-color:var(--pop-chip-line)}
+  body[data-theme] .seatrow .tag,body[data-theme] .traderow .tname .n,
+  body[data-theme] .target .n,body[data-theme] .themecard .tdesc{color:var(--pop-sub)}
+  body[data-theme] .pdtile.award{background:var(--pop-award-bg);
+    color:var(--pop-award-ink);border-color:var(--pop-win-line)}
+  body[data-theme] .maptools button.sel,body[data-theme] .boardtools button.on{
+    background:var(--pop-win-bg);color:var(--pop-win-ink);
+    border-color:var(--pop-win-line)}
+  body[data-theme] .invitecode{background:var(--pop-chip);color:var(--pop-accent);
+    border-color:var(--pop-line)}
+  /* 選中狀態唔好俾上面內卡色蓋過（淺主題 sel 規則權重較低） */
+  body[data-theme] .segrow button.sel,body[data-theme] .target.sel{
+    background:var(--pop-active);color:var(--pop-ink);
+    border-color:var(--pop-accent)}
+  body[data-theme] .modecard.sel{background:var(--pop-sel-bg);
+    color:var(--pop-sel-ink);border-color:var(--pop-sel-line)}
+
+  /* 開局抽籤中央 pop-up（今次截圖嗰嚿） */
+  body[data-theme] .firstdraw{background:var(--pop-bg);color:var(--pop-ink);
+    border-color:var(--pop-line)}
+  body[data-theme] .firstdraw .fd-title{color:var(--pop-accent)}
+  body[data-theme] .firstdraw .fd-result{color:var(--pop-ink)}
+  body[data-theme] .firstdraw .fd-player{background:var(--pop-chip);
+    color:var(--pop-ink);border-color:var(--pop-chip-line);opacity:.62}
+  body[data-theme] .firstdraw .fd-player.active{opacity:1;
+    background:var(--pop-active);border-color:var(--pop-accent)}
+  body[data-theme] .firstdraw .fd-player.winner{opacity:1;
+    background:var(--pop-win-bg);color:var(--pop-win-ink);
+    border-color:var(--pop-win-line);
+    box-shadow:0 0 0 2px var(--pop-win-line)}
+  body[data-theme] .firstdraw .fd-order{color:var(--pop-sub)}
+
+  /* 其餘浮泡：toast、確認列、教學浮泡、交易飛字、表情名牌、
+     機率標籤、棋盤狀態浮標、對局紀錄抽屜、計時標籤 */
+  body[data-theme] .toast,body[data-theme] .confirmbar,
+  body[data-theme] .tutprompt,body[data-theme] .tradefly,
+  body[data-theme] .emotefloat .who,body[data-theme] .probchip,
+  body[data-theme] .boardwrap .status,body[data-theme] .log ul{
+    background:var(--pop-bg);color:var(--pop-ink);border-color:var(--pop-line)}
+  body[data-theme] .boardwrap .status .sub{color:var(--pop-sub)}
+  body[data-theme] .confirmbar .cno{background:var(--pop-chip);
+    color:var(--pop-ink);border-color:var(--pop-chip-line)}
+  body[data-theme] .tutprompt span{color:var(--pop-sub);opacity:1}
+  body[data-theme] .tutprompt .tpno{color:var(--pop-sub)}
+  body[data-theme] .tradefly{color:var(--pop-accent)}
+  body[data-theme] .log summary{background:var(--pop-chip);
+    color:var(--pop-accent);border-color:var(--pop-line)}
+  body[data-theme] .timerbadge{background:var(--pop-chip);
+    color:var(--pop-accent);border-color:var(--pop-line)}
+  body[data-theme] .timerbadge.urgent{background:rgba(207,75,58,.18);
+    border-color:#cf4b3a;color:var(--pop-urgent)}
+
+  /* 統一線條圖示尺寸：設定齒輪／快捷訊息等以前係 emoji／立體圖，
+     同 ？／重開／＋－／音樂／音量唔統一；而家全部自繪線條 SVG，
+     stroke 用 currentColor 跟掣本身主題色，大小一致置中 */
+  .iconbtn,.boardtools button,.zoomctl button{
+    display:inline-flex;align-items:center;justify-content:center}
+  .iconbtn svg,.boardtools button svg,.zoomctl button svg{
+    width:19px;height:19px;display:block;flex:none}
+  /* 棋盤入面嘅掣圖示唔好俾 .boardwrap svg 嘅 absolute 拉去左上角 */
+  .boardtools button svg,.zoomctl button svg,.redrawbtn .scissors svg{
+    position:static}
+  .redrawbtn .scissors{display:inline-flex;flex:none}
+  .redrawbtn .scissors svg{width:16px;height:16px;display:block}
+  .uic{display:inline-flex;vertical-align:-.24em;margin-right:5px}
+  .uic svg{width:1.18em;height:1.18em;display:block}
+  .sheet h2 .uic{margin-right:7px}
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
     <div class="scores" id="scores"></div>
-    <button class="iconbtn" id="helpBtn" aria-label="玩法說明" title="玩法說明">？</button>
-    <button class="iconbtn" id="settingsBtn" aria-label="設定" title="設定">⚙</button>
-    <button class="iconbtn" id="newBtn" aria-label="開始新局" title="開始新局">↻</button>
+    <button class="iconbtn" id="helpBtn" aria-label="玩法說明" title="玩法說明"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.2 9a2.9 2.9 0 1 1 4.1 2.7c-.9.4-1.3 1-1.3 2.1"/><path d="M12 17.4h.01" stroke-width="2.8"/></svg></button>
+    <button class="iconbtn" id="settingsBtn" aria-label="設定" title="設定"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7.3"/><circle cx="12" cy="12" r="3"/><path d="M12 2.6v2.1M12 19.3v2.1M2.6 12h2.1M19.3 12h2.1M5.4 5.4l1.5 1.5M17.1 17.1l1.5 1.5M18.6 5.4l-1.5 1.5M6.9 17.1l-1.5 1.5"/></svg></button>
+    <button class="iconbtn" id="newBtn" aria-label="開始新局" title="開始新局"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.6 3.4v4.1h-4.1"/></svg></button>
   </div>
   <!-- 房間＋語音＋模式合併一條幼列：三個子列 display:contents，
        入面嘅房號／圖示掣直接喺同一行排，唔再疊三層壓細棋盤 -->
@@ -2578,18 +2738,17 @@
       <div class="paper-waves"><span></span><span></span></div>
     </div>
     <div class="zoomctl" role="group" aria-label="棋盤縮放">
-      <button id="zoomInBtn" aria-label="放大棋盤">＋</button>
-      <button id="zoomOutBtn" aria-label="縮小棋盤">－</button>
+      <button id="zoomInBtn" aria-label="放大棋盤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button id="zoomOutBtn" aria-label="縮小棋盤"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
       <button id="zoomResetBtn" aria-label="棋盤回中，還原原大小" title="棋盤回中，還原原大小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="1.9" fill="currentColor" stroke="none"/></svg></button>
     </div>
-    <button class="redrawbtn" id="redrawBtn" aria-label="重畫島嶼，重新生成地圖"><span class="scissors" aria-hidden="true">✂</span>重畫島嶼</button>
+    <button class="redrawbtn" id="redrawBtn" aria-label="重畫島嶼，重新生成地圖"><span class="scissors" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.9 20 19.2M8.2 16.1 20 4.8"/></svg></span>重畫島嶼</button>
     <!-- 機率提示開關收埋入設定（擲骰機率提示），棋盤右邊唔再放 % 掣 -->
     <div class="boardtools" id="boardTools">
-      <button id="chatBtn" aria-label="快捷訊息同表情貼圖" title="快捷訊息／表情">💬</button>
-      <button id="nudgeBtn" aria-label="催促對方行動" title="催促對方行動" style="display:none">⏰</button>
+      <button id="chatBtn" aria-label="快捷訊息同表情貼圖" title="快捷訊息／表情"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01" stroke-width="2.7"/></svg></button>
+      <button id="nudgeBtn" aria-label="催促對方行動" title="催促對方行動" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3.1 2"/></svg></button>
     </div>
     <div class="probchip" id="probChip" style="display:none"></div>
-    <div class="tradebar" id="tradeBar"></div>
     <div class="firstdraw" id="firstDraw" aria-live="polite" aria-atomic="true"></div>
     <div class="confirmbar" id="confirmBar"></div>
   </div>
@@ -2761,6 +2920,18 @@ var MIC_OFF_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stro
 var SHARE_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='6' cy='12' r='2.6'/><circle cx='17.5' cy='5.5' r='2.6'/><circle cx='17.5' cy='18.5' r='2.6'/><path d='M8.4 10.8 15.2 6.7M8.4 13.2l6.8 4.1'/></svg>";
 var LEAVE_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M14 4h5a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 19 20h-5'/><path d='M3.5 12h11M11 7.5 15.5 12 11 16.5'/></svg>";
 var PHONE_DOWN_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.25a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9Z'/><line x1='3' y1='3' x2='21' y2='21' stroke='#c0392b' stroke-width='2.4'/></svg>";
+/* 統一線條圖示（同咪／分享／音樂同一套：24 格、2.1 線寬、currentColor 跟主題色），
+   控制掣唔再用 emoji 圖示；貼圖／事件卡／成就等內容 emoji 保留 */
+var SCISSORS_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><circle cx='6' cy='6' r='2.6'/><circle cx='6' cy='18' r='2.6'/><path d='M8.2 7.9 20 19.2M8.2 16.1 20 4.8'/></svg>";
+var LOCK_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='5' y='10.5' width='14' height='9.5' rx='2'/><path d='M8 10.5V7.5a4 4 0 0 1 8 0v3'/><path d='M12 15.2h.01' stroke-width='2.7'/></svg>";
+var WARN_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M12 4 21 20H3Z'/><path d='M12 10v4.4'/><path d='M12 17.2h.01' stroke-width='2.7'/></svg>";
+var SPEAKER_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 5 6 9H3v6h3l5 4Z'/><path d='M15.5 8.5a5 5 0 0 1 0 7'/><path d='M18.2 5.8a8.6 8.6 0 0 1 0 12.4'/></svg>";
+var TROPHY_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M7 4h10v5a5 5 0 0 1-10 0Z'/><path d='M7 5.2H4.6a2.6 2.6 0 0 0 2.7 4.1M17 5.2h2.4a2.6 2.6 0 0 1-2.7 4.1'/><path d='M12 14v3.2M8.4 20.6h7.2M9.6 20.6c.2-1.9 1.1-3.4 2.4-3.4s2.2 1.5 2.4 3.4'/></svg>";
+var MAP_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4Z'/><path d='M9 4v14M15 6v14'/></svg>";
+var EYE_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z'/><circle cx='12' cy='12' r='3'/></svg>";
+var CAL_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3.5' y='5' width='17' height='15.5' rx='2'/><path d='M3.5 10h17M8 3v4M16 3v4'/></svg>";
+var HASH_SVG="<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M9.5 4 7.5 20M16.5 4 14.5 20M4.6 9h15.8M3.6 15h15.8'/></svg>";
+function uic(svg){return "<span class='uic' aria-hidden='true'>"+svg+"</span>";}
 var activePrompt = null, shownWinGame = null, shownDiscardKey = null;
 var shownTradeId = null, shownStealId = null, noticeQueues = {}, sentBoard = {};
 var broadcastTimer = null, pendingRolling = false, onlineBarSig = "", createAttempts = 0;
@@ -4427,11 +4598,11 @@ function renderRedrawBtn(){
   if(wrap)wrap.classList.toggle("has-redraw",show);
   if(show&&mode==="guest"){
     btn.disabled=true;
-    btn.innerHTML="<span class='scissors' aria-hidden='true'>✂</span>等房主重畫";
+    btn.innerHTML="<span class='scissors' aria-hidden='true'>"+SCISSORS_SVG+"</span>等房主重畫";
     btn.title="開局放置前，房主可以重畫島嶼";
   }else{
     btn.disabled=false;
-    btn.innerHTML="<span class='scissors' aria-hidden='true'>✂</span>重畫島嶼";
+    btn.innerHTML="<span class='scissors' aria-hidden='true'>"+SCISSORS_SVG+"</span>重畫島嶼";
     btn.title="重新隨機生成地形、數字牌同港口（開局放置前任撳）";
   }
 }
@@ -4709,7 +4880,8 @@ function playerDetailHTML(i){
   var roadName=sea?"最長貿易路線":"最長道路";
   var html="<div class='pdhead'><span class='dot' style='background:"+playerVivid(i,p)+"'></span>"+
     "<h2>"+escHTML(p.name)+"</h2>"+tags+
-    "<div class='pdscore'><b>"+info.pubScore+"★</b><span>"+scoreLabel+" · "+scoreSub+"</span></div></div>"+
+    "<div class='pdscore'><b>"+info.pubScore+"★</b></div></div>"+
+    "<div class='pdscoresub'>"+scoreLabel+" · "+scoreSub+"</div>"+
     "<div class='pdgrid'>"+
     tile("res","資源牌",info.resTotal,"張",
       me?"明細喺下面":"只顯示總數，種類唔公開",false)+
@@ -4780,7 +4952,7 @@ function playerDetailHTML(i){
   if(mode==="host"&&onlineStarted&&!me&&p.human){
     html+="<div class='hostacts'><span class='hatitle'>房主權限</span>"+
       "<button type='button' class='hamute"+(fmute?" on":"")+"' data-hostmute='"+i+"'>"+
-      (fmute?"解除靜音":"🔇 靜音佢語音")+"</button>"+
+      (fmute?"解除靜音":uic(MIC_OFF_SVG)+"靜音佢語音")+"</button>"+
       "<button type='button' class='hakick' data-hostkick='"+i+"'>踢佢走</button></div>";
   }
   return html;
@@ -7098,7 +7270,7 @@ function openTrade(preset){
   if(!isCounter&&S.pendingTrade&&S.pendingTrade.from!==myIndex&&
      (S.pendingTrade.to===myIndex||S.pendingTrade.to===-1)&&
      (S.pendingTrade.declinedBy||[]).indexOf(myIndex)<0){
-    renderTradeBar();toast("交易報價喺棋盤底，一撳接受／還價");return;
+    showTradePrompt(S.pendingTrade);return;   // 交易提示喺螢幕中間 pop-up
   }
   if(!isCounter){
     if(S.current!==myIndex||S.phase!=="action"||S.over){toast("擲骰之後先可以交易");return;}
@@ -9095,7 +9267,7 @@ function recordGameResult(){
 }
 function dailyBoxHTML(){
   var dc=dailyChallenge(),r=loadRecords(),done=dailyDoneToday();
-  return "<div class='dailybox'><b>📅 每日挑戰（"+dc.date+"）</b><br>"+
+  return "<div class='dailybox'><b>"+uic(CAL_SVG)+"每日挑戰（"+dc.date+"）</b><br>"+
     dc.challenge.icon+" "+dc.challenge.label+" — "+
     (done?"<b>已完成 ✓</b>":"未完成")+
     (r.dailyStreak?" · 連續 "+r.dailyStreak+" 日":"")+"</div>";
@@ -9290,37 +9462,25 @@ function updateBoardTools(){
   }
   updateProbUI();
 }
-/* ---- 交易一撳條（唔再彈窗阻棋盤） ---- */
-function renderTradeBar(){
-  var bar=document.getElementById("tradeBar");
-  if(!bar||!S)return;
+/* ---- 交易提示：螢幕中間 pop-up（showTradePrompt），唔再用棋盤底條 ---- */
+function tradeForMe(tr){
+  return !!(tr&&!spectator&&tr.from!==myIndex&&
+    (tr.to===myIndex||tr.to===-1)&&(tr.declinedBy||[]).indexOf(myIndex)<0);
+}
+/* pop-up 開住嗰陣每半秒更新倒數；資源夠唔夠變咗就重畫接受掣狀態。
+   還緊價（表單取代咗 pop-up、冇 #trSecs）就唔好郁佢。 */
+function updateTradeCountdown(){
+  if(activePrompt!=="trade"||!S)return;
+  var el=document.getElementById("trSecs");
+  if(!el)return;
   var tr=S.pendingTrade;
-  var mine=tr&&!spectator&&tr.from!==myIndex&&
-    (tr.to===myIndex||tr.to===-1)&&(tr.declinedBy||[]).indexOf(myIndex)<0;
-  if(!mine){bar.className="tradebar";bar.innerHTML="";return;}
-  var me=mePlayer(),canAccept=hasBundle(me,tr.get);
+  if(!tradeForMe(tr))return;   // 已結束：checkPrompts 會閂 pop-up
   var secs=Math.max(0,Math.round((tr.expiresAt-(Date.now()+clockOffset))/1000));
-  var sig=tr.id+":"+canAccept+":"+secs;
-  if(bar.dataset.sig===sig&&bar.classList.contains("show"))return;
-  bar.dataset.sig=sig;
-  bar.className="tradebar show";
-  bar.innerHTML="<div class='tbinfo'><b>"+escHTML(S.players[tr.from].name)+
-    (tr.counter?" 還價":" 想交易")+"</b> 俾 <span class='bundle'>"+bundleIcons(tr.give)+
-    "</span> 換你 <span class='bundle'>"+bundleIcons(tr.get)+"</span>"+
-    (tr.to===-1?"（全場開價）":"")+" · <span class='tbsecs'>"+secs+"秒</span>"+
-    (canAccept?"":"<br>你唔夠資源接受，可以還價")+"</div>"+
-    "<button id='tbReject'>拒絕</button>"+
-    "<button id='tbCounter'>還價</button>"+
-    "<button id='tbAccept' class='tbaccept' "+(canAccept?"":"disabled")+">接受</button>";
-  document.getElementById("tbReject").onclick=function(){
-    dispatchAction({type:"tradeRespond",id:tr.id,accept:false});
-  };
-  document.getElementById("tbCounter").onclick=function(){
-    openTrade({counterId:tr.id,target:tr.from,give:tr.get,get:tr.give});
-  };
-  document.getElementById("tbAccept").onclick=function(){
-    dispatchAction({type:"tradeRespond",id:tr.id,accept:true});
-  };
+  el.textContent=secs+" 秒";
+  el.classList.toggle("urgent",secs<=10);
+  var acceptBtn=document.getElementById("trAccept");
+  if(acceptBtn&&acceptBtn.disabled===hasBundle(S.players[myIndex],tr.get))
+    showTradePrompt(tr);
 }
 /* ---- 自訂地圖 ---- */
 var MAP_TYPE_LABEL={wood:"🌲森林",brick:"🧱丘陵",sheep:"🐑草原",wheat:"🌾麥田",
@@ -9381,7 +9541,7 @@ function openMapEditor(){
       "<div class='mapedit'>"+svg+"</div>"+
       "<div class='maptools'>"+editableTypes.map(function(k){
         return "<button data-mtool='"+k+"' class='"+(tool===k?"sel":"")+"'>"+MAP_TYPE_LABEL[k]+"</button>";
-      }).join("")+"<button data-mtool='num' class='"+(tool==="num"?"sel":"")+"'>🔢數字</button></div>"+
+      }).join("")+"<button data-mtool='num' class='"+(tool==="num"?"sel":"")+"'>"+uic(HASH_SVG)+"數字</button></div>"+
       "<p style='font-size:12.5px;opacity:.8;margin:2px 0'>沙漠 "+deserts+" 格（至少 1 格放強盜）"+
       (redAdj?" · ⚠️ 有 "+redAdj+" 對紅字（6／8）相鄰，會好唔平衡":" · 紅字冇相鄰 ✓")+"</p>"+
       "<div class='btns'><button class='btn-alt' id='mapRandom'>隨機一張</button>"+
@@ -9639,7 +9799,6 @@ function render(rolling){
   document.getElementById("tradeBtn").textContent=
     (S.pendingTrade&&S.pendingTrade.from!==myIndex)?"交易 ●":"交易";
   renderConfirmBar();
-  renderTradeBar();
   updateBoardTools();
   checkEmoteFloat();
   renderRedrawBtn();
@@ -9656,6 +9815,7 @@ function render(rolling){
 /* ============ 網上對戰（房主權威同步） ============ */
 function notify(pid,msg){
   if(pid===myIndex&&mode!=="guest"){
+    if(/想用.+換你/.test(msg))return;   // 交易中間 pop-up 已顯示，唔再頂部浮泡重複遮棋盤
     toast(msg);
     if(/抽走|想用|接受咗交易|拒絕|還價|逾時/.test(msg))playAlertSound();
   }
@@ -9766,15 +9926,19 @@ function receiveState(msg){
       requestSync();
     }
   }
-  if(msg.notice){
+  if(msg.notice&&!/想用.+換你/.test(msg.notice)){   // 交易 pop-up 已顯示，唔重複浮泡
     toast(msg.notice);
-    if(/抽走|想用|接受咗交易|拒絕|還價|逾時|💬/.test(msg.notice))playAlertSound();
+    if(/抽走|接受咗交易|拒絕|還價|逾時|💬/.test(msg.notice))playAlertSound();
   }
 }
 function checkPrompts(){
   if(!S)return;
   if(activePrompt==="discard"&&S.pendingDiscards.indexOf(myIndex)<0){activePrompt=null;closeModal();}
-  if(activePrompt==="trade"){activePrompt=null;closeModal();}   // 交易改用棋盤一撳條
+  /* 交易 pop-up：提議仲有效就留住（還緊價都唔閂）；
+     逾時／取消／俾人接受咗／自己拒絕咗全場價，先閂窗講一聲 */
+  if(activePrompt==="trade"&&!tradeForMe(S.pendingTrade)){
+    activePrompt=null;closeModal();toast("交易提議已結束");
+  }
   if(activePrompt==="steal"&&!(S.pendingSteal&&S.current===myIndex)){activePrompt=null;closeModal();}
   if(S.over){
     recordGameResult();
@@ -9791,7 +9955,7 @@ function checkPrompts(){
         "<p style='font-size:13px;color:inherit;opacity:.75'>"+gameSummaryText()+"</p>"+
         dailyBoxHTML()+
         "<div class='btns'><button class='btn-alt' onclick='showStats()'>對局統計</button>"+
-        "<button class='btn-alt' onclick='showRecords()'>🏆 戰績／成就</button></div>"+btns);
+        "<button class='btn-alt' onclick='showRecords()'>"+uic(TROPHY_SVG)+"戰績／成就</button></div>"+btns);
     }
     return;
   }
@@ -9839,14 +10003,12 @@ function checkPrompts(){
       showEventCard(eventById(S.lastEvent.id));
     return;
   }
-  if(S.pendingTrade&&!spectator&&S.pendingTrade.from!==myIndex&&
-     (S.pendingTrade.to===myIndex||S.pendingTrade.to===-1)&&
-     (S.pendingTrade.declinedBy||[]).indexOf(myIndex)<0){
+  if(tradeForMe(S.pendingTrade)){
     var tr=S.pendingTrade;
     if(shownTradeId!==tr.id){
       shownTradeId=tr.id;
-      playAlertSound();   // 一撳交易條喺棋盤底出現，唔彈窗阻棋盤
-      renderTradeBar();
+      playAlertSound();   // 螢幕中間 pop-up 顯示交易，接受／還價／拒絕
+      showTradePrompt(tr);
     }
   }
   checkAchievements();
@@ -9860,14 +10022,15 @@ function showTradePrompt(tr){
     "<div class='tradecols'>"+
     "<div class='tradecol'><p class='tradehead'>對方付出</p><div class='bundle'>"+bundleIcons(tr.give)+"</div></div>"+
     "<div class='tradecol'><p class='tradehead'>換你</p><div class='bundle'>"+bundleIcons(tr.get)+"</div></div></div>"+
-    "<p style='font-size:13px;color:inherit;opacity:.75'>"+
-    (tr.to===-1?"向全場開價，邊個接受先成交。":"")+
-    (canAccept?"":"你而家冇足夠資源接受，可以還價或者拒絕。")+
-    "約 "+secs+" 秒後自動取消。</p>"+
+    "<p class='tradepop-note' style='font-size:13px;color:inherit;opacity:.85'>"+
+    (tr.to===-1?"向全場開價，邊個接受先成交。<br>":"")+
+    (canAccept?"":"你而家冇足夠資源接受，可以還價或者拒絕。<br>")+
+    "<span id='trSecs'"+(secs<=10?" class='urgent'":"")+">"+secs+" 秒</span> 後自動取消</p>"+
     quickMsgRowHTML(tr.from)+
     "<div class='btns'><button class='btn-alt' id='trReject'>拒絕</button>"+
     "<button class='btn-alt' id='trCounter'>還價</button>"+
     "<button class='btn-go' id='trAccept' "+(canAccept?"":"disabled")+">接受交易</button></div>");
+  document.getElementById("overlay").classList.add("centerpop");   // 螢幕中間 pop-up，唔貼底
   bindQuickMsgs(tr.from,null);
   document.getElementById("trReject").onclick=function(){
     activePrompt=null;closeModal();
@@ -10024,7 +10187,7 @@ function afkAutoAct(pid){
 }
 function afkTick(){
   updateTimerBadge();
-  if(S){renderTradeBar();
+  if(S){updateTradeCountdown();
     if(!lobbyOpen&&!document.getElementById("overlay").classList.contains("open"))
       checkPrompts();}
   if(!S||mode==="guest")return;
@@ -10895,8 +11058,8 @@ function showSettings(){
     "<output id='setBgmVolVal' for='setBgmVol'>"+Math.round(bgmVolume*100)+"%</output></div>"+
     "<p style='font-size:13px;color:inherit;opacity:.75'>切換風格即時換歌，開關同音量會記住。</p>"+
     "<div class='btns'><button class='btn-alt' id='setStats'>對局統計</button>"+
-    "<button class='btn-alt' id='setRecords'>🏆 戰績／成就</button></div>"+
-    "<div class='btns'><button class='btn-alt' id='setMap'>🗺️ 自訂地圖</button>"+
+    "<button class='btn-alt' id='setRecords'>"+uic(TROPHY_SVG)+"戰績／成就</button></div>"+
+    "<div class='btns'><button class='btn-alt' id='setMap'>"+uic(MAP_SVG)+"自訂地圖</button>"+
     "<button class='btn-alt' id='setSave'>存檔／續局</button></div>"+
     "<div class='btns'><button class='btn-go' id='setClose'>完成</button></div>"+
     "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+
@@ -11171,7 +11334,7 @@ function lobbyListHTML(){
       if(mode==="host"&&i!==myIndex)
         html+="<span class='tag' style='margin-left:2px'>"+tag+"</span><span class='hostbtns'>"+
           "<button type='button' class='hamute"+(fmute?" on":"")+"' data-lobbymute='"+i+"'>"+
-          (fmute?"解除靜音":"🔇 靜音")+"</button>"+
+          (fmute?"解除靜音":uic(MIC_OFF_SVG)+"靜音")+"</button>"+
           "<button type='button' class='hakick' data-lobbykick='"+i+"'>踢走</button></span>";
       else html+="<span class='tag'>"+tag+"</span>";
       html+="</div>";
@@ -11194,8 +11357,8 @@ function showLobby(err){
   showModal("<h2>開新局</h2>"+
     "<p style='margin:2px 0 4px;font-size:13px;opacity:.85'>同 AI 即刻開，或者開房俾邀請連結朋友一齊玩（空位 AI 補上，斷線自動重連，房主離開會自動轉移）。</p>"+
     dailyBoxHTML()+
-    "<div class='btns' style='margin:6px 0'><button class='btn-alt' id='lobbyRecordsBtn'>🏆 戰績／成就</button>"+
-    "<button class='btn-alt' id='lobbyMapBtn'>🗺️ 自訂地圖"+(customMapSpec?"（已設定）":"")+"</button></div>"+
+    "<div class='btns' style='margin:6px 0'><button class='btn-alt' id='lobbyRecordsBtn'>"+uic(TROPHY_SVG)+"戰績／成就</button>"+
+    "<button class='btn-alt' id='lobbyMapBtn'>"+uic(MAP_SVG)+"自訂地圖"+(customMapSpec?"（已設定）":"")+"</button></div>"+
     modeCardsHTML()+
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+peerStatusHTML()+
     (pendingResume?"<div class='resumebox'>呢部機有上一局自動存檔（"+savedTimeText(pendingResume.savedAt)+"）。"+
@@ -11206,12 +11369,12 @@ function showLobby(err){
     "<div class='lobbyrow'><input type='text' id='joinCode' maxlength='6' placeholder='例如：K7M2QX' autocapitalize='characters' style='text-transform:uppercase;letter-spacing:3px' value='"+escHTML(urlRoomCode)+"'>"+
     "<button id='joinRoomBtn'"+(ready?"":" disabled")+">"+
       (ready?"加入房間":(peerLoadState==="loading"?"載入中…":"未載入"))+"</button></div>"+
-    "<label for='joinToken'>🔒 邀請碼（邀請連結入面嗰串長碼）</label>"+
+    "<label for='joinToken'>"+uic(LOCK_SVG)+"邀請碼（邀請連結入面嗰串長碼）</label>"+
     "<input type='text' id='joinToken' maxlength='35' placeholder='例如：XXXX-XXXX-XXXX-XXXX-XXXX-XXXX' autocapitalize='characters' autocomplete='off' style='text-transform:uppercase;letter-spacing:2px' value='"+escHTML(formatToken(urlRoomToken))+"'>"+
     (urlRoomCode&&urlRoomToken?"<p style='font-size:12.5px;color:#2e7d6b;margin:3px 0 0'>已填好房號同邀請碼，撳「加入房間」就得。</p>"
       :urlRoomCode?"<p style='font-size:12.5px;color:#2e7d6b;margin:3px 0 0'>已填好房號，仲要輸入邀請碼先入到（喺朋友俾你嘅邀請連結入面）。</p>":"")+
     "<label>加入方式</label>"+segRowHTML("lobbySpectate",
-      [["play","落場玩"],["spectate","👀 觀戰"]],joinAsSpectator?"spectate":"play")+
+      [["play","落場玩"],["spectate",uic(EYE_SVG)+"觀戰"]],joinAsSpectator?"spectate":"play")+
     "<div class='lobbygrid'><div><label>AI 難度</label>"+segRowHTML("lobbyDiff",
       [["easy","簡單"],["normal","標準"],["hard","困難"]],aiDifficulty)+"</div>"+
     "<div><label>AI 速度</label>"+segRowHTML("lobbySpeed",
@@ -11263,7 +11426,7 @@ function showHostLobby(err){
   showModal("<h2>你嘅房間</h2>"+modeCardsHTML()+
     "<p>將邀請連結 send 俾朋友，佢撳開就會自動填好房號同邀請碼；或者俾下面嘅房號＋邀請碼佢手動加入。</p>"+
     "<div class='roomcode'>"+escHTML(roomCode)+"</div>"+
-    "<div class='invitecode'>🔒 邀請碼 "+escHTML(formatToken(roomToken))+"</div>"+
+    "<div class='invitecode'>"+uic(LOCK_SVG)+"邀請碼 "+escHTML(formatToken(roomToken))+"</div>"+
     "<p style='font-size:12.5px;color:inherit;opacity:.8;margin:2px 0'>邀請連結已包邀請碼，淨係知房號入唔到房。唔好公開貼邀請連結／邀請碼，任何人拎到都入到。</p>"+
     (err?"<div class='lobbyerr'>"+escHTML(err)+"</div>":"")+
     "<p style='color:inherit;opacity:.75'>"+escHTML(connStatus)+" · 已有 "+humans+" 位真人玩家</p>"+
@@ -11281,8 +11444,8 @@ function showHostLobby(err){
          :"<p style='font-size:13px;color:inherit;opacity:.75'>朋友揀「加入房間」，輸入上面嘅房號同邀請碼就入到。</p>")+
     (err?"<div class='btns'><button class='btn-alt' id='retryCreateBtn'>重新建立房間</button></div>":"")+
     "<div class='btns'><button class='btn-go' id='startOnlineBtn'>開始對局</button></div>"+
-    "<div class='btns'><button class='btn-alt' id='hostMapBtn'>🗺️ 自訂地圖"+(customMapSpec?"（已設定，下一局用）":"")+"</button>"+
-    "<button class='btn-alt' id='hostRecordsBtn'>🏆 戰績／成就</button></div>"+
+    "<div class='btns'><button class='btn-alt' id='hostMapBtn'>"+uic(MAP_SVG)+"自訂地圖"+(customMapSpec?"（已設定，下一局用）":"")+"</button>"+
+    "<button class='btn-alt' id='hostRecordsBtn'>"+uic(TROPHY_SVG)+"戰績／成就</button></div>"+
     "<p style='font-size:13px;color:inherit;opacity:.75'>未夠人都可以開始，空位由 AI 補上；朋友之後用邀請連結可以中途加入或者觀戰。斷線自動重連返座位；你主動離開，下一位朋友會自動接任房主繼續對局（突然斷線就接任唔到，為免預先洩露其他人手牌）。朋友要全員 "+GAME_VERSION+"（協議 "+PROTOCOL_VERSION+"）先入到房。</p>"+
     "<div class='versionline'>卡坦 "+GAME_VERSION+" · 連線協議 "+PROTOCOL_VERSION+"</div>");
   bindModeCards(function(){sendLobby();showHostLobby();});
@@ -12527,7 +12690,7 @@ function showVoiceSecurity(){
       return "<div class='seatrow'>"+escHTML(voiceRoster[seat].name)+
         "<span class='tag'>"+st+"</span></div>";
     }).join("");
-  showModal("<h2>🔒 語音加密</h2>"+
+  showModal("<h2>"+uic(LOCK_SVG)+"語音加密</h2>"+
     "<p><b>而家狀態：</b>"+escHTML(lock.text)+"</p>"+
     (rows?"<div class='seatlist'>"+rows+"</div>":"")+
     "<p><b>點加密：</b>聲音經 WebRTC 內置 <b>DTLS-SRTP</b> 喺玩家裝置之間直接加密傳送，"+
@@ -12662,7 +12825,7 @@ function renderVoiceBar(){
      鎖嘅完整狀態（DTLS-SRTP 已驗證等）收埋 title，撳掣開詳情彈窗 */
   var lockBtn="<button class='vlock icononly"+(lock.cls?" "+lock.cls:"")+
     "' id='voiceLockBtn' aria-label='"+escHTML(lock.text)+"，撳睇加密詳情' title='"+
-    escHTML(lock.text)+"'>"+(lock.cls==="warn"?"⚠️":"🔒")+"</button>";
+    escHTML(lock.text)+"'>"+(lock.cls==="warn"?WARN_SVG:LOCK_SVG)+"</button>";
   if(!voiceOn){
     var inVoice=Object.keys(voiceRoster).filter(function(k){return voiceRoster[k].on;}).length;
     var joinLabel=voiceJoining?"連接語音中…"
@@ -12684,7 +12847,7 @@ function renderVoiceBar(){
       (voiceMuted?MIC_OFF_SVG:MIC_SVG)+"</button>"+
     lockBtn+
     voiceChipsHTML()+
-    (voiceAudioBlocked?"<button class='icononly' id='voicePlayBtn' aria-label='撳我開聲' title='撳我開聲'>🔊</button>":"")+
+    (voiceAudioBlocked?"<button class='icononly' id='voicePlayBtn' aria-label='撳我開聲' title='撳我開聲'>"+SPEAKER_SVG+"</button>":"")+
     "<label class='vvol'>音量<input type='range' id='voiceVol' min='0' max='100' value='"+
       Math.round(voiceVolume*100)+"' aria-label='語音音量'></label>"+
     "<button class='icononly' id='voiceLeaveBtn' aria-label='離開語音' title='離開語音'>"+PHONE_DOWN_SVG+"</button>";
@@ -12758,6 +12921,7 @@ function updateLobbyVoiceRow(){
 /* ============ Modal / Toast ============ */
 function showModal(html){
   var sheet=document.getElementById("sheet"),overlay=document.getElementById("overlay");
+  overlay.classList.remove("centerpop");   // 只有交易提示置中，showTradePrompt 之後先加返
   var wasOpen=overlay.classList.contains("open");
   var oldBody=sheet.querySelector(".sheet-body");
   var oldTitle=oldBody?oldBody.querySelector("h2"):null;
@@ -12781,7 +12945,7 @@ function showModal(html){
   if(wasOpen&&oldTitle&&newTitle&&oldTitle.textContent===newTitle.textContent)
     body.scrollTop=oldScroll;
 }
-function closeModal(){document.getElementById("overlay").classList.remove("open");document.body.classList.remove("modal-open");}
+function closeModal(){var o=document.getElementById("overlay");o.classList.remove("open");o.classList.remove("centerpop");document.body.classList.remove("modal-open");}
 var toastTimer=null;
 function toast(msg){
   var t=document.getElementById("toast");
@@ -12798,7 +12962,7 @@ function showHelp(){
     }).join("")+"</div>"+
     "<details class='helpdetail'><summary>詳細規則</summary><div class='helpdetail-body'>"+
     "<p><b>目標：</b>而家模式係「"+GAME_MODES[modeOf()].label+"」，最先取得 "+winScore()+" 分。村莊 1 分、城市 2 分、最長道路／貿易路線 2 分"+(isCK()?"、大都會 2 分、守護者／進度勝利點 1 分":"、最大軍隊 2 分、勝利點卡 1 分")+"。</p>"+
-    "<p><b>新功能：</b>交易報價會喺棋盤底出現一撳條，接受／還價／拒絕一撳搞掂；棋盤左邊 ％ 掣開機率提示（邊格最旺）、💬 快捷訊息表情、⏰ 催促對方。加入房間可以揀觀戰；房主離開會自動轉移俾下一位朋友繼續。大廳有戰績排行榜、成就、每日挑戰同自訂地圖；每完整一圈會抽一張隨機事件卡（設定可以關）。連線要全員 "+GAME_VERSION+"（協議 "+PROTOCOL_VERSION+"），舊版入唔到房會提示更新。</p>"+
+    "<p><b>新功能：</b>有人向你提出交易嗰陣，螢幕中間會彈出 pop-up，接受／還價／拒絕一撳搞掂；設定入面開機率提示（邊格最旺）、💬 快捷訊息表情、⏰ 催促對方。加入房間可以揀觀戰；房主離開會自動轉移俾下一位朋友繼續。大廳有戰績排行榜、成就、每日挑戰同自訂地圖；每完整一圈會抽一張隨機事件卡（設定可以關）。連線要全員 "+GAME_VERSION+"（協議 "+PROTOCOL_VERSION+"），舊版入唔到房會提示更新。</p>"+
     "<p><b>玩家資訊：</b>棋盤上方每位玩家牌下面四格係資源牌總數、發展卡張數、已出騎士、最長道路長度，金色格代表持有最大軍隊／最長路獎（+2 分）。撳玩家牌開詳情，睇埋村莊城市數同分數組成；資源種類、發展卡內容同勝利點卡唔公開，自己先睇到明細。</p>"+
     "<p><b>可選模式：</b>開新局、大廳或 ⚙ 設定可揀基礎、航海家·新海岸（船隻／海盜／金礦／外島）、城市與騎士（商品／升級／進度卡／騎士／蠻族）、5–6人擴充（30格大島／配對回合）、探險任務（未知外島／魚群香料／金幣）。基礎模式同舊版照常連線，擴充模式要全員更新。撳棋盤上方「模式規則」睇詳細。</p>"+
     "<p><b>開局：</b>每局先隨機抽籤一位玩家先放，之後按蛇形次序（順序輪一圈、逆序返嚟）每人放 2 座村莊同 2 條道路，開局後正式回合亦由先手開始擲骰。村莊唔可以相鄰；第二座村莊旁邊嘅地形會俾你開局資源。開局放置前，房主／單機可以撳棋盤左上「✂ 重畫島嶼」重新生成地圖（先手不變，唔重新抽籤），客人會同步收到新地圖；第一座村莊放落之後就唔可以再重畫。</p>"+
